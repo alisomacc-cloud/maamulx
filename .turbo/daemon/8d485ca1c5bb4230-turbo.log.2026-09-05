@@ -1,0 +1,912 @@
+2026-09-05T07:29:01.667727Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:29:01.668946Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:29:01.999967Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf(".turbo/daemon/8d485ca1c5bb4230-turbo.log.2026-09-05"), AnchoredSystemPathBuf(".turbo/daemon/8d485ca1c5bb4230-turbo.log.2026-09-04")}
+2026-09-05T07:29:01.999994Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Root, path: AnchoredSystemPathBuf("") }}))
+2026-09-05T07:29:02.467147Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:29:02.467167Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:29:02.512768Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T07:39:36.255222Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:39:36.255325Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:39:36.655359Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:39:36.655465Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:39:36.655631Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T07:42:40.638118Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:42:40.638448Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:45:21.936994Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:45:21.937033Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:45:22.937305Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:45:22.937504Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:45:22.962874Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T07:46:45.352439Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:46:45.352462Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:46:47.052501Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:46:47.052528Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T07:46:54.140382Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T07:46:54.140483Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:37:51.130698Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:37:51.130815Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:37:51.731834Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:37:51.731852Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:38:10.232869Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:38:10.232890Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:38:14.750402Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:38:14.750473Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:38:15.056834Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:38:15.056856Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:38:15.056998Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T10:38:17.131457Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:38:17.131510Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T10:38:41.931013Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T10:38:41.931034Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:03.346015Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:01:03.346940Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:03.537247Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:01:03.537280Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:03.537487Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:01:04.244343Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:01:04.244365Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:04.273428Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:01:04.343588Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:01:04.343602Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:04.343730Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:01:45.946312Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:01:45.946395Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:47.147178Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:01:47.147250Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:01:47.154721Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:02:18.743220Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/.temp/cli-latest")}
+2026-09-05T11:02:18.743245Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:02:18.743427Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:04:10.143212Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:04:10.143237Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:04:35.244832Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:04:35.244854Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:11:35.722626Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:11:35.722717Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:11:37.022076Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:11:37.022096Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:11:37.046912Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:12:22.623106Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:12:22.623141Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:12:22.737902Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:12:22.737917Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:12:22.738006Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:12:23.322361Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:12:23.322398Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:12:23.363309Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:12:23.424060Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/supabase/functions/create-school-staff/index.ts")}
+2026-09-05T11:12:23.424078Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:12:23.424178Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:14:02.821691Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:14:02.821707Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:14:03.527238Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:14:03.527295Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:14:03.621414Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:14:03.621426Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:14:03.621521Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:14:34.821676Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:14:34.821699Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:14:36.421624Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:14:36.421645Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:14:36.421781Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:19:05.438995Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:05.439067Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:27.920981Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:27.921007Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:30.721718Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:30.721742Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:30.843616Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:30.843632Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:30.843783Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:19:31.523060Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:31.523172Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:35.421946Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:35.421963Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:36.420765Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:36.420781Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:37.124153Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:37.124173Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:38.322840Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:38.322863Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:39.223707Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:39.223835Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:39.320965Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:39.320980Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:39.321067Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:19:39.421289Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:39.421315Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:40.321618Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:40.321635Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:40.922845Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:40.922870Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:49.025025Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:49.025236Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:51.120893Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:51.120911Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:51.121046Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:19:52.220862Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:52.220885Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:52.722368Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:52.722385Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:53.020455Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:53.020474Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:55.444526Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:55.444550Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:58.324157Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:58.324179Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:59.541155Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:59.541221Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:59.622394Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:19:59.622408Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:19:59.622622Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:20:00.221288Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:20:00.221308Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:20:00.621259Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:20:00.621282Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:20:01.725121Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:20:01.725250Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:20:01.820163Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:20:01.820181Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:20:01.820298Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:20:18.223895Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:20:18.223976Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:20:21.521828Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Staffs.tsx")}
+2026-09-05T11:20:21.521847Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:42:17.465355Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T11:42:17.465429Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:08.366288Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:08.366348Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:10.403654Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:10.404173Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:10.464590Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:10.464609Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:10.464807Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:43:13.573505Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:13.573576Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:13.665449Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:13.665463Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:13.665593Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:43:15.265447Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:15.265471Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:15.669819Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:15.670810Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:16.264535Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:16.264615Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:16.365016Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:16.365035Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:16.365144Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:43:17.364747Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:17.364770Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:18.265055Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:18.265080Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:24.070286Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:24.070306Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:27.866017Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:27.866109Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:28.465336Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:28.465355Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:29.664820Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:29.664845Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:29.864978Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:29.865000Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:30.666772Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:30.666793Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:30.765014Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:30.765038Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:30.765131Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:43:31.465363Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:31.465451Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:34.365419Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:34.365434Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:37.965029Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:37.965049Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:39.264800Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:39.264822Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:40.066447Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:40.066465Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:41.366149Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:41.366168Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:43:41.967442Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:43:41.967462Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:44:53.010613Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:44:53.010716Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:44:54.665548Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:44:54.665604Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:44:58.870706Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:44:58.870778Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:00.466706Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:00.466755Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:00.568785Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:00.568872Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:00.569093Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:45:02.965902Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:02.965922Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:05.466429Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:05.466446Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:05.627604Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:05.627620Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:05.627744Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:45:08.765257Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:08.765280Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:08.870909Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:08.870937Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:08.871217Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:45:52.375250Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:52.375276Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:52.484603Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:52.484618Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:52.484780Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:45:54.472351Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:54.472455Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:45:57.065757Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:45:57.065779Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:46:15.466127Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:46:15.466151Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:08.266650Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:08.266668Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:09.369111Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:09.369134Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:09.468020Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:09.468037Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:09.468132Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:47:10.167067Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:10.167102Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:11.970292Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:11.970350Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:12.066542Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:12.066558Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:12.066649Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:47:12.867469Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:12.867490Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:13.767633Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:13.767652Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:14.767526Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:14.767544Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:15.066536Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:15.066565Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:16.067947Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:16.067969Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:17.267095Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:17.267117Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:18.368364Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:18.368399Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:47:30.867232Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:47:30.867252Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:57:57.192453Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:57:57.192537Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:57:57.511773Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:57:57.511787Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:57:57.511873Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:57:58.000475Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:57:58.000525Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:57:58.090172Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:57:58.090188Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T11:57:58.090420Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T11:58:34.487956Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/app.tsx")}
+2026-09-05T11:58:34.487978Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:20:02.884224Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:20:02.884341Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:09.884802Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:09.884922Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:10.884997Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:10.885017Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:11.384874Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:11.384897Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:14.983531Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:14.983548Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:15.983058Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:15.983196Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:17.099014Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:17.099036Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:17.186061Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:17.186077Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:17.186243Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:19.183448Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:19.183472Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:20.883765Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:20.883822Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:44.884316Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:44.884426Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:45.115263Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:45.115282Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:45.115431Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:45.883688Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:45.883711Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:45.984369Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:45.984386Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:45.984501Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:46.583993Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:46.584013Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:46.684300Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:46.684326Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:46.684503Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:47.499862Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:47.500014Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:48.083601Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:48.083692Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:49.084294Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:49.084525Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:50.991268Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:50.991341Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:51.218967Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:51.218988Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:51.219120Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:51.684735Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:51.684756Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:54.583060Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:54.583115Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:54.725627Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:54.725644Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:54.725772Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:54.887513Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:54.887693Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:54.984403Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:54.984502Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:54.984665Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:55.083488Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:55.083511Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:57.400631Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:57.400657Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:57.557303Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:57.557317Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:57.557437Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:57.684748Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:57.684764Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:57.784418Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:57.784454Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:21:57.784630Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:21:58.986180Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:21:58.986200Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:08.383553Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:08.383573Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:09.884582Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:09.884601Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:12.487196Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:12.487299Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:12.584779Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:12.584790Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:12.584876Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:13.088580Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:13.088666Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:14.886586Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:14.886660Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:15.284153Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:15.284174Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:15.583356Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:15.583480Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:19.984418Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:19.984434Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:20.097129Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:20.097174Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:20.097347Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:20.785869Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:20.785887Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:42.691593Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:42.691610Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:42.984008Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:42.984029Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:43.284609Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:43.284624Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:43.694737Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:43.694757Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:43.790566Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:43.790581Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:43.792347Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:44.385354Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:44.385371Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:44.484259Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:44.484275Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:44.584189Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:44.584250Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:44.984713Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:44.984794Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:45.084848Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:45.084910Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:45.085117Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:45.184148Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:45.184170Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:45.286017Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:45.286033Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:45.286137Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:45.684368Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:45.684410Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:45.783705Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:45.783727Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:45.783865Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:46.184118Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:46.184147Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:46.584317Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:46.584420Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:46.984664Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:46.984858Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:47.483726Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:47.483744Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:47.884509Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:47.884526Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:47.984043Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:47.984115Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:48.288685Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:48.288723Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:48.684174Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:48.684321Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:48.784561Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:48.784593Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:48.784807Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:48.986367Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:48.986386Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:49.486044Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:49.486063Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:49.585295Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:49.585392Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:49.586069Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:49.784423Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:49.784447Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:50.784591Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:50.784647Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:50.885194Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:50.887118Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:50.887279Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:51.184666Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:51.184681Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:51.284866Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:51.285573Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:22:51.285714Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:22:52.184298Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:22:52.184730Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:23:50.795936Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:23:50.796023Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:24:21.485448Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:24:21.485468Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:24:22.085376Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:24:22.085394Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:24:22.986686Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:24:22.986709Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:24:24.084912Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:24:24.084933Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:27:47.468806Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:27:47.468893Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:27:47.795383Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:27:47.795399Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:27:47.796361Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:27:48.970007Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:27:48.970032Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:27:48.970213Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:28:23.879841Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:28:23.879863Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:34:23.571124Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:34:23.571244Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:34:24.871561Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:34:24.871581Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:34:26.294133Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:34:26.294430Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:04.714596Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:04.714710Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:05.272706Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:05.272791Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:05.472832Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:05.473512Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:07.872273Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:07.872290Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:09.574878Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:09.575265Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:09.601773Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:35:10.779217Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:10.779237Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:10.870779Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:10.870797Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:10.871011Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:35:16.673396Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:16.674473Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:16.861102Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:16.861118Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:16.861219Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:35:17.677178Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:17.677196Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:17.772496Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:17.772523Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:17.772748Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:35:19.070906Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:19.070935Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:23.372541Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:23.372600Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:23.872067Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:23.872275Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:26.271599Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:26.271629Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:26.446454Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:26.446473Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:26.446994Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:35:26.776059Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:26.776180Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:26.878476Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:26.878553Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:26.878700Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:35:49.171623Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:49.173683Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:49.672025Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:49.672046Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:50.271555Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:50.271578Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:53.178985Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:53.179015Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:53.772100Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:53.772272Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:54.172576Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:54.173212Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:54.871952Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:54.871975Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:56.272068Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:56.272087Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:57.674590Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:57.674651Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:35:58.576811Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:35:58.576834Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:36:12.484896Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:36:12.484917Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:36:13.577711Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:36:13.577809Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:36:14.776844Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:36:14.777336Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:36:59.072031Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:36:59.072048Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:14.371887Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:14.371914Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:14.522932Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:14.522959Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:14.523268Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:16.172204Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:16.172223Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:18.436550Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:18.436565Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:50.372295Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:50.372320Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:51.472472Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:51.472487Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:52.476388Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:52.476441Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:52.572174Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:52.572195Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:52.572326Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:52.972252Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:52.972274Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:53.071919Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:53.072018Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:53.072187Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:53.273399Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:53.273418Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:53.373099Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:53.373168Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:53.373349Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:53.872174Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:53.872195Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:54.378513Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:54.378534Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:54.473159Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:54.473178Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:54.473300Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:54.874884Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:54.874908Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:54.973169Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:54.973184Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:54.973391Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:55.573152Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:55.573237Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:55.673117Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:55.673137Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:55.673257Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:55.972518Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:55.972538Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:56.274654Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:56.274671Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:56.672598Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:56.672619Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:57.172884Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:57.172900Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:57.577010Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:57.577451Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:57.972790Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:57.972806Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:58.072873Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:58.072900Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:58.073093Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:58.373486Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:58.373508Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:59.079523Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:59.079685Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:59.173510Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:59.173565Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:59.173687Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:37:59.672354Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:59.672371Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:37:59.972787Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:37:59.972813Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:00.371887Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:00.371912Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:00.774055Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:00.774075Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:01.272995Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:01.273014Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:01.873008Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:01.873044Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:04.473185Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:04.473230Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:04.873833Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:04.874200Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:04.986729Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:04.986739Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:04.986827Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:38:05.774230Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:05.774255Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:06.373004Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:06.373026Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:06.473747Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:06.473764Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:06.473891Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:38:06.773249Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:06.773275Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:06.877737Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:06.877756Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:06.877882Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:38:07.175319Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:07.175341Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:07.272068Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T12:38:07.272089Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T12:38:07.272230Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:55:16.369800Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf(".turbo/cookies/1.cookie")}
+2026-09-05T12:55:16.369945Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Root, path: AnchoredSystemPathBuf("") }}))
+2026-09-05T12:55:19.168907Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/admin/vite.config.ts.timestamp-1788612919145-5b0115fc0a328.mjs"), AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1788612919146-764229c1c27b5.mjs")}
+2026-09-05T12:55:19.168924Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("admin"), path: AnchoredSystemPathBuf("apps/admin") }, WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }}))
+2026-09-05T12:55:19.269888Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/admin/vite.config.ts.timestamp-1788612919145-5b0115fc0a328.mjs")}
+2026-09-05T12:55:19.269910Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("admin"), path: AnchoredSystemPathBuf("apps/admin") }}))
+2026-09-05T12:55:19.269969Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T12:55:20.069672Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1788612919146-764229c1c27b5.mjs")}
+2026-09-05T12:55:20.069695Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }}))
+2026-09-05T13:05:07.897464Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:05:07.900948Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:05:08.593789Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:05:08.593807Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:05:08.603743Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:08:10.193865Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:08:10.193959Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:08:11.492091Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:08:11.492232Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:08:11.525170Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:08:24.491961Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:08:24.491978Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:08:24.720156Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:08:24.720175Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:08:24.720416Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:19:47.647616Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:19:47.647688Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:19:48.446899Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:19:48.446918Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:19:48.477074Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:20:08.847210Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/package.json")}
+2026-09-05T13:20:08.847227Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:20:09.253533Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("package-lock.json")}
+2026-09-05T13:20:09.253556Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Root, path: AnchoredSystemPathBuf("") }}))
+2026-09-05T13:22:13.764828Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:22:13.764890Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:22:13.967616Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:22:13.967637Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:22:13.967822Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:39:11.874425Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:39:11.874880Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:39:12.210106Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:39:12.210122Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:39:12.210286Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:39:13.357385Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:39:13.357698Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:39:13.358181Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:47:24.114491Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:47:24.114780Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:47:24.604838Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:47:24.816869Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T13:47:24.816888Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:47:24.836476Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T13:48:47.416210Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:48:47.416669Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:48:48.616922Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:48:48.616942Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:48:51.615323Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:48:51.615501Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:49:10.116907Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:49:10.116928Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:49:11.016119Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:49:11.016166Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:49:11.717726Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:49:11.717744Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:49:12.940637Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:49:12.940656Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:49:13.048028Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/components/layout/Sidebar.tsx")}
+2026-09-05T13:49:13.048044Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T13:49:13.048191Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:04:37.928780Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:04:37.929524Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:04:38.728403Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:04:38.728423Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:04:38.730777Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:08:50.536107Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:08:50.536229Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:08:50.784871Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:08:50.784889Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:08:50.785104Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:08:51.035289Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:08:51.035306Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:08:51.115458Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:08:51.134264Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:08:51.134279Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:08:51.134414Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:12:23.540523Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:12:23.540543Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:12:23.708276Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:12:24.340272Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:12:24.340294Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:12:24.340428Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:12:35.844387Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:12:35.844409Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:12:35.844692Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:12:40.540797Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:12:40.540815Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:12:40.540952Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:12:41.541977Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:12:41.541994Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:12:41.542102Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T14:17:48.652622Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:17:48.652659Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:17:49.251615Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T14:17:49.251640Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T14:17:49.267673Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:04:21.667414Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:04:21.668349Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:04:22.527955Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:04:22.528032Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:04:22.551631Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:04:43.329240Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:04:43.329298Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:08:32.435802Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:08:32.435827Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:08:32.763258Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:08:32.763275Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:08:32.763375Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:08:33.536138Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:08:33.536213Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:08:33.548752Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:09:06.036462Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:09:06.036488Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:09:06.072227Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:09:19.945578Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:09:19.945597Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:11:49.740538Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:11:49.740558Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:11:50.741048Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:11:50.741068Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:11:50.783163Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:12:27.842536Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:12:27.842560Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:18:08.352293Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:18:08.352474Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:18:09.652697Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:18:09.652718Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:18:09.673543Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:18:21.452880Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf(".turbo/cookies/2.cookie")}
+2026-09-05T19:18:21.452900Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Root, path: AnchoredSystemPathBuf("") }}))
+2026-09-05T19:18:25.759914Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/admin/vite.config.ts.timestamp-1788635905737-007455fbf2d2a.mjs")}
+2026-09-05T19:18:25.760074Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("admin"), path: AnchoredSystemPathBuf("apps/admin") }}))
+2026-09-05T19:18:25.791253Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:18:25.852552Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/admin/vite.config.ts.timestamp-1788635905737-007455fbf2d2a.mjs")}
+2026-09-05T19:18:25.852562Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("admin"), path: AnchoredSystemPathBuf("apps/admin") }}))
+2026-09-05T19:18:25.852600Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:18:26.054054Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1788635906005-c6f2fd1af9d2b.mjs")}
+2026-09-05T19:18:26.054070Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }}))
+2026-09-05T19:18:27.152976Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1788635906005-c6f2fd1af9d2b.mjs")}
+2026-09-05T19:18:27.152999Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }}))
+2026-09-05T19:20:09.159869Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:20:09.159991Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:20:10.957276Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:20:10.957319Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:20:10.957622Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:25:23.328490Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:25:23.328528Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:25:24.530609Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:25:24.530629Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T19:25:24.530776Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T19:25:39.228779Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Admissions.tsx")}
+2026-09-05T19:25:39.228801Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:42:23.836227Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:42:23.836349Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:42:24.017839Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:42:24.017854Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:42:24.019472Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:42:24.736018Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:42:24.736181Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:42:24.785052Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:42:24.836517Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:42:24.836529Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:42:24.838357Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:43:33.739081Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:43:33.739315Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:43:45.638730Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:43:45.638750Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:43:46.244520Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:43:46.244537Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:43:46.285678Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:43:46.338713Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:43:46.338725Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:43:46.338868Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:43:57.553856Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:43:57.553889Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:51:59.912405Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:51:59.912510Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:52:01.010490Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:52:01.010513Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:52:01.025047Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:55:05.521482Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:55:05.521505Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:56:21.218148Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:56:21.218175Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:56:22.618257Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:56:22.618325Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:56:22.670477Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:56:22.718036Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:56:22.718051Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:56:22.718185Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:56:30.618409Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:56:30.618432Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:56:30.823352Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:56:30.823379Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:56:30.823511Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:57:19.926377Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:19.926694Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:40.221395Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:40.221773Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:40.467145Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:40.467291Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:40.468165Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:57:51.020006Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:51.020026Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:51.130761Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:51.130772Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:51.132165Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:57:56.921918Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:56.921979Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:57.091923Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:57:57.091938Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:57:57.092050Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:58:04.424277Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:58:04.424301Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:58:12.621481Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:58:12.621575Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:58:14.325904Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:58:14.325926Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:58:14.570394Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:58:14.570415Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:58:14.570535Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:58:26.601901Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:58:26.601919Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:09.323220Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:09.323237Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:10.722755Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:10.722866Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:11.123200Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:11.123224Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:11.206258Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:59:11.222600Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:11.222615Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:11.222752Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:59:30.824566Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:30.824619Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:31.523320Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:31.523340Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:31.624704Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:31.624721Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:31.624846Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-09-05T20:59:42.024134Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:42.024761Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:43.323810Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:43.323853Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:45.102393Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:45.102456Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:45.156465Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/school/src/pages/Branches.tsx")}
+2026-09-05T20:59:45.156484Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("maamulx-school"), path: AnchoredSystemPathBuf("apps/school") }}))
+2026-09-05T20:59:45.158252Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun

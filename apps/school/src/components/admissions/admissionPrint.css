@@ -1,0 +1,816 @@
+/* ==========================================================================
+   MAAMULX ADMISSION & ID CARD SYSTEM - PRINT & DISPLAY CSS
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. GLOBAL & CONTAINER STYLES
+   -------------------------------------------------------------------------- */
+.admission-print-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 20px;
+  background-color: transparent;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+.admission-print-area * {
+  box-sizing: border-box;
+}
+
+.admission-print-both {
+  gap: 40px;
+}
+
+/* --------------------------------------------------------------------------
+   2. STUDENT ID CARD (430px x 705px Design)
+   -------------------------------------------------------------------------- */
+.student-id-card {
+  position: relative;
+  width: 430px;
+  height: 705px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  margin: 0 auto;
+}
+
+/* Background Vectors */
+.student-id-card .card-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.student-id-card .lanyard-hole {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 8px;
+  background: #cbd5e1;
+  border-radius: 4px;
+  z-index: 10;
+  border: 1px solid #94a3b8;
+}
+
+.student-id-card .content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 22px 16px 22px;
+}
+
+/* Header Section */
+.student-id-card .header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  margin-bottom: 12px;
+}
+
+.student-id-card .logo-box {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.student-id-card .logo-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.student-id-card .logo-box svg {
+  width: 32px;
+  height: 32px;
+  color: #1e40af;
+}
+
+.student-id-card .header-text {
+  flex: 1;
+}
+
+.student-id-card .school-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+}
+
+.student-id-card .school-tagline {
+  font-size: 10px;
+  font-weight: 600;
+  color: #3b82f6;
+  margin: 2px 0 0 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.student-id-card .header-rule {
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #1d4ed8 0%, rgba(29, 78, 216, 0) 100%);
+  margin: 4px 0;
+}
+
+.student-id-card .school-address {
+  font-size: 9px;
+  color: #64748b;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+
+/* Card Title Banner */
+.student-id-card .card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #1e3a8a;
+  color: #ffffff;
+  padding: 4px 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+.student-id-card .card-title p {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.student-id-card .card-title .rule {
+  height: 12px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Photo Section */
+.student-id-card .photo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.student-id-card .photo-outline {
+  padding: 4px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.15);
+  border: 2px solid #2563eb;
+}
+
+.student-id-card .photo-box {
+  width: 120px;
+  height: 135px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-id-card .photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.student-id-card .photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+
+.student-id-card .photo-placeholder svg {
+  width: 48px;
+  height: 48px;
+}
+
+/* Name Block */
+.student-id-card .name-block {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.student-id-card .student-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+}
+
+.student-id-card .student-grade {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
+  margin: 3px 0 0 0;
+}
+
+.student-id-card .divider {
+  height: 1px;
+  background: #e2e8f0;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+/* Details Section */
+.student-id-card .details-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #f1f5f9;
+}
+
+.student-id-card .details-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.student-id-card .detail {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+}
+
+.student-id-card .detail-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.student-id-card .detail-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.student-id-card .detail-label {
+  font-weight: 600;
+  color: #64748b;
+  width: 48px;
+}
+
+.student-id-card .detail-sep {
+  margin-right: 6px;
+  color: #94a3b8;
+}
+
+.student-id-card .detail-value {
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* QR Code Block */
+.student-id-card .qr-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.student-id-card .qr-frame {
+  width: 76px;
+  height: 76px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.student-id-card .qr-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.student-id-card .qr-caption {
+  font-size: 8px;
+  font-weight: 700;
+  color: #64748b;
+  margin: 4px 0 0 0;
+  font-family: monospace;
+}
+
+/* Principal Signature Block */
+.student-id-card .principal {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 10px;
+  margin-bottom: 8px;
+}
+
+.student-id-card .principal-inner {
+  text-align: center;
+  width: 130px;
+}
+
+.student-id-card .signature-line {
+  border-bottom: 1px dashed #94a3b8;
+  padding-bottom: 2px;
+  margin-bottom: 2px;
+}
+
+.student-id-card .signature-line span {
+  font-family: 'Brush Script MT', cursive, sans-serif;
+  font-size: 14px;
+  color: #1e3a8a;
+  font-weight: 600;
+}
+
+.student-id-card .principal-label {
+  font-size: 8px;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+/* Footer Section */
+.student-id-card .footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.student-id-card .footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-id-card .footer-badge {
+  width: 16px;
+  height: 16px;
+  color: #2563eb;
+}
+
+.student-id-card .footer-badge svg {
+  width: 100%;
+  height: 100%;
+}
+
+.student-id-card .footer-poweredby {
+  font-size: 7px;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1;
+}
+
+.student-id-card .footer-brand {
+  font-size: 9px;
+  font-weight: 800;
+  color: #1e3a8a;
+  margin: 1px 0 0 0;
+  line-height: 1;
+}
+
+.student-id-card .footer-right {
+  text-align: right;
+}
+
+.student-id-card .footer-system {
+  font-size: 7px;
+  color: #64748b;
+  margin: 0;
+  line-height: 1;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.student-id-card .footer-url {
+  font-size: 8px;
+  color: #2563eb;
+  margin: 1px 0 0 0;
+  line-height: 1;
+  font-weight: 500;
+}
+
+
+/* --------------------------------------------------------------------------
+   3. EXAM TICKET STYLES
+   -------------------------------------------------------------------------- */
+.exam-ticket {
+  width: 650px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  margin: 0 auto;
+}
+
+.exam-ticket-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #0f172a;
+}
+
+.exam-ticket-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.exam-ticket-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.exam-logo-placeholder {
+  font-size: 24px;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.exam-header-content {
+  flex: 1;
+}
+
+.exam-header-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  color: #2563eb;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: block;
+}
+
+.exam-header-content h1 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 2px 0;
+  line-height: 1.2;
+}
+
+.exam-header-content p {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  margin: 0;
+}
+
+.exam-header-address {
+  font-size: 10px;
+  color: #64748b;
+  display: block;
+  margin-top: 2px;
+}
+
+.exam-ticket-title {
+  background: #0f172a;
+  color: #ffffff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  margin-top: 12px;
+  border-radius: 4px;
+}
+
+.exam-ticket-title span {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.exam-ticket-title small {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.exam-ticket-body {
+  padding: 16px 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  margin-top: 10px;
+}
+
+.section-number {
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.section-heading h2 {
+  font-size: 11px;
+  font-weight: 800;
+  color: #1e293b;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+
+.exam-student-section {
+  display: flex;
+  gap: 16px;
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.exam-photo {
+  width: 80px;
+  height: 95px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #cbd5e1;
+  border: 1px solid #94a3b8;
+  flex-shrink: 0;
+}
+
+.exam-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exam-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+
+.exam-photo-placeholder svg {
+  width: 36px;
+  height: 36px;
+}
+
+.exam-student-info {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.exam-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.exam-field span {
+  font-size: 9px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.exam-field strong {
+  font-size: 12px;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.exam-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.exam-info-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  padding: 8px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.exam-info-card span {
+  font-size: 9px;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.exam-info-card strong {
+  font-size: 11px;
+  color: #0f172a;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.exam-instructions {
+  margin-top: 14px;
+  background: #fffbe2;
+  border: 1px solid #fde047;
+  padding: 10px;
+  border-radius: 6px;
+}
+
+.instruction-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.instruction-title span {
+  background: #eab308;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.instruction-title h3 {
+  font-size: 10px;
+  font-weight: 800;
+  color: #854d0e;
+  margin: 0;
+}
+
+.exam-instructions p {
+  font-size: 9px;
+  color: #713f12;
+  margin: 0;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.exam-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  padding: 0 10px;
+}
+
+.exam-signatures > div {
+  width: 160px;
+  text-align: center;
+}
+
+.exam-signature-line {
+  border-bottom: 1px solid #0f172a;
+  height: 24px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.exam-signature-line em {
+  font-family: 'Brush Script MT', cursive, sans-serif;
+  font-size: 14px;
+  color: #1e3a8a;
+  font-style: normal;
+}
+
+.exam-signatures span {
+  font-size: 9px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+}
+
+.exam-ticket-footer {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8px;
+  color: #64748b;
+}
+
+.exam-ticket-footer strong {
+  font-weight: 700;
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.exam-ticket-footer b {
+  color: #1e3a8a;
+  font-weight: 800;
+}
+
+.exam-footer-center {
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+
+/* --------------------------------------------------------------------------
+   4. PRINT MEDIA QUERIES (A4 / ID CARD PRINTER OPTIMIZED)
+   -------------------------------------------------------------------------- */
+@media print {
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .admission-print-area {
+    padding: 0 !important;
+    gap: 0 !important;
+    background: transparent !important;
+  }
+
+  .print-item {
+    page-break-after: always;
+    page-break-inside: avoid;
+  }
+
+  .student-id-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    margin: 0 auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .exam-ticket {
+    box-shadow: none !important;
+    border: 1px solid #0f172a !important;
+    margin: 0 auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

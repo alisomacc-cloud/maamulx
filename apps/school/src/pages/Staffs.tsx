@@ -1,0 +1,6486 @@
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from "react";
+
+import {
+  Users,
+  UserCheck,
+  UserPlus,
+  Search,
+  RefreshCw,
+  Loader2,
+  Eye,
+  Edit3,
+  Trash2,
+  X,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Building2,
+  GraduationCap,
+  WalletCards,
+  CalendarCheck2,
+  Mail,
+  Phone,
+  BriefcaseBusiness,
+  DollarSign,
+  CalendarDays,
+  ShieldCheck,
+  UserRound,
+  KeyRound,
+  Copy,
+  Check,
+  MoreVertical,
+  ChevronDown,
+  Save,
+} from "lucide-react";
+
+import { AnimatePresence, motion } from "framer-motion";
+
+import { supabase } from "../lib/supabase";
+import { useApp } from "../contexts/appContext";
+import { useToast } from "../components/common/Toast";
+
+import { CustomLoader } from "../components/common/CustomLoader";
+import { NetworkSensor } from "../components/common/NetworkSensor";
+
+/* =========================================================
+   TYPES
+========================================================= */
+
+type StaffRole =
+  | "Manager"
+  | "Cashier"
+  | "Registrar"
+  | "Teacher"
+  | "Other Staff";
+
+type SalaryFrequency =
+  | "monthly"
+  | "weekly"
+  | "daily";
+
+type StaffStatus =
+  | "active"
+  | "inactive"
+  | "suspended"
+  | "archived";
+
+type TabType =
+  | "overview"
+  | "staff"
+  | "attendance"
+  | "salaries"
+  | "accounts";
+
+interface SchoolBranch {
+  id: string;
+  school_id: string;
+  branch_name: string;
+  branch_code?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  manager_name?: string | null;
+  address?: string | null;
+  city?: string | null;
+  status?: string | null;
+  currency?: string | null;
+}
+
+interface RoleRecord {
+  id: string;
+  name: string;
+  description?: string | null;
+  permissions?: string[] | null;
+  role?: string | null;
+}
+
+interface UserRecord {
+  id: string;
+  business_id?: string | null;
+  branch_id?: number | null;
+  role_id?: string | null;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  status?: string | null;
+  must_change_password?: boolean;
+  created_at?: string | null;
+  school_id?: string | null;
+  school_branch_id?: string | null;
+  role?: RoleRecord | RoleRecord[] | null;
+}
+
+interface StaffProfile {
+  id: string;
+  user_id?: string | null;
+  school_id: string;
+  school_branch_id?: string | null;
+
+  employee_number?: string | null;
+
+  salary: number;
+  salary_currency: string;
+  salary_frequency: SalaryFrequency;
+
+  hire_date?: string | null;
+  job_title?: string | null;
+  notes?: string | null;
+
+  created_at?: string | null;
+  updated_at?: string | null;
+
+  first_name?: string | null;
+  second_name?: string | null;
+  last_name?: string | null;
+
+  phone?: string | null;
+  email?: string | null;
+  gender?: string | null;
+  photo_url?: string | null;
+
+  status: StaffStatus;
+  is_archived?: boolean;
+  archived_at?: string | null;
+
+  /*
+   * Required for Other Staff.
+   * Other Staff has no users/auth record.
+   */
+  staff_role?: string | null;
+}
+
+interface TeacherRecord {
+  id: string;
+  school_id: string;
+  user_id?: string | null;
+  employee_number?: string | null;
+
+  first_name: string;
+  second_name?: string | null;
+  last_name: string;
+
+  gender?: string | null;
+  email?: string | null;
+  phone?: string | null;
+
+  qualification?: string | null;
+  specialization?: string | null;
+
+  hire_date?: string | null;
+  salary?: number | null;
+
+  photo_url?: string | null;
+  status?: string | null;
+
+  school_branch_id?: string | null;
+}
+
+interface StaffRow {
+  profile: StaffProfile;
+
+  /*
+   * Nullable because Other Staff does not have users/auth.
+   */
+  user?: UserRecord | null;
+
+  role: StaffRole | string;
+
+  branch?: SchoolBranch | null;
+
+  teacher?: TeacherRecord | null;
+}
+
+interface AttendanceRecord {
+  id: string;
+  user_id?: string | null;
+  staff_profile_id?: string | null;
+  school_id: string;
+  school_branch_id?: string | null;
+  attendance_date: string;
+  status: "Present" | "Absent" | "Late" | "Excused";
+  remarks?: string | null;
+}
+
+/* =========================================================
+   CONSTANTS
+========================================================= */
+
+const STAFF_ROLES: StaffRole[] = [
+  "Manager",
+  "Cashier",
+  "Registrar",
+  "Teacher",
+  "Other Staff",
+];
+
+const LOGIN_ROLES: StaffRole[] = [
+  "Manager",
+  "Cashier",
+  "Registrar",
+  "Teacher",
+];
+
+const DEFAULT_CURRENCY = "ETB";
+
+const normalizeStaffStatus = (
+  status?: string | null
+): StaffStatus => {
+  const value = String(status ?? "").trim().toLowerCase();
+
+  if (value === "archived" || value === "archive") return "archived";
+  if (value === "suspended" || value === "suspend") return "suspended";
+  if (
+    value === "inactive" ||
+    value === "in-active" ||
+    value === "disabled"
+  ) {
+    return "inactive";
+  }
+
+  return "active";
+};
+
+
+const ROLE_PREFIX: Record<StaffRole, string> = {
+  Manager: "MA",
+  Cashier: "CA",
+  Registrar: "RE",
+  Teacher: "TE",
+  "Other Staff": "OS",
+};
+
+/*
+ * Employee numbers are generated by Edge Function.
+ *
+ * Example:
+ *
+ * TE-01
+ * TE-02
+ * CA-01
+ * MA-01
+ * RE-01
+ * OS-01
+ *
+ * We intentionally do NOT generate the number here.
+ */
+
+const normalizeRole = (
+  value?: string | null
+): string => {
+  const role = String(value || "")
+    .trim()
+    .toLowerCase();
+
+  if (
+    role === "school owner" ||
+    role === "owner"
+  ) {
+    return "owner";
+  }
+
+  if (role === "manager") return "manager";
+  if (role === "cashier") return "cashier";
+  if (role === "registrar") return "registrar";
+  if (role === "teacher") return "teacher";
+
+  if (
+    role === "other staff" ||
+    role === "other_staff" ||
+    role === "other-staff"
+  ) {
+    return "other_staff";
+  }
+
+  return role;
+};
+
+const displayRole = (
+  value?: string | null
+): string => {
+  const role = normalizeRole(value);
+
+  if (role === "manager") return "Manager";
+  if (role === "cashier") return "Cashier";
+  if (role === "registrar") return "Registrar";
+  if (role === "teacher") return "Teacher";
+  if (role === "other_staff") return "Other Staff";
+  if (role === "owner") return "School Owner";
+
+  return value || "Staff";
+};
+
+const isLoginRole = (
+  role: StaffRole | string
+) => {
+  return LOGIN_ROLES.some(
+    (item) =>
+      normalizeRole(item) ===
+      normalizeRole(role)
+  );
+};
+
+const getRoleName = (
+  role:
+    | UserRecord["role"]
+    | null
+    | undefined
+): string => {
+  if (!role) return "";
+
+  if (Array.isArray(role)) {
+    return (
+      role[0]?.name ||
+      role[0]?.role ||
+      ""
+    );
+  }
+
+  return (
+    role.name ||
+    role.role ||
+    ""
+  );
+};
+
+const formatCurrency = (
+  value: number | string | null | undefined,
+  currency = DEFAULT_CURRENCY
+) => {
+  const amount = Number(value || 0);
+
+  try {
+    return new Intl.NumberFormat(
+      "en-US",
+      {
+        style: "currency",
+        currency,
+        maximumFractionDigits: 0,
+      }
+    ).format(amount);
+  } catch {
+    return `${currency} ${amount.toLocaleString()}`;
+  }
+};
+
+const formatDate = (
+  value?: string | null
+) => {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleDateString(
+    "en-GB",
+    {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }
+  );
+};
+
+const getInitials = (
+  name?: string | null
+) => {
+  const value =
+    String(name || "Staff").trim();
+
+  return value
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(
+      (item) =>
+        item.charAt(0).toUpperCase()
+    )
+    .join("");
+};
+
+const isActive = (
+  status?: string | null
+) =>
+  String(status || "")
+    .trim()
+    .toLowerCase() === "active";
+
+/* =========================================================
+   EMPTY FORM
+========================================================= */
+
+const createEmptyForm = () => ({
+  name: "",
+  phone: "",
+  email: "",
+
+  /*
+   * IMPORTANT:
+   * Employee number is READ ONLY.
+   * Edge Function generates it.
+   */
+  employee_number: "",
+
+  role: "Teacher" as StaffRole,
+
+  school_branch_id: "",
+
+  salary: "",
+  salary_currency: DEFAULT_CURRENCY,
+
+  salary_frequency:
+    "monthly" as SalaryFrequency,
+
+  hire_date:
+    new Date()
+      .toISOString()
+      .slice(0, 10),
+
+  job_title: "",
+
+  gender: "",
+
+  notes: "",
+
+  status: "active" as StaffStatus,
+});
+
+
+/* =========================================================
+   OFFLINE-FIRST FOUNDATION (kept inside this file intentionally)
+
+   The Staff page uses IndexedDB for durable browser storage and
+   localStorage only as a fallback. Mutations are queued while offline
+   and replayed through the same protected Edge Function when the browser
+   comes back online. No raw SQL is ever constructed on the client.
+========================================================= */
+
+type OfflineMutation = {
+  id: string;
+  action: string;
+  payload: Record<string, any>;
+  created_at: string;
+};
+
+type StaffOfflineSnapshot = {
+  version: 1;
+  schoolId: string;
+  savedAt: string;
+  currentUser?: {
+    userId: string;
+    schoolId: string;
+    role: string;
+  } | null;
+  profiles: StaffProfile[];
+  users: UserRecord[];
+  teachers: TeacherRecord[];
+  branches: SchoolBranch[];
+  roles: RoleRecord[];
+  attendance: AttendanceRecord[];
+};
+
+const STAFF_OFFLINE_DB = "maamulx-school-offline";
+const STAFF_OFFLINE_STORE = "staff";
+const STAFF_OFFLINE_SNAPSHOT = "staff-snapshot";
+const STAFF_OFFLINE_QUEUE = "staff-mutation-queue";
+const STAFF_OFFLINE_LAST_SCHOOL = "staff-last-school";
+
+const staffStorageKey = (schoolId: string) =>
+  `${STAFF_OFFLINE_SNAPSHOT}:${schoolId}`;
+
+const staffQueueStorageKey = (schoolId: string) =>
+  `${STAFF_OFFLINE_QUEUE}:${schoolId}`;
+
+function staffBrowserOnline() {
+  return typeof navigator === "undefined" ? true : navigator.onLine;
+}
+
+function openStaffOfflineDb(): Promise<IDBDatabase | null> {
+  if (typeof window === "undefined" || !window.indexedDB) {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    try {
+      const request = window.indexedDB.open(STAFF_OFFLINE_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STAFF_OFFLINE_STORE)) {
+          db.createObjectStore(STAFF_OFFLINE_STORE);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function putStaffOfflineValue(key: string, value: any) {
+  try {
+    const db = await openStaffOfflineDb();
+    if (db) {
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction(STAFF_OFFLINE_STORE, "readwrite");
+        tx.objectStore(STAFF_OFFLINE_STORE).put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      });
+      db.close();
+    }
+  } catch {
+    // localStorage fallback below
+  }
+
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage may be disabled or full; UI still remains usable.
+  }
+}
+
+async function getStaffOfflineValue<T>(key: string): Promise<T | null> {
+  try {
+    const db = await openStaffOfflineDb();
+    if (db) {
+      const value = await new Promise<T | null>((resolve) => {
+        const tx = db.transaction(STAFF_OFFLINE_STORE, "readonly");
+        const request = tx.objectStore(STAFF_OFFLINE_STORE).get(key);
+        request.onsuccess = () => resolve((request.result as T) ?? null);
+        request.onerror = () => resolve(null);
+      });
+      db.close();
+      if (value) return value;
+    }
+  } catch {
+    // localStorage fallback below
+  }
+
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function deleteStaffOfflineValue(key: string) {
+  try {
+    const db = await openStaffOfflineDb();
+    if (db) {
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction(STAFF_OFFLINE_STORE, "readwrite");
+        tx.objectStore(STAFF_OFFLINE_STORE).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      });
+      db.close();
+    }
+  } catch {
+    // Ignore and clear fallback too.
+  }
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore.
+  }
+}
+
+async function saveStaffOfflineSnapshot(snapshot: StaffOfflineSnapshot) {
+  await putStaffOfflineValue(staffStorageKey(snapshot.schoolId), snapshot);
+  await putStaffOfflineValue(STAFF_OFFLINE_LAST_SCHOOL, snapshot.schoolId);
+}
+
+async function readStaffOfflineSnapshot(schoolId: string) {
+  return getStaffOfflineValue<StaffOfflineSnapshot>(staffStorageKey(schoolId));
+}
+
+async function readStaffOfflineQueue(schoolId: string) {
+  const queue = await getStaffOfflineValue<OfflineMutation[]>(staffQueueStorageKey(schoolId));
+  return Array.isArray(queue) ? queue : [];
+}
+
+async function writeStaffOfflineQueue(schoolId: string, queue: OfflineMutation[]) {
+  if (!queue.length) {
+    await deleteStaffOfflineValue(staffQueueStorageKey(schoolId));
+    return;
+  }
+  await putStaffOfflineValue(staffQueueStorageKey(schoolId), queue);
+}
+
+async function enqueueStaffOfflineMutation(
+  schoolId: string,
+  mutation: Omit<OfflineMutation, "id" | "created_at">
+) {
+  const queue = await readStaffOfflineQueue(schoolId);
+  const item: OfflineMutation = {
+    ...mutation,
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+    created_at: new Date().toISOString(),
+  };
+  queue.push(item);
+  await writeStaffOfflineQueue(schoolId, queue);
+  return queue.length;
+}
+
+/* =========================================================
+   UI TRANSLATIONS
+========================================================= */
+
+type UILanguage = "en" | "so" | "am";
+
+const UI_TRANSLATIONS: Record<UILanguage, Record<string, string>> = {
+  en: {
+    "Staff Management": "Staff Management",
+    "Manage school staff, roles, salaries and accounts.": "Manage school staff, roles, salaries and accounts.",
+    "Refresh": "Refresh",
+    "Add Staff": "Add Staff",
+    "Online": "Online",
+    "Offline mode": "Offline mode",
+    "pending sync": "pending sync",
+    "Last local cache": "Last local cache",
+    "Unable to load staff": "Unable to load staff",
+    "Retry": "Retry",
+    "Total Staff": "Total Staff",
+    "Active": "Active",
+    "Teachers": "Teachers",
+    "Managers": "Managers",
+    "Login Accounts": "Login Accounts",
+    "Monthly Payroll": "Monthly Payroll",
+    "Overview": "Overview",
+    "All Staff": "All Staff",
+    "Attendance": "Attendance",
+    "Salaries": "Salaries",
+    "Staff Distribution": "Staff Distribution",
+    "Current staff by role.": "Current staff by role.",
+    "Branches": "Branches",
+    "Staff distribution": "Staff distribution",
+    "Search name, employee number, phone...": "Search name, employee number, phone...",
+    "All Roles": "All Roles",
+    "All Branches": "All Branches",
+    "All Status": "All Status",
+    "Inactive": "Inactive",
+    "Suspended": "Suspended",
+    "Archived": "Archived",
+    "staff": "staff",
+    "No staff found": "No staff found",
+    "Try changing your filters or add a new staff member.": "Try changing your filters or add a new staff member.",
+    "Staff": "Staff",
+    "Employee No.": "Employee No.",
+    "Role": "Role",
+    "Branch": "Branch",
+    "Salary": "Salary",
+    "Status": "Status",
+    "Action": "Action",
+    "View Details": "View Details",
+    "Delete Permanently": "Delete Permanently",
+    "Edit Staff": "Edit Staff",
+    "Create Login": "Create Login",
+    "Set Active": "Set Active",
+    "Set Inactive": "Set Inactive",
+    "Suspend": "Suspend",
+    "Archive Staff": "Archive Staff",
+    "Today's Staff Attendance": "Today's Staff Attendance",
+    "Mark Present, Absent, Late or Excused": "Mark Present, Absent, Late or Excused",
+    "unsaved change": "unsaved change",
+    "All attendance changes are saved": "All attendance changes are saved",
+    "Saving Attendance...": "Saving Attendance...",
+    "Saved": "Saved",
+    "Save Attendance": "Save Attendance",
+    "Today": "Today",
+    "Mark Attendance": "Mark Attendance",
+    "Attendance Status": "Attendance Status",
+    "Choose today's status": "Choose today's status",
+    "Staff is present today": "Staff is present today",
+    "Staff is absent today": "Staff is absent today",
+    "Staff arrived late": "Staff arrived late",
+    "Absence is excused": "Absence is excused",
+    "Present": "Present",
+    "Absent": "Absent",
+    "Late": "Late",
+    "Excused": "Excused",
+    "Staff Salaries": "Staff Salaries",
+    "Salary overview": "Salary overview",
+    "Frequency": "Frequency",
+    "Hire Date": "Hire Date",
+    "Staff members who can access the school system.": "Staff members who can access the school system.",
+    "No Account": "No Account",
+    "No login account": "No login account",
+    "Edit Password": "Edit Password",
+    "Other Staff": "Other Staff",
+    "Other Staff members do not receive login accounts or passwords.": "Other Staff members do not receive login accounts or passwords.",
+    "Staff Details": "Staff Details",
+    "Complete staff profile information.": "Complete staff profile information.",
+    "Full Name": "Full Name",
+    "Phone": "Phone",
+    "Job Title": "Job Title",
+    "Additional notes...": "Additional notes...",
+    "Staff Login Account": "Staff Login Account",
+    "Credentials": "Credentials",
+    "Account exists": "Account exists",
+    "No account": "No account",
+    "Login Account Created": "Login Account Created",
+    "Create Login Account": "Create Login Account",
+    "Edit Login Password": "Edit Login Password",
+    "Login Email": "Login Email",
+    "New Password": "New Password",
+    "Enter a new password (8+ characters)": "Enter a new password (8+ characters)",
+    "Security notice": "Security notice",
+    "Close": "Close",
+    "Cancel": "Cancel",
+    "Done": "Done",
+    "Temporary Password": "Temporary Password",
+    "Save this password securely. The staff member must change it on first login.": "Save this password securely. The staff member must change it on first login.",
+    "Attendance Saved": "Attendance Saved",
+    "attendance record": "attendance record",
+    "saved successfully for today.": "saved successfully for today.",
+    "Delete Archived Staff": "Delete Archived Staff",
+    "This permanently deletes the archived staff record and frees its Employee No for reuse.": "This permanently deletes the archived staff record and frees its Employee No for reuse.",
+    "The staff record will be preserved and moved to the Archived view.": "The staff record will be preserved and moved to the Archived view.",
+    "Delete": "Delete",
+    "Archive": "Archive",
+    "This permanently deletes the archived staff profile and its school attendance records. Its Employee No will become available for reuse.": "This permanently deletes the archived staff profile and its school attendance records. Its Employee No will become available for reuse.",
+    "This will archive the staff profile. Historical records will not be deleted, and the profile will be moved out of the normal staff views.": "This will archive the staff profile. Historical records will not be deleted, and the profile will be moved out of the normal staff views.",
+    "Update Password": "Update Password",
+    "Create Account": "Create Account",
+    "Change the password for": "Change the password for",
+    "Create access for": "Create access for",
+    "Login account created successfully. The temporary password must be changed on first login.": "Login account created successfully. The temporary password must be changed on first login.",
+    "Saving a new password will set": "Saving a new password will set",
+    "so the staff member must choose a new password after the next login.": "so the staff member must choose a new password after the next login.",
+    "Unassigned": "Unassigned",
+    "No code": "No code",
+    "School Owner": "School Owner",
+    "Manager": "Manager",
+    "Cashier": "Cashier",
+    "Registrar": "Registrar",
+    "Teacher": "Teacher",
+    "Save Changes": "Save Changes",
+    "Create Staff": "Create Staff",
+    "Edit Staff Member": "Edit Staff Member",
+  },
+  so: {
+    "Staff Management": "Maamulka Shaqaalaha",
+    "Manage school staff, roles, salaries and accounts.": "Maamul shaqaalaha dugsiga, doorarka, mushaharrada iyo akoonnada.",
+    "Refresh": "Cusboonaysii", "Add Staff": "Ku dar Shaqaale", "Online": "Online", "Offline mode": "Habka Offline",
+    "pending sync": "isku-xir sugaya", "Last local cache": "Kaydkii ugu dambeeyay",
+    "Unable to load staff": "Shaqaalaha lama soo dejin karo", "Retry": "Mar kale isku day",
+    "Total Staff": "Wadarta Shaqaalaha", "Active": "Firfircoon", "Teachers": "Macallimiin", "Managers": "Maareeyayaal", "Login Accounts": "Akoonnada Gelitaanka", "Monthly Payroll": "Mushaharka Bisha",
+    "Overview": "Guudmar", "All Staff": "Dhammaan Shaqaalaha", "Attendance": "Xaadirinta", "Salaries": "Mushaharrada",
+    "Staff Distribution": "Qaybinta Shaqaalaha", "Current staff by role.": "Shaqaalaha hadda iyadoo loo kala saaray door.", "Branches": "Laamaha", "Staff distribution": "Qaybinta shaqaalaha",
+    "Search name, employee number, phone...": "Raadi magac, lambarka shaqaalaha, telefoon...", "All Roles": "Dhammaan Doorarka", "All Branches": "Dhammaan Laamaha", "All Status": "Dhammaan Xaaladaha", "Inactive": "Aan Firfircoonayn", "Suspended": "La Hakiyey", "Archived": "Kaydsan", "staff": "shaqaale",
+    "No staff found": "Shaqaale lama helin", "Try changing your filters or add a new staff member.": "Isku day inaad beddesho shaandhaynta ama ku dar shaqaale cusub.",
+    "Staff": "Shaqaale", "Employee No.": "Lambarka Shaqaalaha", "Role": "Door", "Branch": "Laan", "Salary": "Mushahar", "Status": "Xaalad", "Action": "Ficil",
+    "View Details": "Eeg Faahfaahinta", "Delete Permanently": "Si Joogto ah u Tirtir", "Edit Staff": "Wax ka beddel Shaqaale", "Create Login": "Samee Gelitaan", "Set Active": "Ka dhig Firfircoon", "Set Inactive": "Ka dhig Aan Firfircoonayn", "Suspend": "Hakiso", "Archive Staff": "Kaydi Shaqaalaha",
+    "Today's Staff Attendance": "Xaadirinta Shaqaalaha Maanta", "Mark Present, Absent, Late or Excused": "Calaamadee Joogay, Maqan, Daahay ama Cudur-daar",
+    "unsaved change": "isbeddel aan la kaydin", "All attendance changes are saved": "Dhammaan isbeddellada xaadirinta waa la kaydiyey", "Saving Attendance...": "Kaydinaya Xaadirinta...", "Saved": "La Kaydiyey", "Save Attendance": "Kaydi Xaadirinta", "Today": "Maanta",
+    "Mark Attendance": "Calaamadee Xaadirinta", "Attendance Status": "Xaaladda Xaadirinta", "Choose today's status": "Dooro xaaladda maanta", "Staff is present today": "Shaqaaluhu maanta wuu joogaa", "Staff is absent today": "Shaqaaluhu maanta wuu maqan yahay", "Staff arrived late": "Shaqaaluhu wuu daahay", "Absence is excused": "Maqnaanshaha cudur-daar ayuu leeyahay",
+    "Present": "Joogay", "Absent": "Maqan", "Late": "Daahay", "Excused": "Cudur-daar",
+    "Staff Salaries": "Mushaharrada Shaqaalaha", "Salary overview": "Guudmarka mushaharka", "Frequency": "Joogteyn", "Hire Date": "Taariikhda Shaqaalaysiinta",
+    "Staff members who can access the school system.": "Shaqaalaha geli kara nidaamka dugsiga.", "No Account": "Akoon Ma Jiro", "No login account": "Akoon gelitaan ma jiro", "Edit Password": "Wax ka beddel Furaha",
+    "Other Staff": "Shaqaale Kale", "Other Staff members do not receive login accounts or passwords.": "Shaqaalaha kale lama siiyo akoonno ama furayaal gelitaan.",
+    "Staff Details": "Faahfaahinta Shaqaalaha", "Complete staff profile information.": "Macluumaadka dhammaystiran ee shaqaalaha.", "Full Name": "Magaca Buuxa", "Phone": "Telefoon", "Job Title": "Jagada Shaqada", "Additional notes...": "Qoraallo dheeraad ah...",
+    "Staff Login Account": "Akoonka Gelitaanka Shaqaalaha", "Credentials": "Xogta Gelitaanka", "Account exists": "Akoon wuu jiraa", "No account": "Akoon ma jiro", "Login Account Created": "Akoonka Gelitaanka Waa La Sameeyey", "Create Login Account": "Samee Akoonka Gelitaanka", "Edit Login Password": "Wax ka beddel Furaha Gelitaanka",
+    "Login Email": "Email-ka Gelitaanka", "New Password": "Furaha Cusub", "Enter a new password (8+ characters)": "Geli furaha cusub (ugu yaraan 8 xaraf)", "Security notice": "Ogeysiis Amni", "Close": "Xir", "Cancel": "Jooji", "Done": "Dhammaatay",
+    "Temporary Password": "Fure Ku-meelgaar ah", "Save this password securely. The staff member must change it on first login.": "Furahan si ammaan ah u kaydi. Shaqaaluhu waa inuu beddelaa marka ugu horreysa ee uu galo.",
+    "Attendance Saved": "Xaadirinta Waa La Kaydiyey", "attendance record": "diiwaanka xaadirinta", "saved successfully for today.": "si guul leh ayaa maanta loo kaydiyey.",
+    "Delete Archived Staff": "Tirtir Shaqaale Kaydsan", "This permanently deletes the archived staff record and frees its Employee No for reuse.": "Tani waxay si joogto ah u tirtiraysaa diiwaanka shaqaalaha kaydsan waxayna lambarkiisa u fasaxaysaa dib-u-isticmaal.", "The staff record will be preserved and moved to the Archived view.": "Diiwaanka shaqaalaha waa la ilaalinayaa waxaana loo wareejinayaa qaybta Kaydsan.",
+    "Delete": "Tirtir", "Archive": "Kaydi", "This permanently deletes the archived staff profile and its school attendance records. Its Employee No will become available for reuse.": "Tani waxay si joogto ah u tirtiraysaa profile-ka shaqaalaha kaydsan iyo diiwaannada xaadirintiisa. Lambarkiisu dib ayaa loo isticmaali karaa.", "This will archive the staff profile. Historical records will not be deleted, and the profile will be moved out of the normal staff views.": "Tani waxay kaydinaysaa profile-ka shaqaalaha. Diiwaannada hore lama tirtirayo, profile-kana waxaa laga saarayaa muuqaalada caadiga ah.",
+    "Update Password": "Cusboonaysii Furaha", "Create Account": "Samee Akoon", "Change the password for": "Beddel furaha", "Create access for": "U samee gelitaan", "Login account created successfully. The temporary password must be changed on first login.": "Akoonka gelitaanka si guul leh ayaa loo sameeyey. Furaha ku-meelgaarka ah waa in la beddelaa marka ugu horreysa.",
+    "Saving a new password will set": "Kaydinta furaha cusub waxay dejinaysaa", "so the staff member must choose a new password after the next login.": "sidaas darteed shaqaaluhu waa inuu doortaa fure cusub marka uu mar kale galo.", "Unassigned": "Laan Looma Qoondeyn", "No code": "Koodh Ma Jiro",
+    "School Owner": "Mulkiilaha Dugsiga", "Manager": "Maareeye", "Cashier": "Khasnaji", "Registrar": "Diiwaan-haye", "Teacher": "Macallin",
+    "Save Changes": "Kaydi Isbeddellada",
+    "Create Staff": "Samee Shaqaale",
+    "Edit Staff Member": "Wax ka beddel Shaqaalaha",
+  },
+  am: {
+    "Staff Management": "የሰራተኞች አስተዳደር", "Manage school staff, roles, salaries and accounts.": "የትምህርት ቤት ሰራተኞችን፣ ሚናዎችን፣ ደመወዝን እና መለያዎችን ያስተዳድሩ።", "Refresh": "አድስ", "Add Staff": "ሰራተኛ ጨምር", "Online": "ኦንላይን", "Offline mode": "ኦፍላይን ሁነታ", "pending sync": "ማመሳሰል በመጠባበቅ ላይ", "Last local cache": "የመጨረሻ የአካባቢ ማከማቻ",
+    "Unable to load staff": "ሰራተኞችን መጫን አልተቻለም", "Retry": "እንደገና ሞክር", "Total Staff": "ጠቅላላ ሰራተኞች", "Active": "ንቁ", "Teachers": "መምህራን", "Managers": "አስተዳዳሪዎች", "Login Accounts": "የመግቢያ መለያዎች", "Monthly Payroll": "ወርሃዊ ደመወዝ",
+    "Overview": "አጠቃላይ እይታ", "All Staff": "ሁሉም ሰራተኞች", "Attendance": "ክትትል", "Salaries": "ደመወዝ", "Staff Distribution": "የሰራተኞች ስርጭት", "Current staff by role.": "የአሁኑ ሰራተኞች በሚና።", "Branches": "ቅርንጫፎች", "Staff distribution": "የሰራተኞች ስርጭት",
+    "Search name, employee number, phone...": "በስም፣ በሰራተኛ ቁጥር፣ በስልክ ፈልግ...", "All Roles": "ሁሉም ሚናዎች", "All Branches": "ሁሉም ቅርንጫፎች", "All Status": "ሁሉም ሁኔታዎች", "Inactive": "ንቁ ያልሆነ", "Suspended": "ታግዷል", "Archived": "ተመዝግቧል", "staff": "ሰራተኛ",
+    "No staff found": "ምንም ሰራተኛ አልተገኘም", "Try changing your filters or add a new staff member.": "ማጣሪያዎችን ይቀይሩ ወይም አዲስ ሰራተኛ ያክሉ።", "Staff": "ሰራተኛ", "Employee No.": "የሰራተኛ ቁጥር", "Role": "ሚና", "Branch": "ቅርንጫፍ", "Salary": "ደመወዝ", "Status": "ሁኔታ", "Action": "እርምጃ",
+    "View Details": "ዝርዝር እይታ", "Delete Permanently": "በቋሚነት ሰርዝ", "Edit Staff": "ሰራተኛ አርም", "Create Login": "መግቢያ ፍጠር", "Set Active": "ንቁ አድርግ", "Set Inactive": "ንቁ አይደለም አድርግ", "Suspend": "አግድ", "Archive Staff": "ሰራተኛ መዝግብ",
+    "Today's Staff Attendance": "የዛሬ የሰራተኞች ክትትል", "Mark Present, Absent, Late or Excused": "ተገኝቷል፣ ቀርቷል፣ ዘግይቷል ወይም ፈቃድ ያለው ምልክት ያድርጉ", "unsaved change": "ያልተቀመጠ ለውጥ", "All attendance changes are saved": "ሁሉም የክትትል ለውጦች ተቀምጠዋል", "Saving Attendance...": "ክትትል በመቀመጥ ላይ...", "Saved": "ተቀምጧል", "Save Attendance": "ክትትል አስቀምጥ", "Today": "ዛሬ",
+    "Mark Attendance": "ክትትል ምልክት አድርግ", "Attendance Status": "የክትትል ሁኔታ", "Choose today's status": "የዛሬን ሁኔታ ይምረጡ", "Staff is present today": "ሰራተኛው ዛሬ ተገኝቷል", "Staff is absent today": "ሰራተኛው ዛሬ ቀርቷል", "Staff arrived late": "ሰራተኛው ዘግይቷል", "Absence is excused": "መቅረቱ በፈቃድ ነው", "Present": "ተገኝቷል", "Absent": "ቀርቷል", "Late": "ዘግይቷል", "Excused": "በፈቃድ",
+    "Staff Salaries": "የሰራተኞች ደመወዝ", "Salary overview": "የደመወዝ አጠቃላይ እይታ", "Frequency": "ድግግሞሽ", "Hire Date": "የቅጥር ቀን", "Staff members who can access the school system.": "የትምህርት ቤቱን ስርዓት መጠቀም የሚችሉ ሰራተኞች።", "No Account": "መለያ የለም", "No login account": "የመግቢያ መለያ የለም", "Edit Password": "የይለፍ ቃል አርም",
+    "Other Staff": "ሌሎች ሰራተኞች", "Other Staff members do not receive login accounts or passwords.": "ሌሎች ሰራተኞች የመግቢያ መለያ ወይም የይለፍ ቃል አያገኙም።", "Staff Details": "የሰራተኛ ዝርዝሮች", "Complete staff profile information.": "ሙሉ የሰራተኛ መገለጫ መረጃ።", "Full Name": "ሙሉ ስም", "Phone": "ስልክ", "Job Title": "የስራ መደብ", "Additional notes...": "ተጨማሪ ማስታወሻዎች...",
+    "Staff Login Account": "የሰራተኛ መግቢያ መለያ", "Credentials": "የመግቢያ መረጃ", "Account exists": "መለያ አለ", "No account": "መለያ የለም", "Login Account Created": "የመግቢያ መለያ ተፈጥሯል", "Create Login Account": "የመግቢያ መለያ ፍጠር", "Edit Login Password": "የመግቢያ ይለፍ ቃል አርም", "Login Email": "የመግቢያ ኢሜይል", "New Password": "አዲስ ይለፍ ቃል", "Enter a new password (8+ characters)": "አዲስ ይለፍ ቃል ያስገቡ (8+ ፊደላት)", "Security notice": "የደህንነት ማስታወቂያ", "Close": "ዝጋ", "Cancel": "ሰርዝ", "Done": "ተጠናቋል",
+    "Temporary Password": "ጊዜያዊ ይለፍ ቃል", "Save this password securely. The staff member must change it on first login.": "ይህን የይለፍ ቃል በደህንነት ያስቀምጡ። ሰራተኛው በመጀመሪያ መግቢያ መቀየር አለበት።", "Attendance Saved": "ክትትል ተቀምጧል", "attendance record": "የክትትል መዝገብ", "saved successfully for today.": "ለዛሬ በተሳካ ሁኔታ ተቀምጧል።",
+    "Delete Archived Staff": "የተመዘገበ ሰራተኛ ሰርዝ", "This permanently deletes the archived staff record and frees its Employee No for reuse.": "ይህ የተመዘገበውን የሰራተኛ መዝገብ በቋሚነት ይሰርዛል እና የሰራተኛ ቁጥሩን እንደገና ለመጠቀም ያስለቅቃል።", "The staff record will be preserved and moved to the Archived view.": "የሰራተኛው መዝገብ ይጠበቃል እና ወደ ተመዘገበ እይታ ይዛወራል።", "Delete": "ሰርዝ", "Archive": "መዝግብ", "Update Password": "ይለፍ ቃል አድስ", "Create Account": "መለያ ፍጠር", "Unassigned": "ያልተመደበ", "No code": "ኮድ የለም", "School Owner": "የትምህርት ቤት ባለቤት", "Manager": "አስተዳዳሪ", "Cashier": "ገንዘብ ተቀባይ", "Registrar": "መዝጋቢ", "Teacher": "መምህር",
+    "Save Changes": "ለውጦችን አስቀምጥ",
+    "Create Staff": "ሰራተኛ ፍጠር",
+    "Edit Staff Member": "ሰራተኛን አርም",
+  },
+};
+
+const getUILanguage = (value?: string | null): UILanguage => {
+  const v = String(value || "en").trim().toLowerCase();
+  if (v === "so" || v.startsWith("som")) return "so";
+  if (v === "am" || v.startsWith("amh")) return "am";
+  return "en";
+};
+
+const translateRole = (role?: string | null, language?: string | null) => {
+  const key = displayRole(role);
+  return UI_TRANSLATIONS[getUILanguage(language)][key] || key;
+};
+
+/* =========================================================
+   COMPONENT
+========================================================= */
+
+export default function StaffManagement() {
+  const { darkMode, language } = useApp();
+  const { toast } = useToast();
+  const uiLanguage = getUILanguage(language);
+  const t = useCallback((key: string) => UI_TRANSLATIONS[uiLanguage][key] || key, [uiLanguage]);
+
+  /* =======================================================
+     CONTEXT
+  ======================================================= */
+
+  const [schoolId, setSchoolId] =
+    useState<string | null>(null);
+
+  const [currentUserId, setCurrentUserId] =
+    useState<string | null>(null);
+    // 1. Halkan ku dar State-kan cusub:
+  const [schoolBranchId, setSchoolBranchId] = useState<string | null>(null);
+
+  const [currentRole, setCurrentRole] =
+    useState("");
+
+  /* =======================================================
+     DATA
+  ======================================================= */
+
+  const [staffRows, setStaffRows] =
+    useState<StaffRow[]>([]);
+
+  const staffRowsRef = useRef<StaffRow[]>([]);
+
+  useEffect(() => {
+    staffRowsRef.current = staffRows;
+  }, [staffRows]);
+
+  const [branches, setBranches] =
+    useState<SchoolBranch[]>([]);
+
+  const [roles, setRoles] =
+    useState<RoleRecord[]>([]);
+
+  const [attendance, setAttendance] =
+    useState<AttendanceRecord[]>([]);
+
+  // Attendance selections are kept as a draft until the user presses
+  // the single Save Attendance button. This prevents accidental
+  // per-row writes while still allowing the popup UX to feel instant.
+  const [attendanceDraft, setAttendanceDraft] =
+    useState<Record<string, AttendanceRecord["status"]>>({});
+
+  const [savingAttendance, setSavingAttendance] =
+    useState(false);
+
+  const [attendanceSaved, setAttendanceSaved] =
+    useState(false);
+
+  const [attendanceSuccess, setAttendanceSuccess] =
+    useState<{ count: number; date: string } | null>(null);
+
+  /* =======================================================
+     UI
+  ======================================================= */
+
+  const [activeTab, setActiveTab] =
+    useState<TabType>("overview");
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [refreshing, setRefreshing] =
+    useState(false);
+
+  const [saving, setSaving] =
+    useState(false);
+
+  // Safe browser connectivity check used by offline-first mutations.
+  // Keeping this as a function avoids the `isOnline is not defined` runtime error.
+  /* ============================================================
+   AUDIT LOGGING CONTRACT
+   Staff mutations and attendance are audited server-side by
+   create-school-staff. The Edge Function records authCaller.id
+   as audit_logs.user_id, so the performer is always the
+   authenticated Owner/Manager/authorized staff member. Offline
+   mutations are queued here and audited when they sync.
+   ============================================================ */
+
+const isOnline = () =>
+    typeof navigator === "undefined" ? true : navigator.onLine;
+
+  const [online, setOnline] = useState(isOnline());
+  const [pendingSync, setPendingSync] = useState(0);
+  const [lastCachedAt, setLastCachedAt] = useState<string | null>(null);
+
+  const [error, setError] =
+    useState<string | null>(null);
+
+  const [searchTerm, setSearchTerm] =
+    useState("");
+
+  const [roleFilter, setRoleFilter] =
+    useState("all");
+
+  const [branchFilter, setBranchFilter] =
+    useState("all");
+
+  const [statusFilter, setStatusFilter] =
+    useState("all");
+
+  const [openMenuId, setOpenMenuId] =
+    useState<string | null>(null);
+
+  const [openMenuPosition, setOpenMenuPosition] =
+    useState<{ top: number; left: number; openUp: boolean } | null>(null);
+
+  const [openAttendanceId, setOpenAttendanceId] =
+    useState<string | null>(null);
+
+  const attendancePopupRef =
+    useRef<HTMLDivElement | null>(null);
+
+  const [attendancePopupPosition, setAttendancePopupPosition] =
+    useState<{ top: number; left: number; openUp: boolean } | null>(null);
+  const attendanceAnchorRef = useRef<HTMLElement | null>(null);
+  const menuAnchorRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        attendancePopupRef.current &&
+        !attendancePopupRef.current.contains(event.target as Node)
+      ) {
+        setOpenAttendanceId(null);
+        setAttendancePopupPosition(null);
+      }
+    };
+
+    if (openAttendanceId) {
+      document.addEventListener("mousedown", handlePointerDown);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [openAttendanceId]);
+
+  useEffect(() => {
+    if (!openMenuId) {
+      setOpenMenuPosition(null);
+    }
+  }, [openMenuId]);
+
+  useEffect(() => {
+    if (!openAttendanceId) return;
+
+    const reposition = () => {
+      const anchor = attendanceAnchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const popupHeight = 292;
+      const popupWidth = 260;
+      const gap = 8;
+      const hidden = rect.bottom < 0 || rect.top > window.innerHeight;
+      if (hidden) {
+        setOpenAttendanceId(null);
+        setAttendancePopupPosition(null);
+        return;
+      }
+      const openUp = rect.bottom + popupHeight + gap > window.innerHeight;
+      const left = Math.min(
+        Math.max(8, rect.left),
+        Math.max(8, window.innerWidth - popupWidth - 8)
+      );
+      const top = openUp
+        ? Math.max(8, rect.top - popupHeight - gap)
+        : Math.min(
+            Math.max(8, rect.bottom + gap),
+            Math.max(8, window.innerHeight - popupHeight - 8)
+          );
+      setAttendancePopupPosition({ top, left, openUp });
+    };
+
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [openAttendanceId]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+
+    const reposition = () => {
+      const anchor = menuAnchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const menuWidth = 208;
+      const menuHeight = 300;
+      const gap = 8;
+      const hidden = rect.bottom < 0 || rect.top > window.innerHeight;
+      if (hidden) {
+        setOpenMenuId(null);
+        setOpenMenuPosition(null);
+        return;
+      }
+      const openUp = rect.bottom + menuHeight + gap > window.innerHeight;
+      const left = Math.min(
+        Math.max(8, rect.right - menuWidth),
+        Math.max(8, window.innerWidth - menuWidth - 8)
+      );
+      const top = openUp
+        ? Math.max(8, rect.top - menuHeight - gap)
+        : Math.min(
+            Math.max(8, rect.bottom + gap),
+            Math.max(8, window.innerHeight - menuHeight - 8)
+          );
+      setOpenMenuPosition({ top, left, openUp });
+    };
+
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [openMenuId]);
+
+  /* =======================================================
+     MODALS
+  ======================================================= */
+
+  const [showAddModal, setShowAddModal] =
+    useState(false);
+
+  const [showDetailsModal, setShowDetailsModal] =
+    useState(false);
+
+  const [showDeleteModal, setShowDeleteModal] =
+    useState(false);
+
+  const [showAccountModal, setShowAccountModal] =
+    useState(false);
+
+  const [selectedStaff, setSelectedStaff] =
+    useState<StaffRow | null>(null);
+
+  /* =======================================================
+     FORM
+  ======================================================= */
+
+  const [form, setForm] =
+    useState(createEmptyForm());
+
+  const [editingProfileId, setEditingProfileId] =
+    useState<string | null>(null);
+
+  /* =======================================================
+     LOGIN ACCOUNT
+  ======================================================= */
+
+  const [temporaryPassword, setTemporaryPassword] =
+    useState("");
+
+  const [accountTarget, setAccountTarget] =
+    useState<StaffRow | null>(null);
+
+  const [accountEmail, setAccountEmail] =
+    useState("");
+
+  const [accountMode, setAccountMode] =
+    useState<"create" | "edit">("create");
+
+  const [newAccountPassword, setNewAccountPassword] =
+    useState("");
+
+  // Passwords are generated server-side for account creation.
+  // Password changes are sent only to the protected Edge Function.
+
+  /* =======================================================
+     CURRENT USER
+  ======================================================= */
+
+const loadCurrentUser =
+    useCallback(async () => {
+      const {
+        data: {
+          user,
+        },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        throw new Error(
+          "You are not authenticated."
+        );
+      }
+
+      setCurrentUserId(user.id);
+
+      const { data, error } =
+        await supabase
+          .from("users")
+          .select(
+            `
+              id,
+              name,
+              email,
+              phone,
+              status,
+              role_id,
+              school_id,
+              school_branch_id,
+              role:roles (
+                id,
+                name,
+                description,
+                permissions,
+                role
+              )
+            `
+          )
+          .eq("id", user.id)
+          .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error(
+          "Your user profile was not found."
+        );
+      }
+
+      if (!data.school_id) {
+        throw new Error(
+          "Your account is not assigned to a school."
+        );
+      }
+
+      const roleName = getRoleName(
+        data.role
+      );
+
+      setSchoolId(data.school_id);
+
+      // Halkan ayaanu ku darnay kaydinta schoolBranchId
+      setSchoolBranchId(
+        data.school_branch_id ? String(data.school_branch_id) : null
+      );
+
+      setCurrentRole(
+        normalizeRole(roleName)
+      );
+
+      return {
+        userId: user.id,
+        schoolId: data.school_id,
+        schoolBranchId: data.school_branch_id ? String(data.school_branch_id) : null, // Halkan ayaanu sidoo kale ku darnay
+        role: normalizeRole(roleName),
+      };
+    }, []);
+
+  const applyStaffData = useCallback(
+    (data: {
+      profiles?: StaffProfile[];
+      users?: UserRecord[];
+      teachers?: TeacherRecord[];
+      branches?: SchoolBranch[];
+      roles?: RoleRecord[];
+      attendance?: AttendanceRecord[];
+    }) => {
+      const profileRows = (data.profiles || []) as StaffProfile[];
+      const userRows = (data.users || []) as UserRecord[];
+      const teacherRows = (data.teachers || []) as TeacherRecord[];
+      const edgeBranches = (data.branches || []) as SchoolBranch[];
+      const edgeRoles = (data.roles || []) as RoleRecord[];
+      const edgeAttendance = (data.attendance || []) as AttendanceRecord[];
+
+      setBranches(edgeBranches);
+      setRoles(
+        edgeRoles.filter((role) =>
+          ["manager", "cashier", "registrar", "teacher", "other_staff"].includes(
+            normalizeRole(role.name || role.role)
+          )
+        )
+      );
+      setAttendance(edgeAttendance);
+      setAttendanceDraft({});
+
+      const mapped: StaffRow[] = profileRows.map((profile) => {
+        const user = profile.user_id
+          ? userRows.find((item) => item.id === profile.user_id) || null
+          : null;
+
+        let role: StaffRole | string = profile.staff_role || "";
+        if (user) role = displayRole(getRoleName(user.role));
+        if (!role) role = profile.job_title || "Other Staff";
+
+        const branchId = profile.school_branch_id || user?.school_branch_id || null;
+        const branch = edgeBranches.find((item) => item.id === branchId) || null;
+        const teacher = user
+          ? teacherRows.find((item) => item.user_id === user.id) || null
+          : null;
+
+        return { profile, user, role, branch, teacher };
+      });
+
+      setStaffRows(mapped);
+      return mapped;
+    },
+    []
+  );
+
+  const refreshPendingSync = useCallback(async (resolvedSchoolId?: string | null) => {
+    const target = resolvedSchoolId || schoolId;
+    if (!target) return 0;
+    const count = (await readStaffOfflineQueue(target)).length;
+    setPendingSync(count);
+    return count;
+  }, [schoolId]);
+
+  const syncStaffQueue = useCallback(async (resolvedSchoolId: string) => {
+    if (!staffBrowserOnline() || !resolvedSchoolId) return;
+
+    const queue = await readStaffOfflineQueue(resolvedSchoolId);
+    if (!queue.length) {
+      setPendingSync(0);
+      return;
+    }
+
+    let failedAt = -1;
+
+    for (let index = 0; index < queue.length; index += 1) {
+      const mutation = queue[index];
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          "create-school-staff",
+          { body: mutation.payload }
+        );
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error(data?.message || `Unable to sync ${mutation.action}.`);
+        }
+      } catch (error) {
+        console.warn("Staff offline mutation kept in queue:", mutation.action, error);
+        failedAt = index;
+        break;
+      }
+    }
+
+    const remaining = failedAt === -1 ? [] : queue.slice(failedAt);
+    await writeStaffOfflineQueue(resolvedSchoolId, remaining);
+    setPendingSync(remaining.length);
+
+    if (failedAt === -1) {
+      toast.success("Offline changes synced successfully.");
+      await loadDataRef.current?.(true);
+    }
+  }, [toast]);
+
+  // Mutable ref prevents the queue sync callback from creating a circular dependency with loadData.
+  const loadDataRef = useRef<((refresh?: boolean) => Promise<StaffRow[]>) | null>(null);
+
+
+  /* =======================================================
+     LOAD STAFF
+  ======================================================= */
+
+  const loadStaff =
+    useCallback(
+      async (context: {
+        schoolId: string;
+        role: string;
+        schoolBranchId: string | null;
+      }) => {
+        const { data, error } = await supabase.functions.invoke(
+          "create-school-staff",
+          {
+            body: {
+              action: "list_staff",
+              school_id: context.schoolId,
+              role: context.role,
+              school_branch_id: context.schoolBranchId,
+            },
+          }
+        );
+
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error(data?.message || "Unable to load staff.");
+        }
+
+        const mapped = applyStaffData({
+          profiles: data.profiles || [],
+          users: data.users || [],
+          teachers: data.teachers || [],
+          branches: data.branches || [],
+          roles: data.roles || [],
+          attendance: data.attendance || [],
+        });
+
+        await saveStaffOfflineSnapshot({
+          version: 1,
+          schoolId: context.schoolId,
+          savedAt: new Date().toISOString(),
+          currentUser: null,
+          profiles: (data.profiles || []) as StaffProfile[],
+          users: (data.users || []) as UserRecord[],
+          teachers: (data.teachers || []) as TeacherRecord[],
+          branches: (data.branches || []) as SchoolBranch[],
+          roles: (data.roles || []) as RoleRecord[],
+          attendance: (data.attendance || []) as AttendanceRecord[],
+        });
+
+        setLastCachedAt(new Date().toISOString());
+        await refreshPendingSync(context.schoolId);
+        return mapped;
+      },
+      [applyStaffData, refreshPendingSync]
+    );
+
+  /* =======================================================
+     LOAD ALL
+  ======================================================= */
+
+  const loadData =
+    useCallback(
+      async (refresh = false) => {
+        try {
+          if (refresh) setRefreshing(true);
+          else setLoading(true);
+          setError(null);
+
+          // Offline-first: render the last known school snapshot immediately.
+          if (!isOnline()) {
+            const cachedSchoolId =
+              schoolId || (await getStaffOfflineValue<string>(STAFF_OFFLINE_LAST_SCHOOL));
+            const cached = cachedSchoolId
+              ? await readStaffOfflineSnapshot(cachedSchoolId)
+              : null;
+
+            if (cached) {
+              setSchoolId(cached.schoolId);
+              setCurrentUserId(cached.currentUser?.userId || null);
+              setCurrentRole(cached.currentUser?.role || "");
+              applyStaffData(cached);
+              setLastCachedAt(cached.savedAt || null);
+              await refreshPendingSync(cached.schoolId);
+              return staffRowsRef.current;
+            }
+
+            // We may not have schoolId in React state on the very first offline visit.
+            // Find the most recent cached snapshot in localStorage as a last-resort index.
+            try {
+              const keys = Object.keys(localStorage).filter((key) =>
+                key.startsWith(`${STAFF_OFFLINE_SNAPSHOT}:`)
+              );
+              if (keys.length) {
+                const latest = keys
+                  .map((key) => {
+                    try {
+                      return JSON.parse(localStorage.getItem(key) || "null") as StaffOfflineSnapshot | null;
+                    } catch {
+                      return null;
+                    }
+                  })
+                  .filter(Boolean)
+                  .sort((a, b) =>
+                    String(b?.savedAt || "").localeCompare(String(a?.savedAt || ""))
+                  )[0] as StaffOfflineSnapshot | undefined;
+
+                if (latest) {
+                  setSchoolId(latest.schoolId);
+                  setCurrentUserId(latest.currentUser?.userId || null);
+                  setCurrentRole(latest.currentUser?.role || "");
+                  applyStaffData(latest);
+                  setLastCachedAt(latest.savedAt || null);
+                  await refreshPendingSync(latest.schoolId);
+                  return staffRowsRef.current;
+                }
+              }
+            } catch {
+              // Ignore storage indexing failures.
+            }
+
+            setError("You are offline and no staff data has been cached on this device yet.");
+            return [];
+          }
+
+          const context = await loadCurrentUser();
+          const rows = await loadStaff(context);
+
+          // Store the authenticated context after state has been resolved.
+          const latest = await readStaffOfflineSnapshot(context.schoolId);
+          if (latest) {
+            await saveStaffOfflineSnapshot({
+              ...latest,
+              currentUser: context,
+              savedAt: new Date().toISOString(),
+            });
+            setLastCachedAt(new Date().toISOString());
+          }
+
+          await syncStaffQueue(context.schoolId);
+          await refreshPendingSync(context.schoolId);
+          return rows;
+        } catch (err: any) {
+          console.error("Staff load error:", err);
+          const message = err?.message || "Unable to load staff.";
+          setError(message);
+
+          // Network can disappear between the online check and the request.
+          // Fall back to the local snapshot instead of blanking the page.
+          if (!isOnline() && schoolId) {
+            const cached = await readStaffOfflineSnapshot(schoolId);
+            if (cached) {
+              setCurrentUserId(cached.currentUser?.userId || null);
+              setCurrentRole(cached.currentUser?.role || "");
+              applyStaffData(cached);
+              setLastCachedAt(cached.savedAt || null);
+              await refreshPendingSync(cached.schoolId);
+              toast.info("Connection lost. Showing your latest saved staff data.");
+              return staffRowsRef.current;
+            }
+          }
+
+          toast.error(message);
+          return [];
+        } finally {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      },
+      [applyStaffData, loadCurrentUser, loadStaff, refreshPendingSync, syncStaffQueue, toast]
+    );
+
+  useEffect(() => {
+    loadDataRef.current = loadData;
+  }, [loadData]);
+
+  /* =======================================================
+     INITIAL LOAD
+  ======================================================= */
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  useEffect(() => {
+    const handleOnline = async () => {
+      setOnline(true);
+      const targetSchool = schoolId || staffRowsRef.current[0]?.profile.school_id || null;
+      if (!targetSchool) {
+        await loadDataRef.current?.(true);
+        return;
+      }
+      toast.success("Internet connection restored. Syncing staff changes…");
+      await syncStaffQueue(targetSchool);
+      await refreshPendingSync(targetSchool);
+      await loadDataRef.current?.(true);
+    };
+
+    const handleOffline = () => {
+      setOnline(false);
+      toast.info("You are offline. Staff changes will be saved on this device and synced automatically.");
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [refreshPendingSync, schoolId, syncStaffQueue, toast]);
+
+  useEffect(() => {
+    if (!schoolId || loading) return;
+
+    const persistSnapshot = async () => {
+      const profiles = staffRows.map((row) => row.profile);
+      const users = staffRows
+        .map((row) => row.user)
+        .filter(Boolean) as UserRecord[];
+      const teachers = staffRows
+        .map((row) => row.teacher)
+        .filter(Boolean) as TeacherRecord[];
+
+      await saveStaffOfflineSnapshot({
+        version: 1,
+        schoolId,
+        savedAt: new Date().toISOString(),
+        currentUser: {
+          userId: currentUserId || "",
+          schoolId,
+          role: currentRole,
+        },
+        profiles,
+        users,
+        teachers,
+        branches,
+        roles,
+        attendance,
+      });
+      setLastCachedAt(new Date().toISOString());
+    };
+
+    void persistSnapshot();
+  }, [schoolId, loading, staffRows, branches, roles, attendance, currentUserId, currentRole]);
+
+  /* =======================================================
+     PERMISSIONS
+  ======================================================= */
+
+  const isOwner =
+    currentRole === "owner";
+
+  const canManageStaff =
+    isOwner ||
+    currentRole === "manager";
+
+  /* =======================================================
+     BRANCH SCOPE
+  ======================================================= */
+
+  const scopedStaffRows = useMemo(() => {
+    if (isOwner) return staffRows;
+
+    if (currentRole === "manager") {
+      if (!schoolBranchId) return [];
+
+      return staffRows.filter((row) => {
+        const staffBranchId =
+          row.profile.school_branch_id ||
+          row.user?.school_branch_id ||
+          row.teacher?.school_branch_id ||
+          null;
+
+        return (
+          !!staffBranchId &&
+          String(staffBranchId) === String(schoolBranchId)
+        );
+      });
+    }
+
+    return [];
+  }, [
+    staffRows,
+    isOwner,
+    currentRole,
+    schoolBranchId,
+  ]);
+
+  const visibleBranches = useMemo(() => {
+    if (isOwner) return branches;
+
+    if (currentRole === "manager" && schoolBranchId) {
+      return branches.filter(
+        (branch) =>
+          String(branch.id) === String(schoolBranchId)
+      );
+    }
+
+    return [];
+  }, [
+    branches,
+    isOwner,
+    currentRole,
+    schoolBranchId,
+  ]);
+
+  useEffect(() => {
+    if (currentRole === "manager") {
+      setBranchFilter(schoolBranchId || "");
+      return;
+    }
+
+    if (isOwner && !branchFilter) {
+      setBranchFilter("all");
+    }
+  }, [
+    currentRole,
+    schoolBranchId,
+    isOwner,
+    branchFilter,
+  ]);
+
+  /* =======================================================
+     FILTERED STAFF
+  ======================================================= */
+
+const filteredStaff = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    const filtered = scopedStaffRows.filter((row) => {
+      const staffBranchId =
+        row.profile.school_branch_id ||
+        row.user?.school_branch_id ||
+        row.teacher?.school_branch_id ||
+        null;
+
+      const name =
+        row.user?.name ||
+        [
+          row.profile.first_name,
+          row.profile.second_name,
+          row.profile.last_name,
+        ]
+          .filter(Boolean)
+          .join(" ") ||
+        "Staff";
+
+      const employee =
+        row.profile.employee_number || "";
+
+      const role =
+        displayRole(row.role);
+
+      const phone =
+        row.user?.phone ||
+        row.profile.phone ||
+        "";
+
+      const matchesSearch =
+        !query ||
+        name.toLowerCase().includes(query) ||
+        employee.toLowerCase().includes(query) ||
+        role.toLowerCase().includes(query) ||
+        phone.toLowerCase().includes(query);
+
+      const matchesRole =
+        roleFilter === "all" ||
+        normalizeRole(role) === normalizeRole(roleFilter);
+
+      const matchesBranch = isOwner
+        ? (
+            branchFilter === "all" ||
+            String(staffBranchId) === String(branchFilter)
+          )
+        : (
+            currentRole === "manager" &&
+            !!schoolBranchId &&
+            String(staffBranchId) === String(schoolBranchId)
+          );
+
+      const isArchived =
+        row.profile.is_archived === true;
+
+      const status =
+        normalizeStaffStatus(
+          row.profile.status ||
+          row.user?.status ||
+          "active"
+        );
+
+      const matchesStatus =
+        statusFilter === "all"
+          ? !isArchived
+          : statusFilter === "archived"
+          ? isArchived
+          : !isArchived && status === statusFilter;
+
+      return (
+        matchesSearch &&
+        matchesRole &&
+        matchesBranch &&
+        matchesStatus
+      );
+    });
+
+    /* =======================================================
+       Halkan waxaa lagu kala saarayaa in user-ka naftiisa 
+       uu noqdo kan 1aad (Safka Koowaad)
+    ======================================================= */
+    return filtered.sort((a, b) => {
+      if (currentUserId) {
+        if (a.user?.id === currentUserId) return -1; // a wuxuu aadaa kor (1aad)
+        if (b.user?.id === currentUserId) return 1;  // b wuxuu aadaa kor haddii uusan a aheyn
+      }
+      return 0;
+    });
+  }, [
+    scopedStaffRows,
+    searchTerm,
+    roleFilter,
+    branchFilter,
+    statusFilter,
+    isOwner,
+    currentRole,
+    schoolBranchId,
+    currentUserId, // Waa in laraaciyaa si uu ula socdo marka uu userku soo galo
+  ]);
+
+  /* =======================================================
+     STATISTICS
+  ======================================================= */
+
+  const stats = useMemo(() => {
+    const total =
+      scopedStaffRows.length;
+
+    const active =
+      scopedStaffRows.filter(
+        (row) =>
+          isActive(
+            row.profile.status
+          )
+      ).length;
+
+    const teachers =
+      scopedStaffRows.filter(
+        (row) =>
+          normalizeRole(
+            row.role
+          ) === "teacher"
+      ).length;
+
+    const managers =
+      scopedStaffRows.filter(
+        (row) =>
+          normalizeRole(
+            row.role
+          ) === "manager"
+      ).length;
+
+    const loginAccounts =
+      scopedStaffRows.filter(
+        (row) =>
+          isLoginRole(
+            row.role
+          ) &&
+          !!row.user
+      ).length;
+
+    const otherStaff =
+      scopedStaffRows.filter(
+        (row) =>
+          normalizeRole(
+            row.role
+          ) ===
+          "other_staff"
+      ).length;
+
+    const monthlySalary =
+      scopedStaffRows.reduce(
+        (total, row) => {
+          const salary =
+            Number(
+              row.profile.salary ||
+                0
+            );
+
+          if (
+            row.profile
+              .salary_frequency ===
+            "monthly"
+          ) {
+            return (
+              total + salary
+            );
+          }
+
+          if (
+            row.profile
+              .salary_frequency ===
+            "weekly"
+          ) {
+            return (
+              total +
+              salary * 4.33
+            );
+          }
+
+          return (
+            total +
+            salary * 30
+          );
+        },
+        0
+      );
+
+    return {
+      total,
+      active,
+      teachers,
+      managers,
+      loginAccounts,
+      otherStaff,
+      monthlySalary,
+    };
+  }, [scopedStaffRows]);
+
+  /* =======================================================
+     GET DISPLAY NAME
+  ======================================================= */
+
+  const getStaffName =
+    useCallback(
+      (row: StaffRow) => {
+        if (row.user?.name) {
+          return row.user.name;
+        }
+
+        const name = [
+          row.profile.first_name,
+          row.profile.second_name,
+          row.profile.last_name,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+
+        return (
+          name ||
+          row.profile.job_title ||
+          "Staff"
+        );
+      },
+      []
+    );
+
+  /* =======================================================
+     OPEN ADD
+  ======================================================= */
+
+  const openAdd =
+    useCallback(() => {
+      if (!canManageStaff) {
+        toast.error(
+          "You do not have permission to add staff."
+        );
+        return;
+      }
+
+      setEditingProfileId(null);
+
+      const emptyForm = createEmptyForm();
+
+      setForm({
+        ...emptyForm,
+        school_branch_id:
+          currentRole === "manager"
+            ? schoolBranchId || ""
+            : "",
+      });
+
+      setShowAddModal(true);
+    }, [
+      canManageStaff,
+      currentRole,
+      schoolBranchId,
+      toast,
+    ]);
+
+  /* =======================================================
+     OPEN EDIT
+  ======================================================= */
+
+  const openEdit =
+    useCallback(
+      (row: StaffRow) => {
+        if (!canManageStaff) {
+          toast.error(
+            "You do not have permission to edit staff."
+          );
+          return;
+        }
+
+        const role =
+          displayRole(
+            row.role
+          ) as StaffRole;
+
+        setEditingProfileId(
+          row.profile.id
+        );
+
+        setForm({
+          name:
+            row.user?.name ||
+            [
+              row.profile.first_name,
+              row.profile.second_name,
+              row.profile.last_name,
+            ]
+              .filter(Boolean)
+              .join(" "),
+
+          phone:
+            row.user?.phone ||
+            row.profile.phone ||
+            "",
+
+          email:
+            row.user?.email ||
+            row.profile.email ||
+            "",
+
+          employee_number:
+            row.profile
+              .employee_number ||
+            "",
+
+          role,
+
+          school_branch_id:
+            currentRole === "manager"
+              ? schoolBranchId || ""
+              : row.profile.school_branch_id ||
+                row.user?.school_branch_id ||
+                "",
+
+          salary:
+            String(
+              row.profile.salary ||
+                ""
+            ),
+
+          salary_currency:
+            row.profile
+              .salary_currency ||
+            DEFAULT_CURRENCY,
+
+          salary_frequency:
+            row.profile
+              .salary_frequency ||
+            "monthly",
+
+          hire_date:
+            row.profile
+              .hire_date ||
+            new Date()
+              .toISOString()
+              .slice(0, 10),
+
+          job_title:
+            row.profile
+              .job_title ||
+            "",
+
+          gender:
+            row.profile.gender ||
+            "",
+
+          notes:
+            row.profile.notes ||
+            "",
+
+          status:
+            row.profile.status ||
+            "active",
+        });
+
+        setShowAddModal(true);
+        setOpenMenuId(null);
+      },
+      [
+        canManageStaff,
+        currentRole,
+        schoolBranchId,
+        toast,
+      ]
+    );
+
+  /* =======================================================
+     CREATE / UPDATE STAFF
+  ======================================================= */
+
+const handleSubmit =
+    async (
+      event: React.FormEvent
+    ) => {
+      event.preventDefault();
+
+      if (!schoolId) {
+        toast.error(
+          "School context is missing."
+        );
+        return;
+      }
+
+      if (!canManageStaff) {
+        toast.error(
+          "You do not have permission to manage staff."
+        );
+        return;
+      }
+
+      const name =
+        form.name.trim();
+
+      if (!name) {
+        toast.warning(
+          "Staff name is required."
+        );
+        return;
+      }
+
+      const effectiveBranchId =
+        isOwner
+          ? form.school_branch_id
+          : currentRole === "manager"
+          ? schoolBranchId || ""
+          : "";
+
+      if (!effectiveBranchId) {
+        toast.warning(
+          currentRole === "manager"
+            ? "Your account is not assigned to a school branch."
+            : "Please select a branch."
+        );
+        return;
+      }
+
+      if (
+        currentRole === "manager" &&
+        String(form.school_branch_id || "") !==
+          String(effectiveBranchId)
+      ) {
+        toast.error(
+          "A Manager can only create or edit staff in their assigned branch."
+        );
+        return;
+      }
+
+      if (
+        form.salary &&
+        Number.isNaN(
+          Number(form.salary)
+        )
+      ) {
+        toast.warning(
+          "Salary must be a valid number."
+        );
+        return;
+      }
+
+      /*
+       * Login roles require email.
+       *
+       * Other Staff does NOT.
+       */
+      if (
+        isLoginRole(
+          form.role
+        ) &&
+        !form.email.trim()
+      ) {
+        toast.warning(
+          `${form.role} requires an email address because this role has a login account.`
+        );
+        return;
+      }
+
+      /* =======================================================
+         MANAGER CREATION RESTRICTION (FRONTEND)
+      ======================================================= */
+      if (
+        normalizeRole(
+          form.role
+        ) === "manager" &&
+        !isOwner
+      ) {
+        toast.error(
+          "Only the School Owner can create or manage a Manager."
+        );
+        return;
+      }
+
+      try {
+        setSaving(true);
+
+        /*
+         * IMPORTANT:
+         *
+         * We do NOT send employee_number.
+         *
+         * The Edge Function generates it.
+         */
+        const payload = {
+          action:
+            "create_staff",
+
+          user_id:
+            editingProfileId
+              ? (
+                  staffRows.find(
+                    (row) =>
+                      row.profile.id ===
+                      editingProfileId
+                  )?.user?.id ||
+                  null
+                )
+              : null,
+
+          // Required when editing an Other Staff record (user_id is null).
+          staff_profile_id:
+            editingProfileId || null,
+
+          school_id:
+            schoolId,
+
+          school_branch_id:
+            effectiveBranchId,
+
+          name,
+
+          phone:
+            form.phone.trim() ||
+            null,
+
+          email:
+            form.email
+              .trim()
+              .toLowerCase() ||
+            null,
+
+          role:
+            normalizeRole(
+              form.role
+            ),
+
+          salary:
+            Number(
+              form.salary || 0
+            ),
+
+          salary_currency:
+            form.salary_currency ||
+            DEFAULT_CURRENCY,
+
+          salary_frequency:
+            form.salary_frequency,
+
+          hire_date:
+            form.hire_date ||
+            null,
+
+          job_title:
+            form.job_title.trim() ||
+            null,
+
+          gender:
+            form.gender ||
+            null,
+
+          notes:
+            form.notes.trim() ||
+            null,
+
+          status:
+            form.status,
+
+          /*
+           * Used for Other Staff.
+           *
+           * The Edge Function should store
+           * this into staff_profiles.staff_role.
+           */
+          staff_role:
+            normalizeRole(
+              form.role
+            ) ===
+            "other_staff"
+              ? "Other Staff"
+              : null,
+        };
+
+        if (!isOnline()) {
+          const existing = editingProfileId
+            ? staffRowsRef.current.find((row) => row.profile.id === editingProfileId)
+            : null;
+          const localId = editingProfileId || `offline-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          const localProfile: StaffProfile = {
+            ...(existing?.profile || {} as StaffProfile),
+            id: localId,
+            user_id: existing?.user?.id || null,
+            school_id: schoolId,
+            school_branch_id: form.school_branch_id,
+            employee_number:
+              existing?.profile.employee_number || `PENDING-${Date.now()}`,
+            salary: Number(form.salary || 0),
+            salary_currency: form.salary_currency || DEFAULT_CURRENCY,
+            salary_frequency: form.salary_frequency,
+            hire_date: form.hire_date || null,
+            job_title: form.job_title.trim() || null,
+            notes: form.notes.trim() || null,
+            first_name: name.split(/\s+/)[0] || null,
+            second_name: name.split(/\s+/).slice(1, -1).join(" ") || null,
+            last_name: name.split(/\s+/).slice(-1)[0] || null,
+            phone: form.phone.trim() || null,
+            email: form.email.trim().toLowerCase() || null,
+            gender: form.gender || null,
+            status: form.status,
+            is_archived: false,
+            staff_role: normalizeRole(form.role) === "other_staff" ? "Other Staff" : null,
+            created_at: existing?.profile.created_at || new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+
+          const localUser: UserRecord | null = isLoginRole(form.role)
+            ? {
+                id: existing?.user?.id || `offline-user-${Date.now()}`,
+                name,
+                phone: form.phone.trim() || null,
+                email: form.email.trim().toLowerCase() || null,
+                status: form.status,
+                school_id: schoolId,
+                school_branch_id: form.school_branch_id,
+                role: {
+                  id: existing?.user?.role_id || `offline-role-${normalizeRole(form.role)}`,
+                  name: displayRole(form.role),
+                  role: normalizeRole(form.role),
+                },
+              }
+            : null;
+
+          const localRow: StaffRow = {
+            profile: localProfile,
+            user: localUser,
+            role: form.role,
+            branch: branches.find((branch) => branch.id === form.school_branch_id) || null,
+            teacher: existing?.teacher || null,
+          };
+
+          setStaffRows((current) =>
+            editingProfileId
+              ? current.map((row) => row.profile.id === editingProfileId ? localRow : row)
+              : [localRow, ...current]
+          );
+
+          const queueCount = await enqueueStaffOfflineMutation(schoolId, {
+            action: "create_staff",
+            payload,
+          });
+          setPendingSync(queueCount);
+          setLastCachedAt(new Date().toISOString());
+          setShowAddModal(false);
+          setEditingProfileId(null);
+          setForm(createEmptyForm());
+          toast.success(`${form.role} ${editingProfileId ? "updated" : "created"} offline. It will sync automatically when internet returns.`);
+          return;
+        }
+
+        const {
+          data,
+          error,
+        } =
+          await supabase.functions.invoke(
+            "create-school-staff",
+            {
+              body: payload,
+            }
+          );
+
+        if (error) {
+          throw error;
+        }
+
+        if (
+          !data?.success
+        ) {
+          throw new Error(
+            data?.message ||
+              "Unable to save staff."
+          );
+        }
+
+        /*
+         * The Edge Function now creates the Auth/public user
+         * automatically for login-enabled roles.
+         *
+         * Other Staff remains user_id = NULL.
+         */
+        const generatedNumber =
+          data.employee_number ||
+          data.staff
+            ?.employee_number ||
+          null;
+
+        const wasCreating =
+          !editingProfileId;
+
+        setShowAddModal(false);
+        setEditingProfileId(null);
+        setForm(createEmptyForm());
+
+        if (generatedNumber) {
+          toast.success(
+            `${form.role} ${
+              wasCreating ? "created" : "updated"
+            } successfully — Employee No: ${generatedNumber}`
+          );
+        } else {
+          toast.success(
+            `${form.role} ${
+              wasCreating ? "created" : "updated"
+            } successfully.`
+          );
+        }
+
+        /*
+         * New login-enabled staff receive a temporary password.
+         * Show it once so the administrator can securely hand it
+         * to the staff member. The password is NOT stored in
+         * staff_profiles or public.users.
+         */
+        if (
+          wasCreating &&
+          data.auth_user_created &&
+          data.temporary_password
+        ) {
+          setTemporaryPassword(data.temporary_password);
+          setAccountEmail(
+            data.email ||
+              form.email.trim().toLowerCase()
+          );
+          setAccountTarget(null);
+          setShowAccountModal(true);
+        }
+
+        await loadData(true);
+      } catch (err: any) {
+        console.error(
+          "Save staff error:",
+          err
+        );
+
+        toast.error(
+          err?.message ||
+            "Unable to save staff."
+        );
+      } finally {
+        setSaving(false);
+      }
+    };
+
+  /* =======================================================
+     STAFF STATUS
+  ======================================================= */
+
+  const setStaffStatus = async (row: StaffRow, nextStatus: StaffStatus) => {
+    if (!schoolId || !canManageStaff) {
+      toast.error("You do not have permission to change staff status.");
+      return;
+    }
+
+    if (normalizeRole(row.role) === "manager" && !isOwner) {
+      toast.error("Only the School Owner can manage a Manager.");
+      return;
+    }
+
+    const previousStatus = row.profile.status;
+    setStaffRows((current) => current.map((item) =>
+      item.profile.id === row.profile.id
+        ? { ...item, profile: { ...item.profile, status: nextStatus }, user: item.user ? { ...item.user, status: nextStatus } : item.user }
+        : item
+    ));
+
+    if (!isOnline()) {
+      const queueCount = await enqueueStaffOfflineMutation(schoolId, {
+        action: "update_staff_status",
+        payload: {
+          action: "update_staff_status",
+          school_id: schoolId,
+          staff_profile_id: row.profile.id,
+          status: nextStatus,
+        },
+      });
+      setPendingSync(queueCount);
+      setOpenMenuId(null);
+      toast.success(`${getStaffName(row)} is now ${nextStatus}. Saved offline.`);
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const { data, error } = await supabase.functions.invoke("create-school-staff", {
+        body: { action: "update_staff_status", school_id: schoolId, staff_profile_id: row.profile.id, status: nextStatus },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.message || "Unable to update staff status.");
+      toast.success(`${getStaffName(row)} is now ${nextStatus}.`);
+      setOpenMenuId(null);
+      await loadData(true);
+    } catch (err: any) {
+      setStaffRows((current) => current.map((item) =>
+        item.profile.id === row.profile.id
+          ? { ...item, profile: { ...item.profile, status: previousStatus } }
+          : item
+      ));
+      toast.error(err?.message || "Unable to update staff status.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* =======================================================
+     DELETE / ARCHIVE STAFF
+  ======================================================= */
+
+  const requestDelete =
+    (row: StaffRow) => {
+      if (!canManageStaff) {
+        toast.error(
+          "You do not have permission to remove staff."
+        );
+        return;
+      }
+
+      if (
+        normalizeRole(
+          row.role
+        ) === "manager" &&
+        !isOwner
+      ) {
+        toast.error(
+          "Only the School Owner can remove a Manager."
+        );
+        return;
+      }
+
+      setSelectedStaff(
+        row
+      );
+
+      setShowDeleteModal(
+        true
+      );
+
+      setOpenMenuId(null);
+    };
+
+  const confirmDelete = async () => {
+    if (!selectedStaff || !schoolId) return;
+
+    try {
+      setSaving(true);
+
+      if (!isOnline()) {
+        const profileId = selectedStaff.profile.id;
+
+        // If the record was created locally and has never reached Supabase,
+        // cancel its queued create instead of sending an impossible archive.
+        if (profileId.startsWith("offline-")) {
+          const queue = await readStaffOfflineQueue(schoolId);
+          const nextQueue = queue.filter(
+            (item) => !(item.action === "create_staff" && item.payload?.staff_profile_id === profileId)
+          );
+          await writeStaffOfflineQueue(schoolId, nextQueue);
+          setPendingSync(nextQueue.length);
+          setStaffRows((current) => current.filter((row) => row.profile.id !== profileId));
+          setShowDeleteModal(false);
+          setSelectedStaff(null);
+          toast.success("Offline staff record removed before sync.");
+          return;
+        }
+
+        const queueCount = await enqueueStaffOfflineMutation(schoolId, {
+          action: "archive_staff",
+          payload: {
+            action: "archive_staff",
+            school_id: schoolId,
+            staff_profile_id: profileId,
+          },
+        });
+        setPendingSync(queueCount);
+        setStaffRows((current) =>
+          current.map((row) =>
+            row.profile.id === profileId
+              ? { ...row, profile: { ...row.profile, is_archived: true, status: "archived" } }
+              : row
+          )
+        );
+        setShowDeleteModal(false);
+        setSelectedStaff(null);
+        toast.success(`${getStaffName(selectedStaff)} has been archived offline.`);
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke("create-school-staff", {
+        body: {
+          action: "archive_staff",
+          school_id: schoolId,
+          staff_profile_id: selectedStaff.profile.id,
+        },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.message || "Unable to archive staff.");
+      toast.success(`${getStaffName(selectedStaff)} has been archived.`);
+      setShowDeleteModal(false);
+      setSelectedStaff(null);
+      await loadData(true);
+    } catch (err: any) {
+      toast.error(err?.message || "Unable to archive staff.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmPermanentDelete = async () => {
+    if (!selectedStaff || !schoolId) return;
+
+    if (!selectedStaff.profile.is_archived) {
+      toast.error("Only archived staff can be permanently deleted.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      if (!isOnline()) {
+        const queueCount = await enqueueStaffOfflineMutation(schoolId, {
+          action: "delete_archived_staff",
+          payload: {
+            action: "delete_archived_staff",
+            school_id: schoolId,
+            staff_profile_id: selectedStaff.profile.id,
+          },
+        });
+        setPendingSync(queueCount);
+        setStaffRows((current) => current.filter((row) => row.profile.id !== selectedStaff.profile.id));
+        setShowDeleteModal(false);
+        setSelectedStaff(null);
+        toast.success("Archived staff deletion queued offline and will sync automatically.");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke("create-school-staff", {
+        body: {
+          action: "delete_archived_staff",
+          school_id: schoolId,
+          staff_profile_id: selectedStaff.profile.id,
+        },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.message || "Unable to permanently delete staff.");
+
+      toast.success(
+        `${getStaffName(selectedStaff)} deleted successfully. Employee No ${data.employee_number || selectedStaff.profile.employee_number || ""} is available again.`
+      );
+      setShowDeleteModal(false);
+      setSelectedStaff(null);
+      await loadData(true);
+    } catch (err: any) {
+      toast.error(err?.message || "Unable to permanently delete staff.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /* =======================================================
+     CREATE LOGIN ACCOUNT
+  ======================================================= */
+
+  const openAccountModal =
+    (row: StaffRow) => {
+      if (!isLoginRole(row.role)) {
+        toast.info(
+          "Other Staff does not have a login account."
+        );
+        return;
+      }
+
+      if (
+        normalizeRole(
+          row.role
+        ) === "manager" &&
+        !isOwner
+      ) {
+        toast.error(
+          "Only the School Owner can manage a Manager login."
+        );
+        return;
+      }
+
+      setAccountTarget(
+        row
+      );
+
+      setAccountEmail(
+        row.user?.email ||
+          row.profile.email ||
+          ""
+      );
+
+      setTemporaryPassword("");
+      setNewAccountPassword("");
+      setAccountMode("create");
+
+      setShowAccountModal(
+        true
+      );
+
+      setOpenMenuId(null);
+    };
+
+  const openEditPasswordModal =
+    (row: StaffRow) => {
+      if (!row.user?.id) {
+        toast.info("This staff member does not have a login account.");
+        return;
+      }
+
+      if (!canManageStaff) {
+        toast.error("You do not have permission to manage login accounts.");
+        return;
+      }
+
+      if (normalizeRole(row.role) === "manager" && !isOwner) {
+        toast.error("Only the School Owner can change a Manager password.");
+        return;
+      }
+
+      setAccountTarget(row);
+      setAccountEmail(row.user.email || row.profile.email || "");
+      setNewAccountPassword("");
+      setTemporaryPassword("");
+      setAccountMode("edit");
+      setShowAccountModal(true);
+      setOpenMenuId(null);
+    };
+
+  const updateLoginPassword =
+    async (event: React.FormEvent) => {
+      event.preventDefault();
+
+      if (!schoolId || !accountTarget?.user?.id) return;
+
+      const password = newAccountPassword.trim();
+      if (password.length < 8) {
+        toast.warning("Password must be at least 8 characters.");
+        return;
+      }
+
+      try {
+        setSaving(true);
+
+        if (!isOnline()) {
+          const queueCount = await enqueueStaffOfflineMutation(schoolId, {
+            action: "update_login_password",
+            payload: {
+              action: "update_login_password",
+              school_id: schoolId,
+              user_id: accountTarget.user.id,
+              password,
+            },
+          });
+          setPendingSync(queueCount);
+          setNewAccountPassword("");
+          setShowAccountModal(false);
+          toast.success("Password change queued offline. It will sync automatically when internet returns.");
+          return;
+        }
+
+        const { data, error } = await supabase.functions.invoke(
+          "create-school-staff",
+          {
+            body: {
+              action: "update_login_password",
+              school_id: schoolId,
+              user_id: accountTarget.user.id,
+              password,
+            },
+          },
+        );
+
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error(data?.message || "Unable to update password.");
+        }
+
+        toast.success("Password updated. The staff member must change it on next login.");
+        setNewAccountPassword("");
+        setShowAccountModal(false);
+        await loadData(true);
+      } catch (err: any) {
+        console.error("Update login password:", err);
+        toast.error(err?.message || "Unable to update password.");
+      } finally {
+        setSaving(false);
+      }
+    };
+
+  const createLoginAccount =
+    async (
+      event: React.FormEvent
+    ) => {
+      event.preventDefault();
+
+      if (!schoolId) {
+        return;
+      }
+
+      /*
+       * Existing/orphan staff uses accountTarget.
+       * Newly created staff already has an account and only
+       * displays credentials, so this handler is not used there.
+       */
+      if (!accountTarget) {
+        return;
+      }
+
+      if (!accountEmail.trim()) {
+        toast.warning(
+          "Email is required."
+        );
+        return;
+      }
+
+      try {
+        setSaving(true);
+
+        const accountBody = {
+          action: "create_login_account",
+          user_id: accountTarget.user?.id || null,
+          staff_profile_id: accountTarget.profile.id,
+          school_id: schoolId,
+          email: accountEmail.trim().toLowerCase(),
+          send_email: false,
+        };
+
+        if (!isOnline()) {
+          const queueCount = await enqueueStaffOfflineMutation(schoolId, {
+            action: "create_login_account",
+            payload: accountBody,
+          });
+          setPendingSync(queueCount);
+          setShowAccountModal(false);
+          toast.success("Login account creation queued offline. It will be created automatically when internet returns.");
+          return;
+        }
+
+        const {
+          data,
+          error,
+        } =
+          await supabase.functions.invoke(
+            "create-school-staff",
+            {
+              body: accountBody,
+            }
+          );
+
+        if (error) {
+          throw error;
+        }
+
+        if (!data?.success) {
+          throw new Error(
+            data?.message ||
+              "Unable to create login account."
+          );
+        }
+
+        if (data.temporary_password) {
+          setTemporaryPassword(
+            data.temporary_password
+          );
+        }
+
+        toast.success(
+          "Login account created successfully."
+        );
+
+        await loadData(true);
+      } catch (err: any) {
+        console.error(
+          "Create login:",
+          err
+        );
+
+        toast.error(
+          err?.message ||
+            "Unable to create login account."
+        );
+      } finally {
+        setSaving(false);
+      }
+    };
+
+  /* =======================================================
+     COPY
+  ======================================================= */
+
+  const copyText =
+    async (
+      text: string
+    ) => {
+      try {
+        await navigator.clipboard.writeText(
+          text
+        );
+
+        toast.success(
+          "Copied to clipboard."
+        );
+      } catch {
+        toast.error(
+          "Unable to copy."
+        );
+      }
+    };
+
+  /* =======================================================
+     ATTENDANCE
+  ======================================================= */
+
+  const getAttendanceKey = (row: StaffRow) =>
+    row.user?.id || row.profile.id;
+
+  const getTodayAttendance = (row: StaffRow) => {
+    const key = getAttendanceKey(row);
+    const draft = attendanceDraft[key];
+
+    if (draft) return draft;
+
+    const existing = attendance.find((item) =>
+      row.user?.id
+        ? item.user_id === row.user.id
+        : item.staff_profile_id === row.profile.id
+    );
+
+    return existing?.status || null;
+  };
+
+  const selectStaffAttendance = (
+    row: StaffRow,
+    nextStatus: AttendanceRecord["status"]
+  ) => {
+    if (!canManageStaff) {
+      toast.error("You do not have permission to manage attendance.");
+      return;
+    }
+
+    // Other Staff have no Auth account. Their attendance is linked
+    // directly to staff_profiles.id through staff_profile_id.
+    const key = getAttendanceKey(row);
+    setAttendanceDraft((current) => ({
+      ...current,
+      [key]: nextStatus,
+    }));
+  };
+
+  const saveAllAttendance = async () => {
+    if (!schoolId) {
+      toast.error("School context is missing.");
+      return;
+    }
+
+    if (!canManageStaff) {
+      toast.error("You do not have permission to manage attendance.");
+      return;
+    }
+
+    const changes = Object.entries(attendanceDraft)
+      .map(([key, status]) => {
+        const row = staffRows.find((item) => getAttendanceKey(item) === key);
+        if (!row) return null;
+        return { row, status };
+      })
+      .filter(
+        (item): item is { row: StaffRow; status: AttendanceRecord["status"] } =>
+          Boolean(item)
+      );
+
+    if (!changes.length) {
+      toast.info("There are no attendance changes to save.");
+      return;
+    }
+
+    const attendanceDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Addis_Ababa",
+    }).format(new Date());
+
+    setSavingAttendance(true);
+    setAttendanceSaved(false);
+    setOpenAttendanceId(null);
+    setAttendancePopupPosition(null);
+
+    try {
+      // Offline: save optimistically and queue each record for automatic sync.
+      if (!isOnline()) {
+        for (const { row, status } of changes) {
+          const userId = row.user?.id || null;
+          const staffProfileId = row.profile.id;
+          const branchId =
+            row.profile.school_branch_id ||
+            row.user?.school_branch_id ||
+            row.branch?.id ||
+            null;
+          const previous = attendance.find(
+            (item) =>
+              item.attendance_date === attendanceDate &&
+              (userId
+                ? item.user_id === userId
+                : item.staff_profile_id === staffProfileId)
+          );
+
+          setAttendance((current) => [
+            ...current.filter(
+              (item) =>
+                !(item.attendance_date === attendanceDate &&
+                  (userId
+                    ? item.user_id === userId
+                    : item.staff_profile_id === staffProfileId))
+            ),
+            {
+              id: previous?.id || `local-${getAttendanceKey(row)}-${attendanceDate}`,
+              user_id: userId,
+              staff_profile_id: staffProfileId,
+              school_id: schoolId,
+              school_branch_id: branchId,
+              attendance_date: attendanceDate,
+              status,
+              remarks: previous?.remarks || null,
+            },
+          ]);
+
+          await enqueueStaffOfflineMutation(schoolId, {
+            action: "save_attendance",
+            payload: {
+              action: "save_attendance",
+              school_id: schoolId,
+              school_branch_id: branchId,
+              user_id: userId,
+              staff_profile_id: staffProfileId,
+              attendance_date: attendanceDate,
+              attendance_status: status,
+            },
+          });
+        }
+
+        setPendingSync((await readStaffOfflineQueue(schoolId)).length);
+        setAttendanceDraft({});
+        setAttendanceSaved(true);
+        setAttendanceSuccess({ count: changes.length, date: attendanceDate });
+        toast.success(
+          `${changes.length} attendance record${changes.length === 1 ? "" : "s"} saved offline. It will sync automatically when you are online.`
+        );
+        window.setTimeout(() => setAttendanceSaved(false), 4500);
+        return;
+      }
+
+      // Online: one secure batch request instead of many independent requests.
+      const attendance_records = changes.map(({ row, status }) => ({
+        user_id: row.user?.id || null,
+        staff_profile_id: row.profile.id,
+        school_branch_id:
+          row.profile.school_branch_id ||
+          row.user?.school_branch_id ||
+          row.branch?.id ||
+          null,
+        attendance_date: attendanceDate,
+        attendance_status: status,
+      }));
+
+      const { data, error } = await supabase.functions.invoke(
+        "create-school-staff",
+        {
+          body: {
+            action: "save_attendance_batch",
+            school_id: schoolId,
+            attendance_records,
+          },
+        }
+      );
+
+      if (error) throw error;
+      if (!data?.success) {
+        const details = Array.isArray(data?.failures)
+          ? data.failures.map((item: any) => item?.message).filter(Boolean).join("; ")
+          : "";
+        throw new Error(
+          data?.message || details || "Unable to save attendance."
+        );
+      }
+
+      const savedRecords = Array.isArray(data?.attendance)
+        ? (data.attendance as AttendanceRecord[])
+        : [];
+
+      if (savedRecords.length) {
+        setAttendance((current) => {
+          let next = [...current];
+          for (const saved of savedRecords) {
+            next = next.filter(
+              (item) =>
+                !(item.attendance_date === attendanceDate &&
+                  (saved.user_id
+                    ? item.user_id === saved.user_id
+                    : item.staff_profile_id === saved.staff_profile_id))
+            );
+            next.push(saved);
+          }
+          return next;
+        });
+      }
+
+      setAttendanceDraft({});
+      setAttendanceSaved(true);
+      setAttendanceSuccess({
+        count: Number(data?.saved_count ?? changes.length),
+        date: attendanceDate,
+      });
+      toast.success(
+        `${Number(data?.saved_count ?? changes.length)} attendance record${Number(data?.saved_count ?? changes.length) === 1 ? "" : "s"} saved successfully.`
+      );
+      window.setTimeout(() => setAttendanceSaved(false), 4500);
+    } catch (err: any) {
+      console.error("Attendance batch save failed", err);
+
+      // Connection may have dropped after the initial online check.
+      // Preserve the user's changes instead of losing them.
+      if (!isOnline()) {
+        for (const { row, status } of changes) {
+          const userId = row.user?.id || null;
+          const staffProfileId = row.profile.id;
+          const branchId =
+            row.profile.school_branch_id ||
+            row.user?.school_branch_id ||
+            row.branch?.id ||
+            null;
+
+          await enqueueStaffOfflineMutation(schoolId, {
+            action: "save_attendance",
+            payload: {
+              action: "save_attendance",
+              school_id: schoolId,
+              school_branch_id: branchId,
+              user_id: userId,
+              staff_profile_id: staffProfileId,
+              attendance_date: attendanceDate,
+              attendance_status: status,
+            },
+          });
+        }
+        setPendingSync((await readStaffOfflineQueue(schoolId)).length);
+        setAttendanceDraft({});
+        setAttendanceSaved(true);
+        setAttendanceSuccess({ count: changes.length, date: attendanceDate });
+        toast.info("Connection was lost. Attendance was saved offline and will sync automatically.");
+      } else {
+        toast.error(err?.message || "Unable to save attendance. Please try again.");
+      }
+    } finally {
+      setSavingAttendance(false);
+    }
+  };
+
+  /* =======================================================
+     THEME
+  ======================================================= */
+
+  const page =
+    darkMode
+      ? "bg-[#0B0F19] text-white"
+      : "bg-slate-50 text-slate-900";
+
+  const card =
+    darkMode
+      ? "staff-surface border-white/10 bg-[#151A24] shadow-2xl shadow-blue-950/30"
+      : "staff-surface border-slate-200 bg-white shadow-2xl shadow-slate-300/70";
+
+  const input =
+    darkMode
+      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-slate-500"
+      : "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400";
+
+  /* =======================================================
+     LOADING
+  ======================================================= */
+
+if (loading) {
+    return (
+      <div className={`min-h-screen ${darkMode ? "bg-[#0B0F19] text-white" : "bg-slate-50 text-slate-900"}`}>
+        <NetworkSensor />
+        <div className={`p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
+          darkMode ? "bg-gradient-to-r from-blue-950/95 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-50/40 border-blue-200"
+        }`}>
+          <div className="mx-auto w-full max-w-none space-y-6 animate-pulse">
+            
+            {/* Header Skeleton */}
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`h-12 w-12 rounded-2xl ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+                <div className="space-y-2">
+                  <div className={`h-7 w-48 rounded-lg ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+                  <div className={`h-4 w-72 rounded-md ${darkMode ? "bg-white/5" : "bg-slate-100"}`} />
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className={`h-11 w-28 rounded-xl ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+                <div className={`h-11 w-32 rounded-xl ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+              </div>
+            </div>
+
+            {/* Stats Grid Skeleton */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className={`rounded-2xl border p-5 ${darkMode ? "border-white/10 bg-[#151A24]" : "border-slate-200 bg-white"}`}>
+                  <div className={`mb-4 h-10 w-10 rounded-xl ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+                  <div className={`h-3 w-20 rounded ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+                  <div className={`mt-2 h-7 w-16 rounded-lg ${darkMode ? "bg-white/15" : "bg-slate-300"}`} />
+                </div>
+              ))}
+            </div>
+
+            {/* Tabs Skeleton */}
+            <div className={`h-14 rounded-2xl border p-1.5 ${darkMode ? "border-white/10 bg-[#151A24]" : "border-slate-200 bg-white"}`} />
+
+            {/* Table / Content Section Skeleton */}
+            <div className={`rounded-2xl border p-6 ${darkMode ? "border-white/10 bg-[#151A24]" : "border-slate-200 bg-white"}`}>
+              <div className="space-y-4">
+                <div className={`h-11 w-full rounded-xl ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
+                <div className="space-y-3 pt-2">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className={`h-16 w-full rounded-xl ${darkMode ? "bg-white/5" : "bg-slate-100"}`} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    );
+  }
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
+  return (
+    <div
+      className={`staffs-ui staffs-lang-${uiLanguage} ${darkMode ? "staffs-ui-dark" : "staffs-ui-light"} min-h-screen ${page}`}
+      onClick={() =>
+        setOpenMenuId(null)
+      }
+    >
+      <style>{`
+        .staffs-ui .staff-surface {
+          transition: box-shadow 220ms ease, border-color 220ms ease, transform 220ms ease;
+        }
+        .staffs-ui.staffs-ui-dark .staff-surface {
+          box-shadow: 0 0 0 1px rgba(59,130,246,.05), 0 0 28px rgba(37,99,235,.13), 0 18px 45px rgba(0,0,0,.28);
+        }
+        .staffs-ui.staffs-ui-light .staff-surface {
+          box-shadow: 0 14px 36px rgba(15,23,42,.09), 0 3px 10px rgba(15,23,42,.05);
+        }
+        .staffs-ui.staffs-ui-dark button {
+          box-shadow: 0 0 18px rgba(37,99,235,.10);
+        }
+        .staffs-ui.staffs-ui-light button {
+          box-shadow: 0 7px 20px rgba(15,23,42,.07);
+        }
+        .staffs-ui.staffs-ui-dark button:hover {
+          box-shadow: 0 0 24px rgba(59,130,246,.20);
+        }
+        .staffs-ui.staffs-ui-light button:hover {
+          box-shadow: 0 10px 26px rgba(15,23,42,.11);
+        }
+        .staffs-ui.staffs-ui-light button:hover {
+          box-shadow: 0 10px 26px rgba(15,23,42,.11);
+        }
+        .staffs-ui.staffs-ui-light select option {
+          background: #ffffff !important;
+          color: #0f172a !important;
+        }
+        .staffs-ui.staffs-ui-light select { color-scheme: light; }
+        .staffs-ui.staffs-ui-dark select option {
+          background: #111827 !important;
+          color: #f8fafc !important;
+        }
+        .staffs-ui.staffs-ui-dark select { color-scheme: dark; }
+
+        /* Full-width staff table: columns distribute across the available screen. */
+        .staffs-ui .staff-staff-table {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100%;
+          table-layout: fixed;
+        }
+        .staffs-ui .staff-staff-table th,
+        .staffs-ui .staff-staff-table td {
+          overflow-wrap: anywhere;
+        }
+        .staffs-ui .staff-staff-table th:nth-child(1),
+        .staffs-ui .staff-staff-table td:nth-child(1) { width: 24%; }
+        .staffs-ui .staff-staff-table th:nth-child(2),
+        .staffs-ui .staff-staff-table td:nth-child(2) { width: 14%; }
+        .staffs-ui .staff-staff-table th:nth-child(3),
+        .staffs-ui .staff-staff-table td:nth-child(3) { width: 14%; }
+        .staffs-ui .staff-staff-table th:nth-child(4),
+        .staffs-ui .staff-staff-table td:nth-child(4) { width: 17%; }
+        .staffs-ui .staff-staff-table th:nth-child(5),
+        .staffs-ui .staff-staff-table td:nth-child(5) { width: 14%; }
+        .staffs-ui .staff-staff-table th:nth-child(6),
+        .staffs-ui .staff-staff-table td:nth-child(6) { width: 10%; }
+        .staffs-ui .staff-staff-table th:nth-child(7),
+        .staffs-ui .staff-staff-table td:nth-child(7) { width: 7%; }
+
+        /* Attendance has its own responsive table labels. */
+        .staffs-ui .staff-attendance-table {
+          width: 100%;
+          min-width: 850px;
+          table-layout: fixed;
+        }
+        /* Explicit light-mode text contrast for the columns requested. */
+        .staffs-ui.staffs-ui-light .staff-attendance-table td.branch-cell {
+          color: #0b0f19 !important;
+          -webkit-text-fill-color: #0b0f19 !important;
+        }
+        .staffs-ui.staffs-ui-light .staff-salary-table td.role-cell,
+        .staffs-ui.staffs-ui-light .staff-salary-table td.frequency-cell,
+        .staffs-ui.staffs-ui-light .staff-salary-table td.hire-date-cell {
+          color: #0b0f19 !important;
+          -webkit-text-fill-color: #0b0f19 !important;
+          font-weight: 600;
+        }
+        .staffs-ui.staffs-ui-dark .staff-attendance-table td.branch-cell,
+        .staffs-ui.staffs-ui-dark .staff-attendance-table td.role-cell,
+        .staffs-ui.staffs-ui-dark .staff-salary-table td.role-cell,
+        .staffs-ui.staffs-ui-dark .staff-salary-table td.frequency-cell,
+        .staffs-ui.staffs-ui-dark .staff-salary-table td.hire-date-cell {
+          color: #cbd5e1 !important;
+        }
+        .staffs-ui.staffs-ui-light .staff-menu-button:not(.text-rose-500) { color: #334155; }
+        .staffs-ui.staffs-ui-light .staff-menu-button:not(.text-rose-500):hover { background: #f1f5f9; color: #0f172a; }
+        .staffs-ui.staffs-ui-dark .staff-menu-button:not(.text-rose-500) { color: #cbd5e1; }
+        .staffs-ui.staffs-ui-dark .staff-menu-button:not(.text-rose-500):hover { background: rgba(255,255,255,.06); color: #ffffff; }
+        @media (max-width: 767px) {
+          .staffs-ui .staff-staff-table,
+          .staffs-ui .staff-salary-table,
+          .staffs-ui .staff-attendance-table {
+            min-width: 0 !important;
+            width: 100% !important;
+            table-layout: auto;
+          }
+          .staffs-ui .staff-staff-table thead,
+          .staffs-ui .staff-salary-table thead,
+          .staffs-ui .staff-attendance-table thead {
+            display: none;
+          }
+          .staffs-ui .staff-staff-table tbody,
+          .staffs-ui .staff-salary-table tbody,
+          .staffs-ui .staff-attendance-table tbody,
+          .staffs-ui .staff-staff-table tr,
+          .staffs-ui .staff-salary-table tr,
+          .staffs-ui .staff-attendance-table tr {
+            display: block;
+            width: 100%;
+          }
+          .staffs-ui .staff-staff-table tbody tr,
+          .staffs-ui .staff-salary-table tbody tr,
+          .staffs-ui .staff-attendance-table tbody tr {
+            margin: 0;
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(148,163,184,.18);
+          }
+          .staffs-ui.staffs-ui-light .staff-staff-table tbody tr,
+          .staffs-ui.staffs-ui-light .staff-salary-table tbody tr,
+          .staffs-ui.staffs-ui-light .staff-attendance-table tbody tr {
+            background: rgba(248,250,252,.72);
+          }
+          .staffs-ui.staffs-ui-dark .staff-staff-table tbody tr,
+          .staffs-ui.staffs-ui-dark .staff-salary-table tbody tr,
+          .staffs-ui.staffs-ui-dark .staff-attendance-table tbody tr {
+            background: rgba(255,255,255,.015);
+          }
+          .staffs-ui .staff-staff-table td,
+          .staffs-ui .staff-salary-table td,
+          .staffs-ui .staff-attendance-table td {
+            display: flex;
+            width: 100%;
+            min-width: 0;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 2px !important;
+            border: 0 !important;
+            text-align: right !important;
+            white-space: normal;
+          }
+          .staffs-ui .staff-staff-table td::before,
+          .staffs-ui .staff-salary-table td::before,
+          .staffs-ui .staff-attendance-table td::before {
+            flex: 0 0 34%;
+            text-align: left;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: #64748b;
+          }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(1)::before { content: "Shaqaale"; }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(2)::before { content: "Lambarka Shaqaalaha"; }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(3)::before { content: "Door"; }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(4)::before { content: "Laan"; }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(5)::before { content: "Mushahar"; }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(6)::before { content: "Xaalad"; }
+          .staffs-ui.staffs-lang-so .staff-staff-table td:nth-child(7)::before { content: "Ficil"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(1)::before { content: "ሰራተኛ"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(2)::before { content: "የሰራተኛ ቁጥር"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(3)::before { content: "ሚና"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(4)::before { content: "ቅርንጫፍ"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(5)::before { content: "ደመወዝ"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(6)::before { content: "ሁኔታ"; }
+          .staffs-ui.staffs-lang-am .staff-staff-table td:nth-child(7)::before { content: "እርምጃ"; }
+          .staffs-ui .staff-staff-table td:nth-child(1)::before { content: "Staff"; }
+          .staffs-ui .staff-staff-table td:nth-child(2)::before { content: "Employee No."; }
+          .staffs-ui .staff-staff-table td:nth-child(3)::before { content: "Role"; }
+          .staffs-ui .staff-staff-table td:nth-child(4)::before { content: "Branch"; }
+          .staffs-ui .staff-staff-table td:nth-child(5)::before { content: "Salary"; }
+          .staffs-ui .staff-staff-table td:nth-child(6)::before { content: "Status"; }
+          .staffs-ui .staff-staff-table td:nth-child(7)::before { content: "Action"; }
+          .staffs-ui.staffs-lang-so .staff-attendance-table td:nth-child(1)::before { content: "Shaqaale"; }
+          .staffs-ui.staffs-lang-so .staff-attendance-table td:nth-child(2)::before { content: "Lambarka Shaqaalaha"; }
+          .staffs-ui.staffs-lang-so .staff-attendance-table td:nth-child(3)::before { content: "Door"; }
+          .staffs-ui.staffs-lang-so .staff-attendance-table td:nth-child(4)::before { content: "Laan"; }
+          .staffs-ui.staffs-lang-so .staff-attendance-table td:nth-child(5)::before { content: "Maanta"; }
+          .staffs-ui.staffs-lang-am .staff-attendance-table td:nth-child(1)::before { content: "ሰራተኛ"; }
+          .staffs-ui.staffs-lang-am .staff-attendance-table td:nth-child(2)::before { content: "የሰራተኛ ቁጥር"; }
+          .staffs-ui.staffs-lang-am .staff-attendance-table td:nth-child(3)::before { content: "ሚና"; }
+          .staffs-ui.staffs-lang-am .staff-attendance-table td:nth-child(4)::before { content: "ቅርንጫፍ"; }
+          .staffs-ui.staffs-lang-am .staff-attendance-table td:nth-child(5)::before { content: "ዛሬ"; }
+          .staffs-ui .staff-attendance-table td:nth-child(1)::before { content: "Staff"; }
+          .staffs-ui .staff-attendance-table td:nth-child(2)::before { content: "Employee No."; }
+          .staffs-ui .staff-attendance-table td:nth-child(3)::before { content: "Role"; }
+          .staffs-ui .staff-attendance-table td:nth-child(4)::before { content: "Branch"; }
+          .staffs-ui .staff-attendance-table td:nth-child(5)::before { content: "Today"; }
+          .staffs-ui.staffs-lang-so .staff-salary-table td:nth-child(1)::before { content: "Shaqaale"; }
+          .staffs-ui.staffs-lang-so .staff-salary-table td:nth-child(2)::before { content: "Door"; }
+          .staffs-ui.staffs-lang-so .staff-salary-table td:nth-child(3)::before { content: "Mushahar"; }
+          .staffs-ui.staffs-lang-so .staff-salary-table td:nth-child(4)::before { content: "Joogteyn"; }
+          .staffs-ui.staffs-lang-so .staff-salary-table td:nth-child(5)::before { content: "Taariikhda Shaqaalaysiinta"; }
+          .staffs-ui.staffs-lang-am .staff-salary-table td:nth-child(1)::before { content: "ሰራተኛ"; }
+          .staffs-ui.staffs-lang-am .staff-salary-table td:nth-child(2)::before { content: "ሚና"; }
+          .staffs-ui.staffs-lang-am .staff-salary-table td:nth-child(3)::before { content: "ደመወዝ"; }
+          .staffs-ui.staffs-lang-am .staff-salary-table td:nth-child(4)::before { content: "ድግግሞሽ"; }
+          .staffs-ui.staffs-lang-am .staff-salary-table td:nth-child(5)::before { content: "የቅጥር ቀን"; }
+          .staffs-ui .staff-salary-table td:nth-child(1)::before { content: "Staff"; }
+          .staffs-ui .staff-salary-table td:nth-child(2)::before { content: "Role"; }
+          .staffs-ui .staff-salary-table td:nth-child(3)::before { content: "Salary"; }
+          .staffs-ui .staff-salary-table td:nth-child(4)::before { content: "Frequency"; }
+          .staffs-ui .staff-salary-table td:nth-child(5)::before { content: "Hire Date"; }
+          .staffs-ui .staff-staff-table td > *,
+          .staffs-ui .staff-salary-table td > * {
+            min-width: 0;
+            max-width: 66%;
+          }
+        }
+      `}</style>
+      <NetworkSensor />
+      {/* Background Ambient Layers with Blue Glowing Effects */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        {darkMode && (
+          <>
+            <div
+              className="absolute rounded-full filter blur-[24px] animate-pulse"
+              style={{
+                bottom: '-720px',
+                left: '-150px',
+                width: '750px',
+                height: '750px',
+                background: 'radial-gradient(circle at 50% 50%, rgba(191, 219, 254, 1) 0%, rgba(59, 130, 246, 0.95) 25%, rgba(29, 78, 216, 0.5) 50%, rgba(11, 17, 32, 0) 75%)',
+                boxShadow: 'inset -15px 15px 50px rgba(255, 255, 255, 0.8), 0 0 80px rgba(59, 130, 246, 0.6)'
+              }}
+            />
+            <div
+              className="absolute top-[20%] right-[-100px] w-[400px] h-[400px] rounded-full filter blur-[40px] opacity-40"
+              style={{
+                background: 'radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(139, 92, 246, 0.2) 60%, transparent 100%)',
+                boxShadow: '0 0 100px rgba(59, 130, 246, 0.4)'
+              }}
+            />
+          </>
+        )}
+
+        {!darkMode && (
+          <>
+            <div className="absolute top-[15%] -left-[100px] w-[260px] h-[260px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(59,130,246,0.2)]" />
+            <div className="absolute top-[18%] -right-[80px] w-[220px] h-[220px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(59,130,246,0.2)]" />
+          </>
+        )}
+
+        <div
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(ellipse 900px 300px at 10% 85%, rgba(59, 130, 246, ${darkMode ? '0.22' : '0.08'}), transparent)`
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(${darkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.035)'} 1.4px, transparent 1.4px)`,
+            backgroundSize: '28px 28px'
+          }}
+        />
+
+        <svg className="w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient id="waveRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2" />
+              <stop offset="35%" stopColor="#60A5FA" stopOpacity="1" />
+              <stop offset="70%" stopColor="#3B82F6" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.2" />
+            </linearGradient>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation={darkMode ? "6" : "2"} result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+          <g filter="url(#glow)" style={{ stroke: 'url(#waveRibbonGrad)', strokeWidth: darkMode ? '2px' : '1.2px', fill: 'none', opacity: darkMode ? 0.95 : 0.65 }}>
+            <path d="M-50 820 C 300 820, 550 880, 850 840 C 1150 800, 1350 550, 1500 380" />
+            <path d="M-50 805 C 300 805, 550 870, 850 825 C 1150 780, 1350 535, 1500 365" opacity="0.7" />
+            <path d="M-50 790 C 300 790, 550 860, 850 810 C 1150 760, 1350 520, 1500 350" opacity="0.4" />
+          </g>
+        </svg>
+      </div>
+
+      <div className={`p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
+          darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
+        }`}>
+
+        {/* =================================================
+            HEADER
+        ================================================= */}
+
+        <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+
+          <div>
+            <div className="mb-2 flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400">
+                <UserCheck size={25} />
+              </div>
+
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  {t("Staff Management")}
+                </h1>
+
+                <p
+                  className={
+                    darkMode
+                      ? "text-sm text-slate-400"
+                      : "text-sm text-slate-500"
+                  }
+                >
+                  {t("Manage school staff, roles, salaries and accounts.")}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={() =>
+                loadData(true)
+              }
+              className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition ${
+                darkMode
+                  ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
+                  : "border-slate-200 bg-white hover:bg-slate-50"
+              }`}
+            >
+              {refreshing ? (
+                <Loader2
+                  size={17}
+                  className="animate-spin"
+                />
+              ) : (
+                <RefreshCw
+                  size={17}
+                />
+              )}
+
+              {t("Refresh")}
+            </button>
+
+            {canManageStaff && (
+              <button
+                type="button"
+                onClick={openAdd}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500 px-5 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400"
+              >
+                <UserPlus
+                  size={18}
+                />
+                {t("Add Staff")}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mb-6 flex flex-wrap items-center gap-2">
+          <div
+            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${
+              online
+                ? darkMode
+                  ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : darkMode
+                  ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
+                  : "border-amber-200 bg-amber-50 text-amber-700"
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-amber-500 animate-pulse"}`} />
+            {online ? t("Online") : t("Offline mode")}
+          </div>
+
+          {pendingSync > 0 && (
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${
+                darkMode
+                  ? "border-blue-400/20 bg-blue-400/10 text-blue-300"
+                  : "border-blue-200 bg-blue-50 text-blue-700"
+              }`}
+            >
+              <RefreshCw size={12} className={online ? "animate-spin" : ""} />
+              {pendingSync} {t("pending sync")}{pendingSync === 1 ? "" : "s"}
+            </div>
+          )}
+
+          {lastCachedAt && (
+            <span className="text-xs text-slate-500">
+              {t("Last local cache")}: {new Date(lastCachedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
+        </div>
+
+        {/* =================================================
+            ERROR
+        ================================================= */}
+
+        {error && (
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-rose-400">
+            <AlertCircle
+              size={20}
+              className="mt-0.5 shrink-0"
+            />
+
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">
+                {t("Unable to load staff")}
+              </p>
+
+              <p className="mt-1 text-sm opacity-80">
+                {error}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                loadData(true)
+              }
+              className="rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-white/10"
+            >
+              {t("Retry")}
+            </button>
+          </div>
+        )}
+
+        {/* =================================================
+            STATS
+        ================================================= */}
+
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+
+          <StatCard
+            darkMode={darkMode}
+            icon={
+              <Users
+                size={21}
+              />
+            }
+            label={t("Total Staff")}
+            value={stats.total}
+          />
+
+          <StatCard
+            darkMode={darkMode}
+            icon={
+              <CheckCircle2
+                size={21}
+              />
+            }
+            label={t("Active")}
+            value={stats.active}
+          />
+
+          <StatCard
+            darkMode={darkMode}
+            icon={
+              <GraduationCap
+                size={21}
+              />
+            }
+            label={t("Teachers")}
+            value={stats.teachers}
+          />
+
+          <StatCard
+            darkMode={darkMode}
+            icon={
+              <ShieldCheck
+                size={21}
+              />
+            }
+            label={t("Managers")}
+            value={stats.managers}
+          />
+
+          <StatCard
+            darkMode={darkMode}
+            icon={
+              <KeyRound
+                size={21}
+              />
+            }
+            label={t("Login Accounts")}
+            value={stats.loginAccounts}
+          />
+
+          <StatCard
+            darkMode={darkMode}
+            icon={
+              <DollarSign
+                size={21}
+              />
+            }
+            label={t("Monthly Payroll")}
+            value={formatCurrency(
+              stats.monthlySalary
+            )}
+            small
+          />
+        </div>
+
+        {/* =================================================
+            TABS
+        ================================================= */}
+
+        <div
+          className={`mb-6 flex gap-2 overflow-x-auto rounded-2xl border p-1.5 ${card}`}
+        >
+          {[
+            [
+              "overview",
+              t("Overview"),
+            ],
+            [
+              "staff",
+              t("All Staff"),
+            ],
+            [
+              "attendance",
+              t("Attendance"),
+            ],
+            [
+              "salaries",
+              t("Salaries"),
+            ],
+            [
+              "accounts",
+              t("Login Accounts"),
+            ],
+          ].map(
+            ([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() =>
+                  setActiveTab(
+                    value as TabType
+                  )
+                }
+                className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                  activeTab ===
+                  value
+                    ? "bg-blue-500 text-white"
+                    : darkMode
+                    ? "text-slate-400 hover:bg-white/5 hover:text-white"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                {label}
+              </button>
+            )
+          )}
+        </div>
+
+        {/* =================================================
+            OVERVIEW
+        ================================================= */}
+
+        {activeTab ===
+          "overview" && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+            <div
+              className={`rounded-2xl border p-6 lg:col-span-2 ${card}`}
+            >
+              <div className="mb-6 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold">
+                    {t("Staff Distribution")}
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    {t("Current staff by role.")}
+                  </p>
+                </div>
+
+                <BriefcaseBusiness
+                  size={22}
+                  className="text-blue-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+                {STAFF_ROLES.map(
+                  (role) => {
+                    const count =
+                      scopedStaffRows.filter(
+                        (row) =>
+                          normalizeRole(
+                            row.role
+                          ) ===
+                          normalizeRole(
+                            role
+                          )
+                      ).length;
+
+                    return (
+                      <div
+                        key={role}
+                        className={`rounded-2xl border p-4 ${
+                          darkMode
+                            ? "border-white/10 bg-white/[0.03]"
+                            : "border-slate-200 bg-slate-50"
+                        }`}
+                      >
+                        <p className="text-xs font-semibold text-slate-500">
+                          {role}
+                        </p>
+
+                        <p className="mt-2 text-2xl font-bold">
+                          {count}
+                        </p>
+
+                        <p className="mt-1 font-mono text-xs text-blue-400">
+                          {ROLE_PREFIX[
+                            role
+                          ]}-##
+                        </p>
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            <div
+              className={`rounded-2xl border p-6 ${card}`}
+            >
+              <div className="mb-5 flex items-center gap-3">
+                <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-400">
+                  <Building2
+                    size={20}
+                  />
+                </div>
+
+                <div>
+                  <h2 className="font-bold">
+                    {t("Branches")}
+                  </h2>
+
+                  <p className="text-xs text-slate-500">
+                    {t("Staff distribution")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {visibleBranches.map(
+                  (branch) => {
+                    const count =
+                      scopedStaffRows.filter(
+                        (row) =>
+                          row.profile
+                            .school_branch_id ===
+                          branch.id
+                      ).length;
+
+                    return (
+                      <div
+                        key={branch.id}
+                        className={`flex items-center justify-between rounded-xl p-3 ${
+                          darkMode
+                            ? "bg-white/[0.03]"
+                            : "bg-slate-50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {
+                              branch.branch_name
+                            }
+                          </p>
+
+                          <p className="text-xs text-slate-500">
+                            {branch.branch_code || t("No code")}
+                          </p>
+                        </div>
+
+                        <span className="rounded-lg bg-blue-500/10 px-2.5 py-1 text-sm font-bold text-blue-400">
+                          {count}
+                        </span>
+                      </div>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =================================================
+            STAFF
+        ================================================= */}
+
+        {activeTab ===
+          "staff" && (
+          <>
+            <div
+              className={`mb-5 rounded-2xl border p-4 ${card}`}
+            >
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+
+                <div className="relative md:col-span-2">
+                  <Search
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+                  />
+
+                  <input
+                    value={
+                      searchTerm
+                    }
+                    onChange={(e) =>
+                      setSearchTerm(
+                        e.target
+                          .value
+                      )
+                    }
+                    placeholder={t("Search name, employee number, phone...")}
+                    className={`h-11 w-full rounded-xl border pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 ${input}`}
+                  />
+                </div>
+
+              <select
+                  value={
+                    isOwner
+                      ? branchFilter
+                      : schoolBranchId || ""
+                  }
+                  onChange={(e) => {
+                    if (isOwner) {
+                      setBranchFilter(e.target.value);
+                    }
+                  }}
+                  disabled={!isOwner}
+                  className={`h-11 rounded-xl border px-3 text-sm outline-none focus:border-blue-500 ${input} ${
+                    !isOwner
+                      ? "cursor-not-allowed opacity-70"
+                      : ""
+                  }`}
+                >
+                  {isOwner && (
+                    <option value="all">
+                      {t("All Branches")}
+                    </option>
+                  )}
+
+                  {!isOwner && !schoolBranchId && (
+                    <option value="">
+                      {t("Unassigned")}
+                    </option>
+                  )}
+
+                  {visibleBranches.map((branch) => (
+                    <option
+                      key={branch.id}
+                      value={branch.id}
+                    >
+                      {branch.branch_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {[
+                  ["all", `${t("All Status")} (${staffRows.filter((row) => !row.profile.is_archived).length})`],
+                  ["active", `${t("Active")} (${staffRows.filter((row) => !row.profile.is_archived && normalizeStaffStatus(row.profile.status) === "active").length})`],
+                  ["inactive", `${t("Inactive")} (${staffRows.filter((row) => !row.profile.is_archived && normalizeStaffStatus(row.profile.status) === "inactive").length})`],
+                  ["suspended", `${t("Suspended")} (${staffRows.filter((row) => !row.profile.is_archived && normalizeStaffStatus(row.profile.status) === "suspended").length})`],
+                  ["archived", `${t("Archived")} (${staffRows.filter((row) => row.profile.is_archived).length})`],
+                ].map(
+                  ([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() =>
+                        setStatusFilter(
+                          value
+                        )
+                      }
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        statusFilter ===
+                        value
+                          ? "bg-blue-500 text-white"
+                          : darkMode
+                          ? "bg-white/5 text-slate-400 hover:text-white"
+                          : "bg-slate-100 text-slate-500 hover:text-slate-900"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  )
+                )}
+
+                <span className="ml-auto text-xs font-medium text-slate-500">
+                  {filteredStaff.length} {t("staff")}
+                </span>
+              </div>
+            </div>
+
+            <div
+              className={`overflow-hidden rounded-2xl border ${card}`}
+            >
+              <div className="overflow-x-auto">
+                <table className="staff-staff-table w-full">
+                  <thead>
+                    <tr
+                      className={
+                        darkMode
+                          ? "border-b border-white/10 bg-white/[0.025]"
+                          : "border-b border-slate-200 bg-slate-50"
+                      }
+                    >
+                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Staff")}
+                      </th>
+
+                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Employee No.")}
+                      </th>
+
+                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Role")}
+                      </th>
+
+                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Branch")}
+                      </th>
+
+                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Salary")}
+                      </th>
+
+                      <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Status")}
+                      </th>
+
+                      <th className="px-5 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {t("Action")}
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredStaff.length ===
+                    0 ? (
+                      <tr>
+                        <td
+                          colSpan={
+                            7
+                          }
+                          className="px-6 py-16 text-center"
+                        >
+                          <div className="mx-auto flex max-w-sm flex-col items-center">
+                            <div className="mb-4 rounded-2xl bg-blue-500/10 p-4 text-blue-400">
+                              <Users
+                                size={
+                                  28
+                                }
+                              />
+                            </div>
+
+                            <h3 className="font-bold">
+                              {t("No staff found")}
+                            </h3>
+
+                            <p className="mt-1 text-sm text-slate-500">
+                              {t("Try changing your filters or add a new staff member.")}
+                              your filters
+                              or add a new
+                              staff member.
+                            </p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredStaff.map(
+                        (row) => {
+                          const name =
+                            getStaffName(
+                              row
+                            );
+
+                          const role =
+                            displayRole(
+                              row.role
+                            );
+
+                          const status =
+                            row.profile
+                              .status ||
+                            row.user
+                              ?.status ||
+                            "active";
+
+                          return (
+                            <tr
+                              key={
+                                row.profile
+                                  .id
+                              }
+                              className={`border-b last:border-b-0 ${
+                                darkMode
+                                  ? "border-white/5 hover:bg-white/[0.025]"
+                                  : "border-slate-100 hover:bg-slate-50"
+                              }`}
+                            >
+<td className="px-5 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-500/10 font-bold text-blue-400">
+                                {row.profile
+                                  .photo_url ? (
+                                  <img
+                                    src={
+                                      row.profile
+                                        .photo_url
+                                    }
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  getInitials(
+                                    name
+                                  )
+                                )}
+                              </div>
+
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <p className="truncate font-semibold">
+                                    {name}
+                                  </p>
+                                  {/* Highlight haddii uu isagu yahay user-ka soo galay */}
+                                  {currentUserId && row.user?.id === currentUserId && (
+                                    <span className="rounded-md bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-400">
+                                      You
+                                    </span>
+                                  )}
+                                </div>
+
+                                <p className="mt-0.5 truncate text-xs text-slate-500">
+                                  {row.user
+                                    ?.email ||
+                                    row.profile
+                                      .email ||
+                                    "No email"}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                              <td className="px-5 py-4">
+                                <span className="rounded-lg bg-blue-500/10 px-2.5 py-1.5 font-mono text-xs font-bold text-blue-400">
+                                  {row.profile
+                                    .employee_number ||
+                                    "Pending"}
+                                </span>
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                                  <span className="h-2 w-2 rounded-full bg-blue-400" />
+                                  {translateRole(role, language)}
+                                </span>
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <div className="flex items-center gap-2 text-sm">
+                                  <Building2
+                                    size={
+                                      15
+                                    }
+                                    className="text-slate-500"
+                                  />
+
+                                  <span>
+                                    {row.branch
+                                      ?.branch_name ||
+                                      "Unassigned"}
+                                  </span>
+                                </div>
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <div>
+                                  <p className="text-sm font-semibold">
+                                    {formatCurrency(
+                                      row.profile
+                                        .salary,
+                                      row.profile
+                                        .salary_currency
+                                    )}
+                                  </p>
+
+                                  <p className="text-xs text-slate-500">
+                                    /
+                                    {
+                                      row.profile
+                                        .salary_frequency
+                                    }
+                                  </p>
+                                </div>
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <StatusBadge
+                                  language={language}
+                                  status={
+                                    status
+                                  }
+                                />
+                              </td>
+
+<td className="px-5 py-4">
+                                <div
+                                  className="relative flex justify-end"
+                                  onClick={(
+                                    e
+                                  ) =>
+                                    e.stopPropagation()
+                                  }
+                                >
+                                  {/* Haddii uu user-ka taagan yahay uu yahay naftiisa, ka qari 3-da dhibcood */}
+                                  {currentUserId && row.user?.id === currentUserId ? (
+                                    <span className="text-xs font-medium text-slate-400 italic">
+                                      (You)
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={(event) => {
+                                        if (openMenuId === row.profile.id) {
+                                          setOpenMenuId(null);
+                                          return;
+                                        }
+
+                                        menuAnchorRef.current = event.currentTarget;
+                                        const rect = event.currentTarget.getBoundingClientRect();
+                                        const menuWidth = 208;
+                                        const menuHeight = row.profile.is_archived ? 96 : 300;
+                                        const gap = 8;
+                                        const openUp = rect.bottom + menuHeight + gap > window.innerHeight;
+                                        const left = Math.min(
+                                          Math.max(8, rect.right - menuWidth),
+                                          Math.max(8, window.innerWidth - menuWidth - 8)
+                                        );
+                                        const top = openUp
+                                          ? Math.max(8, rect.top - menuHeight - gap)
+                                          : Math.min(
+                                              Math.max(8, rect.bottom + gap),
+                                              Math.max(8, window.innerHeight - menuHeight - 8)
+                                            );
+
+                                        setOpenMenuPosition({ top, left, openUp });
+                                        setOpenMenuId(row.profile.id);
+                                      }}
+                                      className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                                        darkMode
+                                          ? "hover:bg-white/10"
+                                          : "hover:bg-slate-100"
+                                      }`}
+                                    >
+                                      <MoreVertical
+                                        size={
+                                          18
+                                        }
+                                      />
+                                    </button>
+                                  )}
+
+                                  {openMenuId ===
+                                    row.profile
+                                      .id && (
+                                    <div
+                                      style={{
+                                        position: "fixed",
+                                        top: openMenuPosition?.top ?? 0,
+                                        left: openMenuPosition?.left ?? 0,
+                                        width: 208,
+                                      }}
+                                      className={`z-[110] overflow-hidden rounded-xl border p-1 shadow-2xl ${card}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <MenuButton
+                                        icon={
+                                          <Eye
+                                            size={
+                                              16
+                                            }
+                                          />
+                                        }
+                                        label={t("View Details")}
+                                        onClick={() => {
+                                          setSelectedStaff(
+                                            row
+                                          );
+                                          setShowDetailsModal(
+                                            true
+                                          );
+                                          setOpenMenuId(
+                                            null
+                                          );
+                                        }}
+                                      />
+
+                                      {canManageStaff && row.profile.is_archived ? (
+                                        <MenuButton
+                                          danger
+                                          icon={<Trash2 size={16} />}
+                                          label={t("Delete Permanently")}
+                                          onClick={() => {
+                                            setSelectedStaff(row);
+                                            setShowDeleteModal(true);
+                                            setOpenMenuId(null);
+                                          }}
+                                        />
+                                      ) : canManageStaff && (
+                                        <>
+                                          <MenuButton
+                                            icon={
+                                              <Edit3
+                                                size={
+                                                  16
+                                                }
+                                              />
+                                            }
+                                            label={t("Edit Staff")}
+                                            onClick={() =>
+                                              openEdit(
+                                                row
+                                              )
+                                            }
+                                          />
+
+                                          {isLoginRole(
+                                            row.role
+                                          ) &&
+                                            !row.user && (
+                                              <MenuButton
+                                                icon={
+                                                  <KeyRound
+                                                    size={
+                                                      16
+                                                    }
+                                                  />
+                                                }
+                                                label={t("Create Login")}
+                                                onClick={() =>
+                                                  openAccountModal(
+                                                    row
+                                                  )
+                                                }
+                                              />
+                                            )}
+
+                                          <MenuButton
+                                            icon={<CheckCircle2 size={16} />}
+                                            label={t("Set Active")}
+                                            onClick={() => setStaffStatus(row, "active")}
+                                          />
+                                          <MenuButton
+                                            icon={<XCircle size={16} />}
+                                            label={t("Set Inactive")}
+                                            onClick={() => setStaffStatus(row, "inactive")}
+                                          />
+                                          <MenuButton
+                                            icon={<AlertCircle size={16} />}
+                                            label={t("Suspend")}
+                                            onClick={() => setStaffStatus(row, "suspended")}
+                                          />
+
+                                          <MenuButton
+                                            danger
+                                            icon={
+                                              <Trash2
+                                                size={
+                                                  16
+                                                }
+                                              />
+                                            }
+                                            label={t("Archive Staff")}
+                                            onClick={() =>
+                                              requestDelete(
+                                                row
+                                              )
+                                            }
+                                          />
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        }
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* =================================================
+            ATTENDANCE
+        ================================================= */}
+
+        {activeTab ===
+          "attendance" && (
+          <div
+            className={`overflow-hidden rounded-2xl border ${card}`}
+          >
+            <div className="border-b border-white/10 p-5">
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-400">
+                  <CalendarCheck2
+                    size={20}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <h2 className="font-bold">
+                    {t("Today's Staff Attendance")}
+                  </h2>
+
+                  <p className="text-sm text-slate-500">
+                    {t("Mark Present, Absent, Late or Excused")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className={`text-xs font-semibold ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
+                  {Object.keys(attendanceDraft).length > 0
+                    ? `${Object.keys(attendanceDraft).length} ${t("unsaved change")}${Object.keys(attendanceDraft).length === 1 ? "" : "s"}`
+                    : t("All attendance changes are saved")}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={saveAllAttendance}
+                  disabled={savingAttendance || (Object.keys(attendanceDraft).length === 0 && !attendanceSaved)}
+                  className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white shadow-lg transition ${
+                    attendanceSaved
+                      ? "bg-emerald-600 shadow-emerald-500/25 hover:bg-emerald-500"
+                      : "bg-blue-600 shadow-blue-500/25 hover:bg-blue-500"
+                  } disabled:cursor-not-allowed disabled:opacity-70`}
+                >
+                  {savingAttendance ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : attendanceSaved ? (
+                    <CheckCircle2 size={16} />
+                  ) : (
+                    <Save size={16} />
+                  )}
+                  {savingAttendance
+                    ? t("Saving Attendance...")
+                    : attendanceSaved
+                      ? t("Saved")
+                      : t("Save Attendance")}
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="staff-attendance-table w-full min-w-[850px]">
+                <thead>
+                  <tr className="border-b border-white/10 text-left">
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      Staff
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      Employee No.
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      {t("Role")}
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      Branch
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      {t("Today")}
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {staffRows.map(
+                    (row) => {
+                      const attendanceStatus =
+                        getTodayAttendance(
+                          row
+                        );
+
+                      return (
+                        <tr
+                          key={
+                            row.profile
+                              .id
+                          }
+                          className="border-b border-white/5"
+                        >
+                          <td className="px-5 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-xs font-bold text-blue-400">
+                                {getInitials(
+                                  getStaffName(
+                                    row
+                                  )
+                                )}
+                              </div>
+
+                              <span className="font-semibold">
+                                {getStaffName(
+                                  row
+                                )}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="px-5 py-4 font-mono text-xs text-blue-400">
+                            {row.profile
+                              .employee_number ||
+                              "Pending"}
+                          </td>
+
+                          <td className="role-cell px-5 py-4 text-sm">
+                            {translateRole(row.role, language)}
+                          </td>
+
+                          <td className="branch-cell px-5 py-4 text-sm text-slate-700 dark:text-slate-300">
+                            {row.branch
+                              ?.branch_name ||
+                              "Unassigned"}
+                          </td>
+
+                          <td className="px-5 py-4">
+                            <div
+                                ref={
+                                  openAttendanceId === row.profile.id
+                                    ? attendancePopupRef
+                                    : undefined
+                                }
+                                className="relative inline-block"
+                              >
+                                {(() => {
+                                  const attendanceOptions = [
+                                    {
+                                      value: "Present" as const,
+                                      icon: CheckCircle2,
+                                      description: "Staff is present today",
+                                      iconClass: darkMode ? "bg-emerald-500/15 text-emerald-300" : "bg-emerald-50 text-emerald-600",
+                                      selectedClass: darkMode ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-100 shadow-lg shadow-emerald-500/20" : "border-emerald-200 bg-emerald-50 text-emerald-700 shadow-md shadow-emerald-100",
+                                      hoverClass: "hover:border-blue-500/60 hover:bg-blue-600 hover:text-white",
+                                    },
+                                    {
+                                      value: "Absent" as const,
+                                      icon: XCircle,
+                                      description: "Staff is absent today",
+                                      iconClass: darkMode ? "bg-rose-500/15 text-rose-300" : "bg-rose-50 text-rose-600",
+                                      selectedClass: darkMode ? "border-rose-400/40 bg-rose-500/20 text-rose-100 shadow-lg shadow-rose-500/20" : "border-rose-200 bg-rose-50 text-rose-700 shadow-md shadow-rose-100",
+                                      hoverClass: "hover:border-blue-500/60 hover:bg-blue-600 hover:text-white",
+                                    },
+                                    {
+                                      value: "Late" as const,
+                                      icon: CalendarCheck2,
+                                      description: "Staff arrived late",
+                                      iconClass: darkMode ? "bg-amber-500/15 text-amber-300" : "bg-amber-50 text-amber-600",
+                                      selectedClass: darkMode ? "border-amber-400/40 bg-amber-500/20 text-amber-100 shadow-lg shadow-amber-500/20" : "border-amber-200 bg-amber-50 text-amber-700 shadow-md shadow-amber-100",
+                                      hoverClass: "hover:border-blue-500/60 hover:bg-blue-600 hover:text-white",
+                                    },
+                                    {
+                                      value: "Excused" as const,
+                                      icon: ShieldCheck,
+                                      description: "Absence is excused",
+                                      iconClass: darkMode ? "bg-violet-500/15 text-violet-300" : "bg-violet-50 text-violet-600",
+                                      selectedClass: darkMode ? "border-violet-400/40 bg-violet-500/20 text-violet-100 shadow-lg shadow-violet-500/20" : "border-violet-200 bg-violet-50 text-violet-700 shadow-md shadow-violet-100",
+                                      hoverClass: "hover:border-blue-500/60 hover:bg-blue-600 hover:text-white",
+                                    },
+                                  ];
+
+                                  const selectedOption =
+                                    attendanceOptions.find(
+                                      (item) => item.value === attendanceStatus
+                                    ) || attendanceOptions[0];
+                                  const SelectedIcon = selectedOption.icon;
+                                  const isOpen = openAttendanceId === row.profile.id;
+
+                                  return (
+                                    <>
+                                      <motion.button
+                                        type="button"
+                                        whileHover={{ scale: 1.035, y: -1 }}
+                                        whileTap={{ scale: 0.965 }}
+                                        transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                                        onClick={(event) => {
+                                          setOpenMenuId(null);
+                                          if (openAttendanceId === row.profile.id) {
+                                            setOpenAttendanceId(null);
+                                            setAttendancePopupPosition(null);
+                                            return;
+                                          }
+
+                                          attendanceAnchorRef.current = event.currentTarget;
+                                          const rect = event.currentTarget.getBoundingClientRect();
+                                          const popupHeight = 292;
+                                          const gap = 8;
+                                          const openUp = rect.bottom + popupHeight + gap > window.innerHeight;
+                                          const left = Math.min(
+                                            Math.max(8, rect.left),
+                                            Math.max(8, window.innerWidth - 268)
+                                          );
+                                          const top = openUp
+                                            ? Math.max(8, rect.top - popupHeight - gap)
+                                            : Math.min(window.innerHeight - 8, rect.bottom + gap);
+
+                                          setAttendancePopupPosition({ top, left, openUp });
+                                          setOpenAttendanceId(row.profile.id);
+                                        }}
+                                        disabled={saving}
+                                        className={`group inline-flex min-w-[150px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/40 ${
+                                          attendanceStatus
+                                            ? selectedOption.selectedClass
+                                            : darkMode
+                                              ? "border-blue-400/30 bg-blue-500/10 text-blue-300 shadow-lg shadow-blue-950/30 hover:border-blue-400/70 hover:bg-blue-600 hover:text-white hover:shadow-blue-500/30"
+                                              : "border-blue-200 bg-white text-blue-700 shadow-md shadow-slate-200 hover:border-blue-500 hover:bg-blue-600 hover:text-white hover:shadow-blue-200"
+                                        }`}
+                                      >
+                                        <span className="flex items-center gap-2">
+                                          <motion.span
+                                            animate={attendanceStatus ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                                            transition={{ duration: 0.35 }}
+                                            className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10"
+                                          >
+                                            <SelectedIcon size={15} />
+                                          </motion.span>
+                                          <span>
+                                            {attendanceStatus ? t(attendanceStatus) : t("Mark Attendance")}
+                                          </span>
+                                        </span>
+                                        <motion.span
+                                          animate={{ rotate: isOpen ? 180 : 0 }}
+                                          transition={{ duration: 0.2 }}
+                                        >
+                                          <ChevronDown size={15} />
+                                        </motion.span>
+                                      </motion.button>
+
+                                      <AnimatePresence>
+                                        {isOpen && (
+                                          <motion.div
+                                            initial={{ opacity: 0, y: attendancePopupPosition?.openUp ? 6 : -6, scale: 0.96 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: attendancePopupPosition?.openUp ? 4 : -4, scale: 0.97 }}
+                                            transition={{ duration: 0.18, ease: "easeOut" }}
+                                            style={{
+                                              position: "fixed",
+                                              top: attendancePopupPosition?.top ?? 0,
+                                              left: attendancePopupPosition?.left ?? 0,
+                                              width: 260,
+                                            }}
+                                            className={`z-[100] overflow-hidden rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl ${
+                                              darkMode
+                                                ? "border-blue-400/25 bg-[#0F172A]/98 text-slate-100 shadow-[0_0_34px_rgba(37,99,235,0.28),0_0_70px_rgba(14,165,233,0.10)]"
+                                                : "border-blue-200 bg-white text-slate-800 shadow-[0_18px_45px_rgba(15,23,42,0.16),0_5px_18px_rgba(37,99,235,0.10)]"
+                                            }`}
+                                          >
+                                            <div className="px-3 pb-2 pt-2">
+                                              <p className={`text-[10px] font-black uppercase tracking-[0.14em] ${darkMode ? "text-blue-300" : "text-blue-600"}`}>
+                                                {t("Attendance Status")}
+                                              </p>
+                                              <p className="mt-0.5 text-[11px] text-slate-500">
+                                                {t("Choose today's status")}
+                                              </p>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                              {attendanceOptions.map((item) => {
+                                                const Icon = item.icon;
+                                                const selected = attendanceStatus === item.value;
+
+                                                return (
+                                                  <motion.button
+                                                    key={t(item.value)}
+                                                    type="button"
+                                                    whileHover={{ x: 4, scale: 1.012 }}
+                                                    whileTap={{ scale: 0.975 }}
+                                                    transition={{ type: "spring", stiffness: 450, damping: 24 }}
+                                                    disabled={saving}
+                                                    onClick={() => {
+                                                      selectStaffAttendance(row, item.value);
+                                                      setOpenAttendanceId(null);
+                                                    }}
+                                                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-250 ${
+                                                      selected
+                                                        ? item.selectedClass
+                                                        : darkMode
+                                                          ? `border-transparent bg-white/[0.02] text-slate-300 ${item.hoverClass}`
+                                                          : `border-transparent bg-white text-slate-800 ${item.hoverClass}`
+                                                    }`}>
+                                                    <motion.span
+                                                      whileHover={{ rotate: [0, -6, 6, 0], scale: 1.08 }}
+                                                      transition={{ duration: 0.3 }}
+                                                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${selected ? "bg-white/15" : item.iconClass}`}
+                                                    >
+                                                      <Icon size={16} />
+                                                    </motion.span>
+                                                    <span className="min-w-0 flex-1">
+                                                      <span className="block text-xs font-bold">
+                                                        {t(item.value)}
+                                                      </span>
+                                                      <span className={`block truncate text-[10px] ${selected ? "text-white/80" : "text-slate-500"}`}>
+                                                        {t(item.description)}
+                                                      </span>
+                                                    </span>
+                                                    {selected && (
+                                                      <motion.span
+                                                        initial={{ scale: 0 }}
+                                                        animate={{ scale: 1 }}
+                                                      >
+                                                        <Check size={15} />
+                                                      </motion.span>
+                                                    )}
+                                                  </motion.button>
+                                                );
+                                              })}
+                                            </div>
+                                          </motion.div>
+                                        )}
+                                      </AnimatePresence>
+                                    </>
+                                  );
+                                })()}
+                              </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* =================================================
+            SALARIES
+        ================================================= */}
+
+        {activeTab ===
+          "salaries" && (
+          <div
+            className={`overflow-hidden rounded-2xl border ${card}`}
+          >
+            <div className="border-b border-white/10 p-5">
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-400">
+                  <WalletCards
+                    size={20}
+                  />
+                </div>
+
+                <div>
+                  <h2 className="font-bold">
+                    {t("Staff Salaries")}
+                  </h2>
+
+                  <p className="text-sm text-slate-500">
+                    {t("Salary overview")}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="staff-salary-table w-full min-w-0">
+                <thead>
+                  <tr className="border-b border-white/10 text-left">
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      Staff
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      {t("Role")}
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      {t("Salary")}
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      {t("Frequency")}
+                    </th>
+
+                    <th className="px-5 py-4 text-xs uppercase text-slate-500">
+                      {t("Hire Date")}
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {staffRows.map(
+                    (row) => (
+                      <tr
+                        key={
+                          row.profile
+                            .id
+                        }
+                        className="border-b border-white/5"
+                      >
+                        <td className="px-5 py-4 font-semibold">
+                          {getStaffName(
+                            row
+                          )}
+                        </td>
+
+                        <td className="role-cell px-5 py-4 text-sm text-slate-700 dark:text-slate-300">
+                          {translateRole(row.role, language)}
+                        </td>
+
+                        <td className="px-5 py-4 font-semibold">
+                          {formatCurrency(
+                            row.profile
+                              .salary,
+                            row.profile
+                              .salary_currency
+                          )}
+                        </td>
+
+                        <td className="frequency-cell px-5 py-4 text-sm capitalize text-slate-700 dark:text-slate-300">
+                          {
+                            row.profile
+                              .salary_frequency
+                          }
+                        </td>
+
+                        <td className="hire-date-cell px-5 py-4 text-sm text-slate-700 dark:text-slate-300">
+                          {formatDate(
+                            row.profile
+                              .hire_date
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* =================================================
+            ACCOUNTS
+        ================================================= */}
+
+        {activeTab ===
+          "accounts" && (
+          <div
+            className={`overflow-hidden rounded-2xl border ${card}`}
+          >
+            <div className="border-b border-white/10 p-5">
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl bg-violet-500/10 p-2.5 text-violet-400">
+                  <KeyRound
+                    size={20}
+                  />
+                </div>
+
+                <div>
+                  <h2 className="font-bold">
+                    Login Accounts
+                  </h2>
+
+                  <p className="text-sm text-slate-500">
+                    {t("Staff members who can access the school system.")}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="divide-y divide-white/5">
+              {staffRows
+                .filter(
+                  (row) =>
+                    isLoginRole(
+                      row.role
+                    )
+                )
+                .map(
+                  (row) => {
+                    const hasAccount =
+                      !!row.user;
+
+                    return (
+                      <div
+                        key={
+                          row.profile
+                            .id
+                        }
+                        className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 font-bold text-violet-400">
+                            {getInitials(
+                              getStaffName(
+                                row
+                              )
+                            )}
+                          </div>
+
+                          <div>
+                            <p className="font-semibold">
+                              {getStaffName(
+                                row
+                              )}
+                            </p>
+
+                            <p className="text-sm text-slate-500">
+                              {row.user
+                                ?.email ||
+                                t("No login account")}
+                            </p>
+
+                            <div className="mt-1 flex items-center gap-2">
+                              <span className="font-mono text-xs text-blue-400">
+                                {
+                                  row.profile
+                                    .employee_number
+                                }
+                              </span>
+
+                              <span className="text-slate-600">
+                                •
+                              </span>
+
+                              <span className="text-xs text-slate-500">
+                                {translateRole(row.role, language)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          {hasAccount ? (
+                            <StatusBadge
+                              language={language}
+                              status={
+                                row.user
+                                  ?.status ||
+                                "active"
+                              }
+                            />
+                          ) : (
+                            <span className="rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-400">
+                              {t("No Account")}
+                            </span>
+                          )}
+
+                          {canManageStaff && hasAccount && (
+                            <button
+                              type="button"
+                              onClick={() => openEditPasswordModal(row)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-sm font-bold text-blue-500 transition hover:bg-blue-500 hover:text-white dark:text-blue-400"
+                            >
+                              <Edit3 size={15} />
+                              {t("Edit Password")}
+                            </button>
+                          )}
+
+                          {canManageStaff &&
+                            !hasAccount && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openAccountModal(
+                                    row
+                                  )
+                                }
+                                className="rounded-xl bg-blue-500 px-4 py-2 text-sm font-bold text-white hover:bg-blue-400"
+                              >
+                                {t("Create Login")}
+                              </button>
+                            )}
+                        </div>
+                      </div>
+                    );
+                  }
+                )}
+
+              {stats.otherStaff >
+                0 && (
+                <div className="m-5 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+                  <div className="flex gap-3">
+                    <AlertCircle
+                      size={18}
+                      className="mt-0.5 text-amber-400"
+                    />
+
+                    <div>
+                      <p className="text-sm font-semibold text-amber-400">
+                        {t("Other Staff")}
+                      </p>
+
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        {t("Other Staff members do not receive login accounts or passwords.")}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ===================================================
+          ADD / EDIT MODAL
+      =================================================== */}
+
+      {showAddModal && (
+        <Modal
+          darkMode={darkMode}
+          title={
+            editingProfileId
+              ? t("Edit Staff")
+              : "Add New Staff"
+          }
+          subtitle={
+            editingProfileId
+              ? "Update staff information."
+              : "Create a staff profile and employee number."
+          }
+          onClose={() => {
+            if (!saving) {
+              setShowAddModal(
+                false
+              );
+            }
+          }}
+        >
+          <form
+            onSubmit={
+              handleSubmit
+            }
+            className="space-y-5"
+          >
+            {/* ROLE */}
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold">
+                Staff Role
+              </label>
+{/* Role Dropdown Check */}
+<select
+  value={form.role}
+  onChange={(e) => setForm(prev => ({ ...prev, role: e.target.value as StaffRole }))}
+  disabled={!!editingProfileId}
+  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
+>
+  {STAFF_ROLES.map((role) => {
+    // Haddii uusan user-ku ahayn Owner, hana u oggolaan inuu arko ama doorto "Manager"
+    if (role === "Manager" && !isOwner) return null;
+    
+    return (
+      <option key={role} value={role}>
+        {role}
+      </option>
+    );
+  })}
+</select>
+
+              <p className="mt-2 text-xs text-slate-500">
+                Employee number will be
+                generated automatically:
+                <span className="ml-1 font-mono text-blue-400">
+                  {
+                    ROLE_PREFIX[
+                      form.role
+                    ]
+                  }-##
+                </span>
+              </p>
+            </div>
+
+            {/* EMPLOYEE NUMBER */}
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold">
+                Employee Number
+              </label>
+
+              <div
+                className={`flex h-12 items-center justify-between rounded-xl border px-4 ${input}`}
+              >
+                <span className="font-mono font-bold text-blue-400">
+                  {editingProfileId
+                    ? form.employee_number ||
+                      "—"
+                    : "Auto Generated"}
+                </span>
+
+                {!editingProfileId && (
+                  <span className="text-xs text-slate-500">
+                    Edge Function
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* NAME */}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field
+                label={t("Full Name")}
+                required
+                value={
+                  form.name
+                }
+                onChange={(value) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      name: value,
+                    })
+                  )
+                }
+                placeholder="e.g. Ahmed Ali"
+                icon={
+                  <UserRound
+                    size={17}
+                  />
+                }
+                darkMode={
+                  darkMode
+                }
+              />
+
+              <Field
+                label={t("Phone")}
+                value={
+                  form.phone
+                }
+                onChange={(value) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      phone: value,
+                    })
+                  )
+                }
+                placeholder="09..."
+                icon={
+                  <Phone
+                    size={17}
+                  />
+                }
+                darkMode={
+                  darkMode
+                }
+              />
+            </div>
+
+            {/* EMAIL */}
+
+            <Field
+              label={
+                form.role ===
+                "Other Staff"
+                  ? "Email (Optional)"
+                  : "Email (Login Required)"
+              }
+              required={
+                form.role !==
+                "Other Staff"
+              }
+              type="email"
+              value={
+                form.email
+              }
+              onChange={(value) =>
+                setForm(
+                  (prev) => ({
+                    ...prev,
+                    email: value,
+                  })
+                )
+              }
+              placeholder={
+                form.role ===
+                "Other Staff"
+                  ? "Optional"
+                  : "staff@school.com"
+              }
+              icon={
+                <Mail
+                  size={17}
+                />
+              }
+              darkMode={
+                darkMode
+              }
+            />
+
+            {/* BRANCH */}
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold">
+                Branch *
+              </label>
+
+              <select
+                required
+                value={
+                  form.school_branch_id
+                }
+                onChange={(e) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      school_branch_id:
+                        e.target
+                          .value,
+                    })
+                  )
+                }
+                className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
+              >
+                <option value="">
+                  Select branch
+                </option>
+
+                {visibleBranches.map(
+                  (branch) => (
+                    <option
+                      key={
+                        branch.id
+                      }
+                      value={
+                        branch.id
+                      }
+                    >
+                      {
+                        branch.branch_name
+                      }
+                    </option>
+                  )
+                )}
+              </select>
+
+              <p className="mt-2 text-xs text-slate-500">
+                Employee numbers are unique
+                inside each branch.
+              </p>
+            </div>
+
+            {/* JOB / GENDER */}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field
+                label={t("Job Title")}
+                value={
+                  form.job_title
+                }
+                onChange={(value) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      job_title:
+                        value,
+                    })
+                  )
+                }
+                placeholder={
+                  form.role
+                }
+                icon={
+                  <BriefcaseBusiness
+                    size={
+                      17
+                    }
+                  />
+                }
+                darkMode={
+                  darkMode
+                }
+              />
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold">
+                  Gender
+                </label>
+
+                <select
+                  value={
+                    form.gender
+                  }
+                  onChange={(
+                    e
+                  ) =>
+                    setForm(
+                      (prev) => ({
+                        ...prev,
+                        gender:
+                          e.target
+                            .value,
+                      })
+                    )
+                  }
+                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
+                >
+                  <option value="">
+                    Not specified
+                  </option>
+
+                  <option value="Male">
+                    Male
+                  </option>
+
+                  <option value="Female">
+                    Female
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            {/* SALARY */}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <Field
+                label={t("Salary")}
+                type="number"
+                value={
+                  form.salary
+                }
+                onChange={(value) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      salary:
+                        value,
+                    })
+                  )
+                }
+                placeholder="25000"
+                icon={
+                  <DollarSign
+                    size={
+                      17
+                    }
+                  />
+                }
+                darkMode={
+                  darkMode
+                }
+              />
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold">
+                  Currency
+                </label>
+
+                <select
+                  value={
+                    form.salary_currency
+                  }
+                  onChange={(
+                    e
+                  ) =>
+                    setForm(
+                      (prev) => ({
+                        ...prev,
+                        salary_currency:
+                          e.target
+                            .value,
+                      })
+                    )
+                  }
+                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
+                >
+                  <option value="ETB">
+                    ETB
+                  </option>
+
+                  <option value="USD">
+                    USD
+                  </option>
+
+                  <option value="KES">
+                    KES
+                  </option>
+
+                  <option value="SOS">
+                    SOS
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold">
+                  Frequency
+                </label>
+
+                <select
+                  value={
+                    form.salary_frequency
+                  }
+                  onChange={(
+                    e
+                  ) =>
+                    setForm(
+                      (prev) => ({
+                        ...prev,
+                        salary_frequency:
+                          e.target
+                            .value as SalaryFrequency,
+                      })
+                    )
+                  }
+                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
+                >
+                  <option value="monthly">
+                    Monthly
+                  </option>
+
+                  <option value="weekly">
+                    Weekly
+                  </option>
+
+                  <option value="daily">
+                    Daily
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            {/* HIRE DATE / STATUS */}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field
+                label={t("Hire Date")}
+                type="date"
+                value={
+                  form.hire_date
+                }
+                onChange={(value) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      hire_date:
+                        value,
+                    })
+                  )
+                }
+                icon={
+                  <CalendarDays
+                    size={
+                      17
+                    }
+                  />
+                }
+                darkMode={
+                  darkMode
+                }
+              />
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold">
+                  Status
+                </label>
+
+                <select
+                  value={
+                    form.status
+                  }
+                  onChange={(
+                    e
+                  ) =>
+                    setForm(
+                      (prev) => ({
+                        ...prev,
+                        status:
+                          e.target
+                            .value as StaffStatus,
+                      })
+                    )
+                  }
+                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
+                >
+                  <option value="active">
+                    Active
+                  </option>
+
+                  <option value="inactive">
+                    Inactive
+                  </option>
+
+                  <option value="suspended">
+                    Suspended
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            {/* NOTES */}
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold">
+                Notes
+              </label>
+
+              <textarea
+                rows={4}
+                value={
+                  form.notes
+                }
+                onChange={(e) =>
+                  setForm(
+                    (prev) => ({
+                      ...prev,
+                      notes:
+                        e.target
+                          .value,
+                    })
+                  )
+                }
+                placeholder={t("Additional notes...")}
+                className={`w-full resize-none rounded-xl border p-4 text-sm outline-none focus:border-blue-500 ${input}`}
+              />
+            </div>
+
+            {/* OTHER STAFF INFO */}
+
+            {form.role ===
+              "Other Staff" && (
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+                <div className="flex gap-3">
+                  <AlertCircle
+                    size={18}
+                    className="mt-0.5 text-amber-400"
+                  />
+
+                  <div>
+                    <p className="text-sm font-bold text-amber-400">
+                      Other Staff
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      This staff member will
+                      have an employee number,
+                      but no Auth account,
+                      email login or password.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ACTIONS */}
+
+            <div className="flex justify-end gap-3 border-t border-white/10 pt-5">
+              <button
+                type="button"
+                disabled={
+                  saving
+                }
+                onClick={() =>
+                  setShowAddModal(
+                    false
+                  )
+                }
+                className={`h-11 rounded-xl border px-5 text-sm font-semibold ${
+                  darkMode
+                    ? "border-white/10 hover:bg-white/5"
+                    : "border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                disabled={
+                  saving
+                }
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500 px-6 text-sm font-bold text-white hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {saving ? (
+                  <Loader2
+                    size={
+                      17
+                    }
+                    className="animate-spin"
+                  />
+                ) : (
+                  <Check
+                    size={
+                      17
+                    }
+                  />
+                )}
+
+                {editingProfileId
+                  ? "Save Changes"
+                  : "Create Staff"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* ===================================================
+          DETAILS MODAL
+      =================================================== */}
+
+      {showDetailsModal &&
+        selectedStaff && (
+          <Modal
+            darkMode={
+              darkMode
+            }
+            title={t("Staff Details")}
+            subtitle={t("Complete staff profile information.")}
+            onClose={() =>
+              setShowDetailsModal(
+                false
+              )
+            }
+          >
+            <div className="space-y-5">
+
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-blue-500/10 text-xl font-bold text-blue-400">
+                  {selectedStaff
+                    .profile
+                    .photo_url ? (
+                    <img
+                      src={
+                        selectedStaff
+                          .profile
+                          .photo_url
+                      }
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getInitials(
+                      getStaffName(
+                        selectedStaff
+                      )
+                    )
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-xl font-bold">
+                    {getStaffName(
+                      selectedStaff
+                    )}
+                  </h3>
+
+                  <p className="text-sm text-slate-500">
+                    {translateRole(selectedStaff.role, language)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <DetailItem
+                  label={t("Employee No.")}
+                  value={
+                    selectedStaff
+                      .profile
+                      .employee_number ||
+                    "Pending"
+                  }
+                  mono
+                />
+
+                <DetailItem
+                  label={t("Role")}
+                  value={translateRole(selectedStaff.role, language)}
+                />
+
+                <DetailItem
+                  label={t("Branch")}
+                  value={
+                    selectedStaff
+                      .branch
+                      ?.branch_name ||
+                    "Unassigned"
+                  }
+                />
+
+                <DetailItem
+                  label={t("Status")}
+                  value={
+                    selectedStaff
+                      .profile
+                      .status
+                  }
+                />
+
+                <DetailItem
+                  label={t("Phone")}
+                  value={
+                    selectedStaff
+                      .user
+                      ?.phone ||
+                    selectedStaff
+                      .profile
+                      .phone ||
+                    "—"
+                  }
+                />
+
+                <DetailItem
+                  label="Email"
+                  value={
+                    selectedStaff
+                      .user
+                      ?.email ||
+                    selectedStaff
+                      .profile
+                      .email ||
+                    "—"
+                  }
+                />
+
+                <DetailItem
+                  label={t("Salary")}
+                  value={formatCurrency(
+                    selectedStaff
+                      .profile
+                      .salary,
+                    selectedStaff
+                      .profile
+                      .salary_currency
+                  )}
+                />
+
+                <DetailItem
+                  label={t("Hire Date")}
+                  value={formatDate(
+                    selectedStaff
+                      .profile
+                      .hire_date
+                  )}
+                />
+              </div>
+
+              {selectedStaff
+                .profile
+                .notes && (
+                <div
+                  className={`rounded-xl border p-4 ${
+                    darkMode
+                      ? "border-white/10 bg-white/[0.03]"
+                      : "border-slate-200 bg-slate-50"
+                  }`}
+                >
+                  <p className="mb-1 text-xs font-bold uppercase text-slate-500">
+                    Notes
+                  </p>
+
+                  <p className="text-sm leading-6">
+                    {
+                      selectedStaff
+                        .profile
+                        .notes
+                    }
+                  </p>
+                </div>
+              )}
+
+              {isLoginRole(
+                selectedStaff.role
+              ) && (
+                <div
+                  className={`rounded-xl border p-4 ${
+                    darkMode
+                      ? "border-violet-500/20 bg-violet-500/5"
+                      : "border-violet-200 bg-violet-50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <KeyRound
+                        size={18}
+                        className="text-violet-400"
+                      />
+
+                      <div>
+                        <p className="text-sm font-bold">
+                          Login Account
+                        </p>
+
+                        <p className="text-xs text-slate-500">
+                          {selectedStaff
+                            .user
+                            ? "Account exists"
+                            : t("No account")}
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedStaff.user
+                      ?.email && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            selectedStaff
+                              .user
+                              ?.email ||
+                              ""
+                          )
+                        }
+                        className="rounded-lg p-2 hover:bg-white/10"
+                      >
+                        <Copy
+                          size={
+                            16
+                          }
+                        />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </Modal>
+        )}
+
+      {/* ===================================================
+          ATTENDANCE SAVE SUCCESS
+      =================================================== */}
+
+      <AnimatePresence>
+        {attendanceSuccess && (
+          <motion.div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className={`w-full max-w-md rounded-3xl border p-7 text-center shadow-2xl ${
+                darkMode
+                  ? "border-blue-400/20 bg-[#101827] shadow-[0_0_45px_rgba(37,99,235,0.30),0_0_90px_rgba(14,165,233,0.12)]"
+                  : "border-slate-200 bg-white shadow-[0_20px_70px_rgba(15,23,42,0.18),0_8px_28px_rgba(15,23,42,0.10)]"
+              }`}
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 300, damping: 24 }}
+            >
+              <motion.div
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500"
+                initial={{ scale: 0.6 }}
+                animate={{ scale: 1 }}
+              >
+                <CheckCircle2 size={34} />
+              </motion.div>
+
+              <h3 className="mt-5 text-xl font-black">{t("Attendance Saved")}</h3>
+              <p className="mt-2 text-sm text-slate-500">
+                {attendanceSuccess.count} {t("attendance record")}{attendanceSuccess.count === 1 ? "" : "s"} {t("saved successfully for today.")}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-slate-400">
+                {attendanceSuccess.date}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setAttendanceSuccess(null)}
+                className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-blue-600 px-7 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-500"
+              >
+                Done
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ===================================================
+          DELETE MODAL
+      =================================================== */}
+
+      {showDeleteModal &&
+        selectedStaff && (
+          <Modal
+            darkMode={
+              darkMode
+            }
+            title={selectedStaff.profile.is_archived ? t("Delete Archived Staff") : t("Archive Staff")}
+            subtitle={
+              selectedStaff.profile.is_archived
+                ? "This permanently deletes the archived staff record and frees its Employee No for reuse."
+                : "The staff record will be preserved and moved to the Archived view."
+            }
+            onClose={() => {
+              if (!saving) {
+                setShowDeleteModal(
+                  false
+                );
+              }
+            }}
+          >
+            <div className="space-y-5">
+              <div className="flex items-start gap-3 rounded-xl border border-rose-500/20 bg-rose-500/5 p-4">
+                <AlertCircle
+                  size={20}
+                  className="mt-0.5 shrink-0 text-rose-400"
+                />
+
+                <div>
+                  <p className="font-semibold">
+                    {selectedStaff.profile.is_archived ? "Delete" : "Archive"}{" "}
+                    {getStaffName(selectedStaff)}?
+                  </p>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    {selectedStaff.profile.is_archived
+                      ? "This permanently deletes the archived staff profile and its school attendance records. Its Employee No will become available for reuse."
+                      : "This will archive the staff profile. Historical records will not be deleted, and the profile will be moved out of the normal staff views."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={
+                    saving
+                  }
+                  onClick={() =>
+                    setShowDeleteModal(
+                      false
+                    )
+                  }
+                  className={`h-11 rounded-xl border px-5 text-sm font-semibold ${
+                    darkMode
+                      ? "border-white/10"
+                      : "border-slate-200"
+                  }`}
+                >
+                  {t("Cancel")}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={
+                    saving
+                  }
+                  onClick={
+                    selectedStaff.profile.is_archived
+                      ? confirmPermanentDelete
+                      : confirmDelete
+                  }
+                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-rose-500 px-5 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-60"
+                >
+                  {saving && (
+                    <Loader2
+                      size={
+                        17
+                      }
+                      className="animate-spin"
+                    />
+                  )}
+
+                  {selectedStaff.profile.is_archived ? "Delete Permanently" : "Archive Staff"}
+                </button>
+              </div>
+            </div>
+          </Modal>
+        )}
+
+      {/* ===================================================
+          LOGIN ACCOUNT MODAL
+      =================================================== */}
+
+      {showAccountModal &&
+        (accountTarget || temporaryPassword) && (
+          <Modal
+            darkMode={
+              darkMode
+            }
+            title={
+              accountMode === "edit"
+                ? t("Edit Login Password")
+                : temporaryPassword
+                ? t("Login Account Created")
+                : t("Create Login Account")
+            }
+            subtitle={
+              accountTarget
+                ? accountMode === "edit"
+                  ? `Change the password for ${getStaffName(accountTarget)}.`
+                  : `Create access for ${getStaffName(accountTarget)}.`
+                : "Login account created successfully. The temporary password must be changed on first login."
+            }
+            onClose={() => {
+              if (!saving) {
+                setShowAccountModal(
+                  false
+                );
+              }
+            }}
+          >
+            <form
+              onSubmit={
+                accountMode === "edit"
+                  ? updateLoginPassword
+                  : createLoginAccount
+              }
+              className="space-y-5"
+            >
+              <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 font-mono font-bold text-blue-400">
+                    {accountTarget?.profile.employee_number ||
+                      "✓"}
+                  </div>
+
+                  <div>
+                    <p className="font-bold">
+                      {accountTarget
+                        ? getStaffName(accountTarget)
+                        : "Staff Login Account"}
+                    </p>
+
+                    <p className="text-xs text-slate-500">
+                      {accountTarget
+                        ? translateRole(accountTarget.role, language)
+                        : t("Credentials")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {accountTarget && (
+              <Field
+                label={t("Login Email")}
+                required
+                type="email"
+                value={
+                  accountEmail
+                }
+                onChange={
+                  setAccountEmail
+                }
+                placeholder="staff@school.com"
+                icon={
+                  <Mail
+                    size={17}
+                  />
+                }
+                darkMode={
+                  darkMode
+                }
+              />
+              )}
+
+              {accountMode === "edit" && accountTarget && (
+                <Field
+                  label={t("New Password")}
+                  required
+                  type="password"
+                  value={newAccountPassword}
+                  onChange={setNewAccountPassword}
+                  placeholder={t("Enter a new password (8+ characters)")}
+                  icon={<KeyRound size={17} />}
+                  darkMode={darkMode}
+                />
+              )}
+
+              {accountMode === "edit" && (
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+                  <p className="text-sm font-semibold text-amber-400">Security notice</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">
+                    Saving a new password will set <span className="font-mono">must_change_password = true</span>, so the staff member must choose a new password after the next login.
+                  </p>
+                </div>
+              )}
+
+              {temporaryPassword && (
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-sm font-bold text-emerald-400">
+                      Temporary Password
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText(
+                          temporaryPassword
+                        )
+                      }
+                      className="rounded-lg p-1.5 text-emerald-400 hover:bg-emerald-500/10"
+                    >
+                      <Copy
+                        size={
+                          16
+                        }
+                      />
+                    </button>
+                  </div>
+
+                  <div className="rounded-lg bg-black/20 px-3 py-2 font-mono text-sm">
+                    {
+                      temporaryPassword
+                    }
+                  </div>
+
+                  <p className="mt-2 text-xs text-slate-500">
+                    Save this password securely. The staff member must change it on first login.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 border-t border-white/10 pt-5">
+                <button
+                  type="button"
+                  disabled={
+                    saving
+                  }
+                  onClick={() =>
+                    setShowAccountModal(
+                      false
+                    )
+                  }
+                  className={`h-11 rounded-xl border px-5 text-sm font-semibold ${
+                    darkMode
+                      ? "border-white/10"
+                      : "border-slate-200"
+                  }`}
+                >
+                  {t("Close")}
+                </button>
+
+                {accountTarget && !temporaryPassword && (
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500 px-5 text-sm font-bold text-white hover:bg-blue-400 disabled:opacity-60"
+                  >
+                    {saving ? (
+                      <Loader2 size={17} className="animate-spin" />
+                    ) : (
+                      <KeyRound size={17} />
+                    )}
+
+                    {accountMode === "edit" ? "Update Password" : "Create Account"}
+                  </button>
+                )}
+              </div>
+            </form>
+          </Modal>
+        )}
+    </div>
+  );
+}
+
+/* =========================================================
+   STAT CARD
+========================================================= */
+
+function StatCard({
+  darkMode,
+  icon,
+  label,
+  value,
+  small = false,
+}: {
+  darkMode: boolean;
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+  small?: boolean;
+}) {
+  return (
+    <div
+      className={`staff-surface rounded-2xl border p-5 ${
+        darkMode
+          ? "border-white/10 bg-[#151A24]"
+          : "border-slate-200 bg-white"
+      }`}
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-400">
+          {icon}
+        </div>
+      </div>
+
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        {label}
+      </p>
+
+      <p
+        className={`mt-1 font-bold ${
+          small
+            ? "text-lg"
+            : "text-2xl"
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   STATUS BADGE
+========================================================= */
+
+function StatusBadge({
+  status,
+  language,
+}: {
+  status?: string | null;
+  language?: string | null;
+}) {
+  const normalized =
+    String(status || "")
+      .trim()
+      .toLowerCase();
+
+  const active =
+    normalized === "active";
+
+  const suspended =
+    normalized ===
+    "suspended";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+        active
+          ? "bg-emerald-500/10 text-emerald-400"
+          : suspended
+          ? "bg-amber-500/10 text-amber-400"
+          : "bg-slate-500/10 text-slate-400"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          active
+            ? "bg-emerald-400"
+            : suspended
+            ? "bg-amber-400"
+            : "bg-slate-400"
+        }`}
+      />
+
+      {translateRole(active ? "Active" : suspended ? "Suspended" : "Inactive", language)}
+    </span>
+  );
+}
+
+/* =========================================================
+   ATTENDANCE BADGE
+========================================================= */
+
+function AttendanceBadge({
+  status,
+  language,
+}: {
+  status: string;
+  language?: string | null;
+}) {
+  if (status === "Present") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-400">
+        <CheckCircle2
+          size={14}
+        />
+        {UI_TRANSLATIONS[getUILanguage(language)]["Present"] || "Present"}
+      </span>
+    );
+  }
+
+  if (status === "Absent") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-400">
+        <XCircle
+          size={14}
+        />
+        {UI_TRANSLATIONS[getUILanguage(language)]["Absent"] || "Absent"}
+      </span>
+    );
+  }
+
+  return (
+    <span className="rounded-lg bg-slate-500/10 px-3 py-1.5 text-xs font-bold text-slate-400">
+      {status}
+    </span>
+  );
+}
+
+/* =========================================================
+   MENU BUTTON
+========================================================= */
+
+function MenuButton({
+  icon,
+  label,
+  onClick,
+  danger = false,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`staff-menu-button flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
+        danger ? "text-rose-500 hover:bg-rose-500/10" : ""
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+/* =========================================================
+   FIELD
+========================================================= */
+
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = "text",
+  required = false,
+  icon,
+  darkMode,
+}: {
+  label: string;
+  value: string;
+  onChange: (
+    value: string
+  ) => void;
+  placeholder?: string;
+  type?: string;
+  required?: boolean;
+  icon?: React.ReactNode;
+  darkMode: boolean;
+}) {
+  const input =
+    darkMode
+      ? "border-white/10 bg-white/[0.04] text-white placeholder:text-slate-500"
+      : "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400";
+
+  return (
+    <div>
+      <label className="mb-2 block text-sm font-semibold">
+        {label}
+
+        {required && (
+          <span className="ml-1 text-rose-400">
+            *
+          </span>
+        )}
+      </label>
+
+      <div className="relative">
+        {icon && (
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+            {icon}
+          </div>
+        )}
+
+        <input
+          required={
+            required
+          }
+          type={type}
+          value={value}
+          onChange={(e) =>
+            onChange(
+              e.target.value
+            )
+          }
+          placeholder={
+            placeholder
+          }
+          className={`h-12 w-full rounded-xl border text-sm outline-none transition focus:border-blue-500 ${
+            icon
+              ? "pl-10 pr-4"
+              : "px-4"
+          } ${input}`}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   DETAIL ITEM
+========================================================= */
+
+function DetailItem({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        {label}
+      </p>
+
+      <p
+        className={`mt-1 truncate text-sm font-semibold ${
+          mono
+            ? "font-mono text-blue-400"
+            : ""
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   MODAL
+========================================================= */
+
+function Modal({
+  children,
+  title,
+  subtitle,
+  onClose,
+  darkMode,
+}: {
+  children: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  darkMode: boolean;
+}) {
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      <div
+        className={`absolute inset-0 backdrop-blur-sm ${darkMode ? "bg-black/70" : "bg-slate-950/25"}`}
+        onClick={onClose}
+      />
+
+      <div
+        className={`relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border shadow-2xl ${
+          darkMode
+            ? "border-blue-400/20 bg-[#111722] shadow-[0_0_45px_rgba(37,99,235,0.28),0_0_90px_rgba(14,165,233,0.10)]"
+            : "border-slate-200 bg-white shadow-[0_20px_70px_rgba(15,23,42,0.18),0_8px_28px_rgba(15,23,42,0.10)]"
+        }`}
+      >
+        <div
+          className={`flex items-start justify-between border-b p-5 ${
+            darkMode
+              ? "border-white/10"
+              : "border-slate-200"
+          }`}
+        >
+          <div>
+            <h2 className="text-xl font-bold">
+              {title}
+            </h2>
+
+            {subtitle && (
+              <p className="mt-1 text-sm text-slate-500">
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={
+              onClose
+            }
+            className={`flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition ${darkMode ? "hover:bg-white/10 hover:text-white" : "hover:bg-slate-100 hover:text-slate-900"}`}
+          >
+            <X
+              size={19}
+            />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto p-5 sm:p-6">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}

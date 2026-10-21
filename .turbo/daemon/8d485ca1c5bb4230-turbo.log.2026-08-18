@@ -1,0 +1,9 @@
+2026-08-18T09:44:50.408299Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf(".turbo/cookies/.turbo-cookie"), AnchoredSystemPathBuf(".turbo/cookies/1.cookie")}
+2026-08-18T09:44:50.408343Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Root, path: AnchoredSystemPathBuf("") }}))
+2026-08-18T09:44:52.507881Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1787046292490-329d33966a29b.mjs"), AnchoredSystemPathBuf("apps/admin/vite.config.ts.timestamp-1787046292476-c0888adf26632.mjs")}
+2026-08-18T09:44:52.507904Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }, WorkspacePackage { name: Other("admin"), path: AnchoredSystemPathBuf("apps/admin") }}))
+2026-08-18T09:44:52.607646Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1787046292490-329d33966a29b.mjs")}
+2026-08-18T09:44:52.607664Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }}))
+2026-08-18T09:44:52.607799Z  WARN turborepo_lib::package_changes_watcher: hashes are the same, no need to rerun
+2026-08-18T09:44:53.006909Z  WARN turborepo_lib::package_changes_watcher: changed_files: {AnchoredSystemPathBuf("apps/restaurant/vite.config.ts.timestamp-1787046292490-329d33966a29b.mjs")}
+2026-08-18T09:44:53.006930Z  WARN turborepo_lib::package_changes_watcher: changed_packages: Ok(Some({WorkspacePackage { name: Other("@maamulx/restaurant"), path: AnchoredSystemPathBuf("apps/restaurant") }}))

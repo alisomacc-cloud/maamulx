@@ -1,0 +1,36 @@
+{
+  "name": "maamulx-frontend",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:admin": "npm --workspace=apps/admin run dev",
+    "dev:restaurant": "npm --workspace=apps/restaurant run dev",
+    "dev:customer": "npm --workspace=apps/customer run dev",
+    "dev:school": "npm --workspace=apps/school run dev",
+    "build": "turbo run build"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "autoprefixer": "^10.5.4",
+    "tailwindcss": "^4.3.3",
+    "turbo": "^1.10.3"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.5.7",
+    "@tanstack/react-query": "^5.101.4",
+    "axios": "^1.19.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.43.0",
+    "lucide-react": "^1.28.0",
+    "react-hook-form": "^7.84.0",
+    "react-hot-toast": "^2.6.0",
+    "react-router-dom": "^7.18.2",
+    "sonner": "^2.0.7",
+    "zod": "^4.4.3",
+    "zustand": "^5.0.14"
+  }
+}
