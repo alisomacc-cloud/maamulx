@@ -88,7 +88,7 @@ export function Courses() {
   const cacheKey = `${CACHE}_${schoolId}_${branchScoped ? branchId : (selectedBranchId === 'all' ? 'all' : selectedBranchId)}`;
   const queueKey = `${QUEUE}_${schoolId}`;
 
-  const pageClass = `relative min-h-screen p-2 sm:p-4 space-y-4 transition-colors duration-300 overflow-x-hidden font-sans ${darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'}`;
+  const pageClass = `relative min-h-screen min-w-0 px-1 pt-0 pb-2 sm:px-2 sm:pt-0.5 sm:pb-4 lg:px-3 transition-colors duration-300 overflow-x-hidden font-sans ${darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'}`;
   const cardClass = `rounded-2xl border p-4 sm:p-5 backdrop-blur-md transition-all ${darkMode ? 'bg-[#111827]/95 border-blue-500/25 shadow-[0_0_25px_-5px_rgba(59,130,246,.12)]' : 'bg-white/95 border-blue-100 shadow-[0_10px_30px_-10px_rgba(15,23,42,.10)]'}`;
   const inputClass = `w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/30 ${darkMode ? 'bg-[#1F2937] border-slate-700 text-white placeholder:text-slate-500' : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400'}`;
   const filterSelectClass = `rounded-xl border px-3 py-2.5 text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-500/30 ${darkMode ? 'bg-[#0F172A] border-slate-700/80 text-white' : 'bg-white border-slate-200 text-slate-900'}`;
@@ -434,7 +434,7 @@ export function Courses() {
   if (roleLoading || loading) return (
     <div className={pageClass}><NetworkSensor/><div className={`rounded-3xl border p-6 space-y-6 animate-pulse ${darkMode?'bg-[#101827] border-blue-500/20':'bg-white border-slate-200'}`}>
       <div className="flex gap-4 items-center"><div className={`w-14 h-14 rounded-2xl ${darkMode?'bg-white/10':'bg-slate-200'}`}/><div className="space-y-2"><div className={`h-7 w-48 rounded ${darkMode?'bg-white/10':'bg-slate-200'}`}/><div className={`h-4 w-64 rounded ${darkMode?'bg-white/5':'bg-slate-100'}`}/></div></div>
-      <div className="grid sm:grid-cols-2 gap-4">{[1,2].map(n=><div key={n} className={`h-28 rounded-2xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>)}</div><div className={`h-16 rounded-2xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>{[1,2,3,4,5].map(n=><div key={n} className={`h-12 rounded-xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>)}</div></div>
+      <div className="grid grid-cols-2 sm:grid-cols-2 gap-4">{[1,2].map(n=><div key={n} className={`h-28 rounded-2xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>)}</div><div className={`h-16 rounded-2xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>{[1,2,3,4,5].map(n=><div key={n} className={`h-12 rounded-xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>)}</div></div>
   );
 
   if (!schoolId || !allowed || (branchScoped && !branchId)) return (
@@ -459,28 +459,28 @@ export function Courses() {
         <svg className="w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none"><defs><linearGradient id="waveRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2"/><stop offset="35%" stopColor="#60A5FA" stopOpacity="1"/><stop offset="70%" stopColor="#3B82F6" stopOpacity="0.8"/><stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.2"/></linearGradient><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={darkMode ? '6' : '2'} result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter></defs><g filter="url(#glow)" style={{stroke:'url(#waveRibbonGrad)',strokeWidth:darkMode?'2px':'1.2px',fill:'none',opacity:darkMode?0.95:0.65}}><path d="M-50 820 C 300 820, 550 880, 850 840 C 1150 800, 1350 550, 1500 380"/><path d="M-50 805 C 300 805, 550 870, 850 825 C 1150 780, 1350 535, 1500 365" opacity="0.7"/><path d="M-50 790 C 300 790, 550 860, 850 810 C 1150 760, 1350 520, 1500 350" opacity="0.4"/></g></svg>
       </div>
 
-       <div className={`w-full max-w-none p-4 sm:p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
+       <div className={`relative w-full max-w-none min-w-0 mt-0 rounded-2xl sm:rounded-3xl border px-2.5 pt-1 pb-3 sm:px-4 sm:pt-1.5 sm:pb-4 lg:px-5 lg:pt-2 lg:pb-5 ${
         darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
       }`}>
 
-        <div className="relative z-10 space-y-5">
+        <div className="relative z-10 min-w-0 space-y-3.5 sm:space-y-4 lg:space-y-5">
           
           {/* Header Section: Title + Online Status + Refresh Button + Add Course Button */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`h-12 w-12 flex shrink-0 items-center justify-center rounded-2xl ${darkMode ? 'bg-blue-500/15 text-blue-300 border border-blue-400/20' : 'bg-blue-50/800 text-blue-700 border border-blue-200'}`}>
-                <BookOpen size={24}/>
+          <header className="flex w-full min-w-0 flex-col gap-2.5 border-b border-slate-700/20 pb-3 sm:gap-3 sm:pb-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3 xl:flex-1">
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl ${darkMode ? 'bg-blue-500/15 text-blue-300 border border-blue-400/20' : 'bg-blue-50/800 text-blue-700 border border-blue-200'}`}>
+                <BookOpen size={20} className="sm:h-[22px] sm:w-[22px]"/>
               </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{t.title}</h1>
-                <p className={`text-xs sm:text-sm mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>{t.subtitle}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="break-words text-base font-black leading-tight tracking-tight sm:text-2xl lg:text-3xl">{t.title}</h1>
+                <p className={`mt-1 max-w-2xl text-[10px] leading-4 sm:mt-0.5 sm:text-sm sm:leading-5 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>{t.subtitle}</p>
               </div>
             </div>
             
-            {/* Top Right Buttons Row */}
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            {/* Responsive actions: grid on phones, flexible row on larger screens */}
+            <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-start xl:w-auto xl:justify-end">
               {/* Online / Offline Status Badge */}
-              <div className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold border ${isOnline ? (darkMode ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')}`}>
+              <div className={`col-span-2 inline-flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[11px] font-bold sm:col-span-1 sm:px-3.5 sm:text-xs ${isOnline ? (darkMode ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')}`}>
                 <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                 {isOnline ? t.online : 'Offline'}
               </div>
@@ -489,28 +489,28 @@ export function Courses() {
               <button 
                 onClick={handleRefresh} 
                 disabled={refreshing}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold border cursor-pointer transition ${darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+                className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-bold transition cursor-pointer sm:w-auto sm:gap-2 sm:px-4 sm:text-sm ${darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
               >
                 <RefreshCw size={16} className={refreshing ? 'animate-spin text-blue-400' : ''}/>
-                <span>{refreshing ? t.refreshing : t.refresh}</span>
+                <span className="truncate">{refreshing ? t.refreshing : t.refresh}</span>
               </button>
 
               {/* Add Course Button */}
               <button 
                 onClick={openNew} 
-                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/25 transition cursor-pointer"
+                className="inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2.5 text-[11px] font-bold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
               >
                 <PlusCircle size={18}/>
-                <span>{t.add}</span>
+                <span className="truncate">{t.add}</span>
               </button>
             </div>
-          </div>
+          </header>
 
           {/* Scope Info Banner */}
-          <div className={`flex items-center justify-between gap-3 p-3 rounded-2xl border ${darkMode ? 'border-slate-800 bg-[#0F172A]/70 text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
-            <div className="flex items-center gap-2 text-xs font-medium">
+          <div className={`flex min-w-0 flex-col items-start justify-between gap-2 rounded-2xl border p-2.5 text-[11px] sm:flex-row sm:items-center sm:gap-3 sm:p-3 sm:text-xs ${darkMode ? 'border-slate-800 bg-[#0F172A]/70 text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
+            <div className="flex min-w-0 items-start gap-2 text-xs font-medium">
               <ShieldCheck size={16} className="text-blue-500" />
-              <span>{branchScoped ? `${t.branchScope} (${branches.find(b=>b.id===branchId)?.branch_name || 'Assigned Branch'})` : t.schoolScope}</span>
+              <span className="min-w-0 break-words">{branchScoped ? `${t.branchScope} (${branches.find(b=>b.id===branchId)?.branch_name || 'Assigned Branch'})` : t.schoolScope}</span>
             </div>
             {role !== 'owner' && (
               <div className="flex items-center gap-2 text-xs font-semibold">
@@ -535,7 +535,7 @@ export function Courses() {
           )}
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-4">
             <div className={`${cardClass} flex items-center justify-between`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${darkMode?'text-slate-400':'text-slate-500'}`}>{t.total}</p>
@@ -609,42 +609,43 @@ export function Courses() {
           </div>
           
           {/* Main Courses Data Table */}
-          <div className={cardClass}>
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Library size={19} className="text-blue-500"/>
-                <h2 className="font-bold">{t.title}</h2>
+          <div className={`${cardClass} min-w-0 p-3 sm:p-4 lg:p-5`}>
+            <div className="mb-3 flex min-w-0 items-center justify-between gap-2 sm:mb-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <Library size={19} className="shrink-0 text-blue-500"/>
+                <h2 className="truncate text-sm font-bold sm:text-base">{t.title}</h2>
               </div>
-              <span className={`text-xs ${darkMode?'text-slate-400':'text-slate-500'}`}>{filteredCourses.length} / {subjectsList.length}</span>
+              <span className={`shrink-0 text-[11px] sm:text-xs ${darkMode?'text-slate-400':'text-slate-500'}`}>{filteredCourses.length} / {subjectsList.length}</span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left border-collapse">
+            {/* Desktop / tablet table */}
+            <div className="hidden min-w-0 overflow-x-auto md:block">
+              <table className="w-full min-w-[680px] border-collapse text-left">
                 <thead>
                   <tr className={`border-b text-xs uppercase tracking-wider ${darkMode?'border-slate-800 text-slate-400':'border-slate-200 text-slate-500'}`}>
-                    <th className="py-3 px-4">{t.name}</th>
-                    <th className="py-3 px-4">{t.code}</th>
-                    <th className="py-3 px-4">{t.credits}</th>
-                    <th className="py-3 px-4">{t.status}</th>
-                    <th className="py-3 px-4 text-right">{t.actions}</th>
+                    <th className="px-4 py-3">{t.name}</th>
+                    <th className="px-4 py-3">{t.code}</th>
+                    <th className="px-4 py-3">{t.credits}</th>
+                    <th className="px-4 py-3">{t.status}</th>
+                    <th className="px-4 py-3 text-right">{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody className={`divide-y text-sm ${darkMode?'divide-slate-800/70':'divide-slate-100'}`}>
                   {filteredCourses.length ? filteredCourses.map(item => (
                     <tr key={item.id} className={darkMode ? 'hover:bg-blue-500/5' : 'hover:bg-blue-50/70'}>
-                      <td className={`py-3 px-4 font-bold ${darkMode?'text-slate-100':'text-slate-800'}`}>{item.subject_name}</td>
-                      <td className={`py-3 px-4 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.subject_code || '—'}</td>
-                      <td className={`py-3 px-4 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.credits ?? '—'}</td>
-                      <td className="py-3 px-4">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border ${item.status==='active'?(darkMode?'bg-emerald-500/10 text-emerald-300 border-emerald-500/20':'bg-emerald-50 text-emerald-700 border-emerald-200'):(darkMode?'bg-rose-500/10 text-rose-300 border-rose-500/20':'bg-rose-50 text-rose-700 border-rose-200')}`}>
+                      <td className={`px-4 py-3 font-bold ${darkMode?'text-slate-100':'text-slate-800'}`}><span className="capitalize">{item.subject_name}</span></td>
+                      <td className={`px-4 py-3 ${darkMode?'text-slate-300':'text-slate-600'}`}><span className="uppercase">{item.subject_code || '—'}</span></td>
+                      <td className={`px-4 py-3 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.credits ?? '—'}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.status==='active'?(darkMode?'border-emerald-500/20 bg-emerald-500/10 text-emerald-300':'border-emerald-200 bg-emerald-50 text-emerald-700'):(darkMode?'border-rose-500/20 bg-rose-500/10 text-rose-300':'border-rose-200 bg-rose-50 text-rose-700')}`}>
                           {item.status==='active'?t.active:t.inactive}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button onClick={()=>handleEdit(item)} title="Edit" className={`p-2 rounded-lg mr-1 cursor-pointer transition ${darkMode?'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20':'bg-blue-50 text-blue-700 hover:bg-blue-50/800'}`}>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <button onClick={()=>handleEdit(item)} title="Edit" aria-label="Edit course" className={`mr-1 rounded-lg p-2 transition ${darkMode?'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20':'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}>
                           <Edit3 size={16}/>
                         </button>
-                        <button onClick={()=>setDeleteTarget(item)} title="Delete" className={`p-2 rounded-lg cursor-pointer transition ${darkMode?'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20':'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
+                        <button onClick={()=>setDeleteTarget(item)} title="Delete" aria-label="Delete course" className={`rounded-lg p-2 transition ${darkMode?'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20':'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
                           <Trash2 size={16}/>
                         </button>
                       </td>
@@ -660,60 +661,108 @@ export function Courses() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile course cards */}
+            <div className="grid min-w-0 grid-cols-1 gap-2.5 md:hidden">
+              {filteredCourses.length ? filteredCourses.map(item => (
+                <article key={item.id} className={`min-w-0 rounded-xl border p-3 ${darkMode?'border-slate-700/80 bg-slate-900/60':'border-slate-200 bg-slate-50/80'}`}>
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h3 className={`break-words text-sm font-bold leading-5 ${darkMode?'text-slate-100':'text-slate-800'}`}>{item.subject_name}</h3>
+                      <p className={`mt-1 break-all text-[11px] font-semibold uppercase tracking-wide ${darkMode?'text-slate-400':'text-slate-500'}`}>{item.subject_code || '—'}</p>
+                    </div>
+                    <span className={`inline-flex max-w-[42%] shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold ${item.status==='active'?(darkMode?'border-emerald-500/20 bg-emerald-500/10 text-emerald-300':'border-emerald-200 bg-emerald-50 text-emerald-700'):(darkMode?'border-rose-500/20 bg-rose-500/10 text-rose-300':'border-rose-200 bg-rose-50 text-rose-700')}`}>
+                      {item.status==='active'?t.active:t.inactive}
+                    </span>
+                  </div>
+                  <div className={`mt-3 flex items-center justify-between gap-3 border-t pt-2.5 ${darkMode?'border-slate-700/70':'border-slate-200'}`}>
+                    <div className="min-w-0">
+                      <p className={`text-[10px] font-semibold uppercase tracking-wider ${darkMode?'text-slate-500':'text-slate-500'}`}>{t.credits}</p>
+                      <p className={`mt-0.5 text-sm font-bold ${darkMode?'text-slate-200':'text-slate-700'}`}>{item.credits ?? '—'}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button onClick={()=>handleEdit(item)} title="Edit" aria-label="Edit course" className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${darkMode?'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20':'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}>
+                        <Edit3 size={16}/>
+                      </button>
+                      <button onClick={()=>setDeleteTarget(item)} title="Delete" aria-label="Delete course" className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${darkMode?'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20':'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
+                        <Trash2 size={16}/>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              )) : (
+                <div className={`rounded-xl border border-dashed px-3 py-10 text-center text-sm ${darkMode?'border-slate-700 text-slate-400':'border-slate-200 text-slate-500'}`}>
+                  <Users size={28} className="mx-auto mb-2 opacity-50"/>
+                  {t.noClasses}
+                </div>
+              )}
+            </div>
           </div>
 
         </div>
       </div>
 
       {/* Course Modal (Create / Edit) */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
-          <div className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl p-5 sm:p-6 border shadow-2xl ${darkMode?'bg-[#111827] border-blue-500/30 text-white shadow-[0_0_35px_rgba(37,99,235,.15)]':'bg-white border-slate-200 text-slate-900 shadow-[0_20px_60px_rgba(15,23,42,.18)]'}`}>
-            <div className="flex items-center justify-between mb-5">
+      {isModalOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[40] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 p-2 backdrop-blur-md sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !saving) setIsModalOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="course-modal-title"
+            className={`relative my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl ${darkMode?'bg-[#111827] border-blue-500/30 text-white shadow-[0_0_35px_rgba(37,99,235,.15)]':'bg-white border-slate-200 text-slate-900 shadow-[0_20px_60px_rgba(15,23,42,.18)]'}`}
+          >
+            <div className={`sticky top-0 z-10 flex min-w-0 items-center justify-between gap-3 border-b px-4 py-3 sm:px-6 sm:py-4 ${darkMode ? 'border-slate-800 bg-[#111827]' : 'border-slate-100 bg-white'}`}>
               <div>
                 <div className="text-xs font-bold tracking-widest uppercase text-blue-500">MaamulX</div>
-                <h3 className="text-lg font-bold mt-1">{editingSubject?t.edit:t.create}</h3>
+                <h3 id="course-modal-title" className="break-words text-base font-bold sm:text-lg">{editingSubject?t.edit:t.create}</h3>
               </div>
-              <button type="button" onClick={()=>setIsModalOpen(false)} className={`p-2 rounded-xl ${darkMode?'text-slate-400 hover:bg-slate-800':'text-slate-500 hover:bg-slate-100'}`}>
+              <button type="button" onClick={()=>setIsModalOpen(false)} aria-label="Close modal" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${darkMode?'text-slate-300 hover:bg-slate-800':'text-slate-600 hover:bg-slate-100'}`}>
                 <X size={20}/>
               </button>
             </div>
             
-            <form onSubmit={handleSaveCourse} className="space-y-4">
+            <form onSubmit={handleSaveCourse} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               {role === 'owner' && (
-                <div>
-                  <label className="block text-xs font-semibold mb-1.5">{t.branch}</label>
+                <div className="min-w-0 sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-semibold">{t.branch}</label>
                   <select required value={formBranchId} onChange={e=>setFormBranchId(e.target.value)} className={inputClass}>
                     <option value="">{t.chooseBranch}</option>
                     {branches.map(b=><option key={b.id} value={b.id}>{b.branch_name || b.branch_code || b.id}</option>)}
                   </select>
                 </div>
               )}
-              <div>
-                <label className="block text-xs font-semibold mb-1.5">{t.name}</label>
-                <input required value={formData.subject_name} onChange={e=>setFormData(p=>({...p,subject_name:e.target.value}))} className={inputClass} placeholder="Ex: Mathematics / Physics"/>
+              <div className="min-w-0 sm:col-span-2">
+                <label className="mb-1.5 block text-xs font-semibold">{t.name}</label>
+                <input required value={formData.subject_name} onChange={e=>setFormData(p=>({...p,subject_name:e.target.value.replace(/\b\w/g, letter=>letter.toUpperCase())}))} className={`${inputClass} capitalize`} placeholder="Ex: Mathematics / Physics"/>
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1.5">{t.code}</label>
-                <input value={formData.subject_code} onChange={e=>setFormData(p=>({...p,subject_code:e.target.value}))} className={inputClass} placeholder="Ex: MTH-101"/>
+              <div className="min-w-0">
+                <label className="mb-1.5 block text-xs font-semibold">{t.code}</label>
+                <input value={formData.subject_code} onChange={e=>setFormData(p=>({...p,subject_code:e.target.value.toUpperCase()}))} className={`${inputClass} uppercase`} placeholder="Ex: MTH-101"/>
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1.5">{t.credits}</label>
+              <div className="min-w-0">
+                <label className="mb-1.5 block text-xs font-semibold">{t.credits}</label>
                 <input type="number" min="1" value={formData.credits} onChange={e=>setFormData(p=>({...p,credits:e.target.value}))} className={inputClass} placeholder="Ex: 3"/>
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1.5">{t.status}</label>
+              <div className="min-w-0">
+                <label className="mb-1.5 block text-xs font-semibold">{t.status}</label>
                 <select value={formData.status} onChange={e=>setFormData(p=>({...p,status:e.target.value as CourseStatus}))} className={inputClass}>
                   <option value="active">{t.active}</option>
                   <option value="inactive">{t.inactive}</option>
                 </select>
               </div>
 
-              <div className={`rounded-xl px-3 py-2 text-xs ${darkMode?'bg-blue-500/10 text-blue-200':'bg-blue-50 text-blue-800'}`}>
+              <div className={`rounded-xl px-3 py-2 text-xs sm:col-span-2 ${darkMode?'bg-blue-500/10 text-blue-200':'bg-blue-50 text-blue-800'}`}>
                 {branchScoped?t.branchScope:t.schoolScope}
               </div>
+              </div>
 
-              <div className={`flex justify-end gap-3 pt-3 border-t ${darkMode?'border-slate-800':'border-slate-100'}`}>
+              <div className={`mt-4 flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end sm:gap-3 ${darkMode?'border-slate-800':'border-slate-100'}`}>
                 <button type="button" onClick={()=>setIsModalOpen(false)} className={`px-4 py-2.5 rounded-xl text-sm font-semibold ${darkMode?'bg-slate-800 text-slate-300 hover:bg-slate-700':'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
                   {t.cancel}
                 </button>
@@ -723,14 +772,15 @@ export function Courses() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </section>
+        </div>,
+        document.body
       )}
 
       {/* Delete Confirmation Portal Modal */}
       {deleteTarget && createPortal(
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setDeleteTarget(null);}}>
-          <section role="dialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}>
+        <div className="fixed inset-0 z-[40] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 p-2 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setDeleteTarget(null);}}>
+          <section role="dialog" aria-modal="true" className={`my-auto w-full max-w-md min-w-0 rounded-2xl border p-4 shadow-2xl sm:p-5 ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}>
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500">
               <Trash2 size={22}/>
             </div>

@@ -31,6 +31,7 @@ const canonicalRole = (value: unknown) => {
   return role;
 };
 const fullStudentName = (s: Student) => [s.first_name, s.second_name, s.last_name].filter(Boolean).join(' ');
+const capitalizeFirstLetter = (value: string) => value.replace(/(^|\s)(\S)/g, (_match, space, character) => `${space}${character.toUpperCase()}`);
 const messageOf = (error: any) => error?.message || error?.details || error?.hint || String(error || 'Unknown error');
 const browserOnline = () => typeof navigator === 'undefined' ? true : navigator.onLine;
 const cachedRowData = (row: any) => row?.data ?? row;
@@ -215,20 +216,45 @@ export default function Parents() {
       setUserId(authUser.id); setSchoolId(sid); setRole(normalizedRole); setBranchId(bid);
       localStorage.setItem(PROFILE_CACHE, JSON.stringify({ ...merged, authUserId: authUser.id, role_name: roleValue }));
 
-      const [parentResult, studentResult, branchResult, classResult] = await Promise.all([
-        supabase.from('parents').select('id,school_id,user_id,full_name,phone,email,occupation,address,created_at').eq('school_id', sid).order('created_at', { ascending: false }),
+      // Load students inside the caller's database scope first. Search itself is
+      // deliberately client-side (see visibleParents below) and never runs a query.
+      const [studentResult, branchResult, classResult] = await Promise.all([
         // `students` has no class_id column. Class membership is stored in student_classes.
         (() => { let q = supabase.from('students').select('id,school_id,school_branch_id,parent_id,admission_number,first_name,second_name,last_name,gender,status,phone,email,photo_url').eq('school_id', sid).order('first_name'); if (normalizedRole === 'manager' && bid) q = q.eq('school_branch_id', bid); return q; })(),
-        supabase.from('school_branches').select('id,branch_name,branch_code').eq('school_id', sid).order('branch_name'),
-        supabase.from('classes').select('id,class_name,grade,section,school_branch_id,status').eq('school_id', sid).order('class_name'),
+        (() => { let q = supabase.from('school_branches').select('id,branch_name,branch_code').eq('school_id', sid).order('branch_name'); if (normalizedRole === 'manager' && bid) q = q.eq('id', bid); return q; })(),
+        (() => { let q = supabase.from('classes').select('id,class_name,grade,section,school_branch_id,status').eq('school_id', sid).order('class_name'); if (normalizedRole === 'manager' && bid) q = q.eq('school_branch_id', bid); return q; })(),
       ]);
-      if (parentResult.error) throw parentResult.error;
       if (studentResult.error) throw studentResult.error;
       if (branchResult.error && branchResult.error.code !== '42P01') console.warn('Could not load school branches:', branchResult.error);
       if (classResult.error) throw classResult.error;
 
       let studentRows = (studentResult.data || []) as Student[];
       const classRows = (classResult.data || []) as SchoolClass[];
+
+      // Do not download every parent in the school for a branch manager and hide
+      // other branches only in React. Restrict the parent query at the database API.
+      let parentRows: Parent[] = [];
+      if (normalizedRole === 'manager') {
+        const parentIdsInBranch = [...new Set(studentRows.map(student => student.parent_id).filter(Boolean) as string[])];
+        if (parentIdsInBranch.length) {
+          const { data, error } = await supabase
+            .from('parents')
+            .select('id,school_id,user_id,full_name,phone,email,occupation,address,created_at')
+            .eq('school_id', sid)
+            .in('id', parentIdsInBranch)
+            .order('created_at', { ascending: false });
+          if (error) throw error;
+          parentRows = (data || []) as Parent[];
+        }
+      } else {
+        const { data, error } = await supabase
+          .from('parents')
+          .select('id,school_id,user_id,full_name,phone,email,occupation,address,created_at')
+          .eq('school_id', sid)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        parentRows = (data || []) as Parent[];
+      }
       const studentIds = studentRows.map(student => student.id);
       if (studentIds.length) {
         const { data: enrollmentRows, error: enrollmentError } = await supabase
@@ -251,12 +277,7 @@ export default function Parents() {
         });
       }
 
-      let parentRows = (parentResult.data || []) as Parent[];
-      // The parents table has no branch column. For branch managers, show only parents connected to students in their assigned branch.
-      if (normalizedRole === 'manager') {
-        const parentIdsInBranch = new Set(studentRows.map(s => s.parent_id).filter(Boolean));
-        parentRows = parentRows.filter(p => parentIdsInBranch.has(p.id));
-      }
+      // parentRows is already restricted by school and, for managers, by linked branch students.
       setParents(parentRows); setStudents(studentRows); setBranches((branchResult.data || []) as Branch[]);
       setSchoolClasses(classRows);
       const cachedAt = new Date().toISOString();
@@ -315,6 +336,7 @@ export default function Parents() {
       const allowed = new Set(students.filter(s => s.school_branch_id === branchFilter).map(s => s.parent_id).filter(Boolean));
       rows = rows.filter(p => allowed.has(p.id));
     }
+    // Local in-memory filter only: never call Supabase from the search input.
     const needle = search.trim().toLowerCase();
     if (needle) rows = rows.filter(p => {
       const children = linkedStudents(p.id);
@@ -326,7 +348,7 @@ export default function Parents() {
   const parentsWithChildren = useMemo(() => parents.filter(p => linkedStudents(p.id).length > 0).length, [parents, students]);
 
   const openCreate = () => { setEditing(null); setForm({ full_name: '', phone: '', email: '', occupation: '', address: '' }); setSelectedStudentIds([]); setModalStudentSearch(''); setModalClassFilter('all'); setNotice(null); setModalOpen(true); };
-  const openEdit = (parent: Parent) => { setEditing(parent); setForm({ full_name: parent.full_name || '', phone: parent.phone || '', email: parent.email || '', occupation: parent.occupation || '', address: parent.address || '' }); setSelectedStudentIds(linkedStudents(parent.id).map(s => s.id)); setModalStudentSearch(''); setModalClassFilter('all'); setDetailParent(null); setNotice(null); setModalOpen(true); };
+  const openEdit = (parent: Parent) => { setEditing(parent); setForm({ full_name: capitalizeFirstLetter(parent.full_name || ''), phone: parent.phone || '', email: parent.email || '', occupation: parent.occupation || '', address: parent.address || '' }); setSelectedStudentIds(linkedStudents(parent.id).map(s => s.id)); setModalStudentSearch(''); setModalClassFilter('all'); setDetailParent(null); setNotice(null); setModalOpen(true); };
   const toggleStudent = (studentId: string, checked: boolean) => setSelectedStudentIds(prev => checked ? [...new Set([...prev, studentId])] : prev.filter(id => id !== studentId));
 
   const saveParent = async (event: React.FormEvent) => {
@@ -340,7 +362,7 @@ export default function Parents() {
       const parentId = editing?.id || crypto.randomUUID();
       const payload: Parent = {
         id: parentId, school_id: schoolId, user_id: editing?.user_id || userId,
-        full_name: form.full_name.trim(), phone: form.phone.trim() || null,
+        full_name: capitalizeFirstLetter(form.full_name.trim()), phone: form.phone.trim() || null,
         email: form.email.trim() || null, occupation: form.occupation.trim() || null,
         address: form.address.trim() || null, created_at: editing?.created_at || timestamp,
       };
@@ -477,7 +499,7 @@ export default function Parents() {
             </div>
 
             {/* Statistics cards */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
                 <div
                   key={index}
@@ -632,37 +654,58 @@ export default function Parents() {
   darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
 }`}>
    <div className="relative z-10 space-y-6">
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-    <div className="flex items-center gap-3">
-        <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
-            dark
-              ? "border-blue-400/20 bg-blue-500/10"
-              : "border-blue-100 bg-blue-50"
-          }`}
-        >
-          <Users className="h-6 w-6 text-blue-500" />
-        </div>
-
-        <div>
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-            {t.title}
-          </h1>
-
-          <p className={`mt-1 text-sm ${muted}`}>
-            {t.subtitle}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2"><button onClick={() => void loadPage()} className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${dark ? 'border-slate-700 bg-slate-900 hover:bg-slate-800' : 'border-slate-200 bg-white hover:bg-slate-50'}`}><RefreshCw size={16}/>{t.refresh}</button><button onClick={openCreate} 
-         className="flex h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:bg-blue-700"
-    ><Plus size={17}/>{t.add}</button></div>
+    <div className="flex flex-col gap-3.5 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+  <div className="flex min-w-0 items-start gap-3 sm:items-center">
+    <div
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border sm:h-12 sm:w-12 sm:rounded-2xl ${
+        dark
+          ? "border-blue-400/20 bg-blue-500/10"
+          : "border-blue-100 bg-blue-50"
+      }`}
+    >
+      <Users className="h-5 w-5 text-blue-500 sm:h-6 sm:w-6" />
     </div>
+
+    <div className="min-w-0 flex-1">
+      <h1 className="truncate text-xl font-black tracking-tight sm:text-3xl">
+        {t.title}
+      </h1>
+
+      <p className={`mt-0.5 line-clamp-2 text-xs sm:mt-1 sm:text-sm ${muted}`}>
+        {t.subtitle}
+      </p>
+    </div>
+  </div>
+
+  <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+    <button
+      type="button"
+      onClick={() => void loadPage()}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition sm:h-11 sm:px-3.5 sm:text-sm ${
+        dark
+          ? "border-slate-700 bg-slate-900 hover:bg-slate-800"
+          : "border-slate-200 bg-white hover:bg-slate-50"
+      }`}
+    >
+      <RefreshCw size={16} className="shrink-0" />
+      <span className="truncate">{t.refresh}</span>
+    </button>
+
+    <button
+      type="button"
+      onClick={openCreate}
+      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-bold text-white shadow-lg shadow-blue-600/20 transition-all hover:bg-blue-700 sm:h-11 sm:px-5 sm:text-sm"
+    >
+      <Plus size={17} className="shrink-0" />
+      <span className="truncate">{t.add}</span>
+    </button>
+  </div>
+</div>
 
     {notice && <div role="status" className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${notice.type === 'success' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500' : notice.type === 'error' ? 'border-rose-500/30 bg-rose-500/10 text-rose-500' : 'border-sky-500/30 bg-sky-500/10 text-sky-500'}`}>{notice.type === 'success' ? <CheckCircle2 size={18}/> : <AlertCircle size={18}/>}<span>{notice.text}</span><button className="ml-auto" onClick={() => setNotice(null)} aria-label={t.close}><X size={16}/></button></div>}
     {pageError && schoolId && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-500">{pageError}</div>}
 
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard dark={dark} label={t.parents} value={parents.length} icon={<Users size={19}/>} tint="sky"/>
       <StatCard dark={dark} label={t.students} value={totalLinkedStudents} icon={<GraduationCap size={20}/>} tint="blue"/>
       <StatCard dark={dark} label={t.withChildren} value={parentsWithChildren} icon={<UserPlus size={19}/>} tint="violet"/>
@@ -701,7 +744,68 @@ export default function Parents() {
     </div>
 
     <div className={`overflow-hidden rounded-2xl ${panel}`}>
-      <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className={dark ? 'bg-white/[0.035] text-slate-400' : 'bg-slate-50 text-slate-500'}><tr>{[t.name,t.contact,t.occupation,t.children,t.actions].map(h=><th key={h} className="px-4 py-3.5 text-xs font-bold uppercase tracking-wider">{h}</th>)}</tr></thead>
+      {/* MOBILE PARENT CARDS */}
+      <div className="grid grid-cols-1 gap-3 p-3 sm:hidden">
+        {visibleParents.map(parent => {
+          const children = linkedStudents(parent.id).filter(s => branchFilter === 'all' || s.school_branch_id === branchFilter);
+          return (
+            <article
+              key={parent.id}
+              className={`min-w-0 rounded-xl border p-3 ${dark ? 'border-white/10 bg-slate-900/60' : 'border-slate-200 bg-white'}`}
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-500">
+                  <UserRound size={19}/>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words text-sm font-bold leading-5">{parent.full_name}</h3>
+                  <p className={`mt-1 break-all text-xs ${muted}`}>{parent.email || '—'}</p>
+                </div>
+                <span className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold ${dark ? 'bg-sky-500/10 text-sky-300' : 'bg-sky-50 text-sky-700'}`}>
+                  {children.length} {t.studentCount}
+                </span>
+              </div>
+
+              <div className={`mt-3 grid grid-cols-1 gap-2 border-t pt-3 text-xs ${dark ? 'border-white/10' : 'border-slate-100'}`}>
+                <div className="flex min-w-0 items-center gap-2">
+                  <Phone size={14} className={`shrink-0 ${muted}`}/>
+                  <span className="break-all">{parent.phone || '—'}</span>
+                </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <BriefcaseBusiness size={14} className={`shrink-0 ${muted}`}/>
+                  <span className="break-words">{parent.occupation || '—'}</span>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {children.length ? children.slice(0, 3).map(student => (
+                  <span key={student.id} className={`inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${dark ? 'bg-sky-500/10 text-sky-300' : 'bg-sky-50 text-sky-700'}`}>
+                    <GraduationCap size={12} className="shrink-0"/>
+                    <span className="break-words">{fullStudentName(student)}</span>
+                  </span>
+                )) : <span className={`text-xs ${muted}`}>0 {t.studentCount}</span>}
+                {children.length > 3 && <span className={`rounded-lg px-2 py-1 text-[11px] ${dark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>+{children.length - 3}</span>}
+              </div>
+
+              <div className={`mt-3 flex items-center justify-end gap-2 border-t pt-2 ${dark ? 'border-white/10' : 'border-slate-100'}`}>
+                <button onClick={() => setDetailParent(parent)} title={t.view} aria-label={t.view} className={`rounded-lg p-2.5 ${dark ? 'text-sky-300 hover:bg-sky-500/10' : 'text-sky-700 hover:bg-sky-50'}`}><Eye size={17}/></button>
+                <button onClick={() => openEdit(parent)} title={t.edit} aria-label={t.edit} className={`rounded-lg p-2.5 ${dark ? 'text-amber-300 hover:bg-amber-500/10' : 'text-amber-600 hover:bg-amber-50'}`}><Pencil size={16}/></button>
+                <button onClick={() => setDeleteTarget(parent)} title={t.delete} aria-label={t.delete} className="rounded-lg p-2.5 text-rose-500 hover:bg-rose-500/10"><Trash2 size={16}/></button>
+              </div>
+            </article>
+          );
+        })}
+        {!visibleParents.length && (
+          <div className="px-4 py-12 text-center">
+            <div className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${dark ? 'bg-slate-800' : 'bg-slate-100'}`}><Users className={muted}/></div>
+            <p className="font-semibold">{search ? t.noResults : t.noParents}</p>
+            <p className={`mt-1 text-sm ${muted}`}>{t.noParentsHint}</p>
+          </div>
+        )}
+      </div>
+
+      {/* ORIGINAL DESKTOP TABLE — PRESERVED */}
+      <div className="hidden overflow-x-auto sm:block"><table className="w-full min-w-[760px] text-left text-sm"><thead className={dark ? 'bg-white/[0.035] text-slate-400' : 'bg-slate-50 text-slate-500'}><tr>{[t.name,t.contact,t.occupation,t.children,t.actions].map(h=><th key={h} className="px-4 py-3.5 text-xs font-bold uppercase tracking-wider">{h}</th>)}</tr></thead>
       <tbody className={`divide-y ${dark ? 'divide-white/[0.07]' : 'divide-slate-100'}`}>
         {visibleParents.map(parent => { const children = linkedStudents(parent.id).filter(s => branchFilter === 'all' || s.school_branch_id === branchFilter); return <tr key={parent.id} className={dark ? 'transition hover:bg-white/[0.025]' : 'transition hover:bg-sky-50/50'}>
           <td className="px-4 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-500"><UserRound size={19}/></div><div className="min-w-0"><div className="font-bold">{parent.full_name}</div><div className={`mt-0.5 text-xs ${muted}`}>{parent.email || '—'}</div></div></div></td>
@@ -720,7 +824,7 @@ export default function Parents() {
 {modalOpen &&
   createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[40] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm sm:p-5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !saving) {
           setModalOpen(false);
@@ -789,7 +893,7 @@ export default function Parents() {
                   onChange={(e) =>
                     setForm((p) => ({
                       ...p,
-                      full_name: e.target.value,
+                      full_name: capitalizeFirstLetter(e.target.value),
                     }))
                   }
                   className={field}
@@ -1075,13 +1179,13 @@ export default function Parents() {
     document.body
   )}
 
-    {detailParent && createPortal(<div className="fixed inset-0 z-[10000] flex items-start justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={e=>{if(e.target===e.currentTarget)setDetailParent(null);}}><section role="dialog" aria-modal="true" className={`my-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:rounded-3xl sm:p-6 ${dark?'border-sky-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}><div className="mb-5 flex items-start justify-between"><div><div className="mb-1 text-xs font-bold uppercase tracking-widest text-sky-500">{t.details}</div><h2 className="text-2xl font-black">{detailParent.full_name}</h2></div><button onClick={()=>setDetailParent(null)} className="rounded-xl p-2 hover:bg-slate-500/10" aria-label={t.close}><X size={19}/></button></div>
+    {detailParent && createPortal(<div className="fixed inset-0 z-[40] flex items-start justify-center overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={e=>{if(e.target===e.currentTarget)setDetailParent(null);}}><section role="dialog" aria-modal="true" className={`my-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-4 shadow-2xl sm:rounded-3xl sm:p-6 ${dark?'border-sky-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}><div className="mb-5 flex items-start justify-between"><div><div className="mb-1 text-xs font-bold uppercase tracking-widest text-sky-500">{t.details}</div><h2 className="text-2xl font-black">{detailParent.full_name}</h2></div><button onClick={()=>setDetailParent(null)} className="rounded-xl p-2 hover:bg-slate-500/10" aria-label={t.close}><X size={19}/></button></div>
       <div className="grid gap-3 sm:grid-cols-2">{[[Phone,t.phone,detailParent.phone],[Mail,t.email,detailParent.email],[BriefcaseBusiness,t.occupation,detailParent.occupation],[MapPin,t.address,detailParent.address]].map(([Icon,label,value]:any,i)=><div key={i} className={`rounded-xl border p-3 ${dark?'border-slate-700 bg-slate-900/40':'border-slate-200 bg-slate-50'}`}><div className={`mb-1 flex items-center gap-2 text-xs ${muted}`}><Icon size={14}/>{label}</div><div className="break-words text-sm font-semibold">{value||'—'}</div></div>)}</div>
       <div className="mt-6"><div className="mb-3 flex items-center justify-between"><h3 className="font-bold">{t.children}</h3><span className="rounded-full bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-500">{linkedStudents(detailParent.id).length}</span></div><div className="space-y-2">{linkedStudents(detailParent.id).map(student=><div key={student.id} className={`flex items-center gap-3 rounded-xl border p-3 ${dark?'border-slate-700':'border-slate-200'}`}><div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sky-500/10 text-sky-500">{student.photo_url?<img src={student.photo_url} alt="" className="h-full w-full object-cover"/>:<GraduationCap size={20}/>}</div><div className="min-w-0 flex-1"><div className="font-semibold">{fullStudentName(student)}</div><div className={`mt-0.5 text-xs ${muted}`}>{t.admission}: {student.admission_number||'—'} · {studentBranchName(student)}</div></div><span className={`rounded-full px-2 py-1 text-xs font-semibold ${student.status==='active'?'bg-emerald-500/10 text-emerald-500':'bg-slate-500/10 text-slate-500'}`}>{student.status||t.active}</span><ChevronRight size={16} className={muted}/></div>)}{!linkedStudents(detailParent.id).length&&<div className={`rounded-xl border border-dashed p-6 text-center text-sm ${muted}`}>{t.noChildren}</div>}</div></div>
       <button onClick={()=>openEdit(detailParent)} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white"><Pencil size={16}/>{t.edit}</button>
     </section></div>,document.body)}
 
-    {deleteTarget && createPortal(<div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setDeleteTarget(null);}}><section role="dialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}><div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"><Trash2 size={22}/></div><h2 className="text-lg font-black">{t.deleteTitle}</h2><p className={`mt-2 text-sm ${muted}`}>{t.deleteHint}</p><p className="mt-2 text-sm font-semibold">{deleteTarget.full_name}</p><div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button disabled={deleting} onClick={()=>setDeleteTarget(null)} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${dark?'border-slate-700':'border-slate-200'}`}>{t.cancel}</button><button disabled={deleting} onClick={()=>void deleteParent()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">{deleting?<Loader2 size={16} className="animate-spin"/>:<Trash2 size={16} />}{t.confirmDelete}</button></div></section></div>,document.body)}
+    {deleteTarget && createPortal(<div className="fixed inset-0 z-[40] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setDeleteTarget(null);}}><section role="dialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}><div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"><Trash2 size={22}/></div><h2 className="text-lg font-black">{t.deleteTitle}</h2><p className={`mt-2 text-sm ${muted}`}>{t.deleteHint}</p><p className="mt-2 text-sm font-semibold">{deleteTarget.full_name}</p><div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button disabled={deleting} onClick={()=>setDeleteTarget(null)} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${dark?'border-slate-700':'border-slate-200'}`}>{t.cancel}</button><button disabled={deleting} onClick={()=>void deleteParent()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">{deleting?<Loader2 size={16} className="animate-spin"/>:<Trash2 size={16} />}{t.confirmDelete}</button></div></section></div>,document.body)}
   </div>;
 }
 

@@ -443,8 +443,8 @@ const Branches: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   // THEME STYLES (Matched to Classes.tsx / Courses.tsx)
-  const pageClass = `relative min-h-screen p-2 sm:p-4 space-y-4 transition-colors duration-300 overflow-x-hidden font-sans ${darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'}`;
-  const cardClass = `rounded-2xl border p-4 sm:p-5 backdrop-blur-md transition-all ${darkMode ? 'bg-[#111827]/95 border-blue-500/25 shadow-[0_0_25px_-5px_rgba(59,130,246,.12)]' : 'bg-white/95 border-blue-100 shadow-[0_10px_30px_-10px_rgba(15,23,42,.10)]'}`;
+  const pageClass = `relative min-h-screen w-full max-w-none min-w-0 px-0 py-0.5 sm:px-0 sm:py-1 transition-colors duration-300 overflow-x-clip font-sans ${darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'}`;
+  const cardClass = `min-w-0 rounded-2xl border p-3.5 sm:p-5 lg:p-6 backdrop-blur-md transition-all ${darkMode ? 'bg-[#111827]/90 border-blue-500/25 shadow-[0_0_25px_-5px_rgba(59,130,246,.12)]' : 'bg-white/95 border-blue-100 shadow-[0_10px_30px_-10px_rgba(15,23,42,.10)]'}`;
   const inputClass = `w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/30 ${darkMode ? 'bg-[#1F2937] border-slate-700 text-white placeholder:text-slate-500' : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400'}`;
   const filterSelectClass = `rounded-xl border px-3 py-2.5 text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-500/30 ${darkMode ? 'bg-[#0F172A] border-slate-700/80 text-white' : 'bg-white border-slate-200 text-slate-900'}`;
 
@@ -892,17 +892,20 @@ const Branches: React.FC = () => {
     return (
       <div className={pageClass}>
         <NetworkSensor />
-        <div className={`rounded-3xl border p-6 space-y-6 animate-pulse ${darkMode?'bg-[#101827] border-blue-500/20':'bg-white border-slate-200'}`}>
-          <div className="flex gap-4 items-center">
-            <div className={`w-14 h-14 rounded-2xl ${darkMode?'bg-white/10':'bg-slate-200'}`}/>
-            <div className="space-y-2">
-              <div className={`h-7 w-48 rounded ${darkMode?'bg-white/10':'bg-slate-200'}`}/>
-              <div className={`h-4 w-64 rounded ${darkMode?'bg-white/5':'bg-slate-100'}`}/>
+        <div className={`mx-auto my-0.5 w-[98%] max-w-[98%] min-w-0 p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 rounded-3xl border shadow-sm overflow-hidden animate-pulse ${darkMode?'bg-[#151A24]/80 border-white/10':'bg-white/90 border-slate-200'}`}>
+          <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-slate-500/15 pb-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className={`h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-2xl ${darkMode?'bg-slate-700/75':'bg-slate-200'}`}/>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className={`h-6 sm:h-7 w-56 max-w-full rounded-lg ${darkMode?'bg-slate-700/75':'bg-slate-200'}`}/>
+                <div className={`h-3 sm:h-3.5 w-80 max-w-full rounded-md ${darkMode?'bg-slate-800/75':'bg-slate-100'}`}/>
+              </div>
             </div>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">{[1,2].map(n=><div key={n} className={`h-28 rounded-2xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>)}</div>
-          <div className={`h-16 rounded-2xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>
-          {[1,2,3,4,5].map(n=><div key={n} className={`h-12 rounded-xl ${darkMode?'bg-white/5':'bg-slate-100'}`}/>)}
+            <div className={`h-11 w-full sm:w-52 rounded-xl ${darkMode?'bg-slate-700/75':'bg-slate-200'}`}/>
+          </header>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[1,2,3,4].map(n=><div key={n} className={`h-24 rounded-2xl ${darkMode?'bg-slate-800/75':'bg-slate-100'}`}/>)}</div>
+          <div className={`h-28 rounded-2xl ${darkMode?'bg-slate-800/75':'bg-slate-100'}`}/>
+          <div className="space-y-3">{[1,2,3,4].map(n=><div key={n} className={`h-16 rounded-xl ${darkMode?'bg-slate-800/75':'bg-slate-100'}`}/>)}</div>
         </div>
       </div>
     );
@@ -912,7 +915,7 @@ const Branches: React.FC = () => {
     return (
       <div className={`${pageClass} flex items-center justify-center`}>
         <NetworkSensor />
-        <div className={`${cardClass} max-w-lg text-center`}>
+        <div className={`${cardClass} mx-auto w-[98%] max-w-lg text-center`}>
           <ShieldCheck size={40} className="mx-auto mb-4 text-blue-500" />
           <h2 className="text-xl font-bold mb-2">{t.schoolMissing}</h2>
           <p className={`text-sm opacity-75`}>User profile must contain a valid school_id.</p>
@@ -947,27 +950,27 @@ const Branches: React.FC = () => {
         <svg className="w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none"><defs><linearGradient id="waveRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2"/><stop offset="35%" stopColor="#60A5FA" stopOpacity="1"/><stop offset="70%" stopColor="#3B82F6" stopOpacity="0.8"/><stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.2"/></linearGradient><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={darkMode ? '6' : '2'} result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter></defs><g filter="url(#glow)" style={{stroke:'url(#waveRibbonGrad)',strokeWidth:darkMode?'2px':'1.2px',fill:'none',opacity:darkMode?0.95:0.65}}><path d="M-50 820 C 300 820, 550 880, 850 840 C 1150 800, 1350 550, 1500 380"/><path d="M-50 805 C 300 805, 550 870, 850 825 C 1150 780, 1350 535, 1500 365" opacity="0.7"/><path d="M-50 790 C 300 790, 550 860, 850 810 C 1150 760, 1350 520, 1500 350" opacity="0.4"/></g></svg>
       </div>
 
-      <div className={`w-full max-w-none p-4 sm:p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
+      <div className={`relative z-10 mx-auto my-0.5 w-[98%] max-w-[98%] min-w-0 p-3 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 rounded-3xl border shadow-sm overflow-hidden ${
         darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
       }`}>
-        <div className="relative z-10 space-y-5">
+        <div className="relative z-10 w-full min-w-0 space-y-4 sm:space-y-5">
           
           {/* Header Section: Title + Online Status + Refresh Button + Add Branch Button */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`h-12 w-12 flex shrink-0 items-center justify-center rounded-2xl ${darkMode ? 'bg-blue-500/15 text-blue-300 border border-blue-400/20' : 'bg-blue-100 text-blue-700 border border-blue-200'}`}>
-                <Building2 size={24}/>
+          <header className="flex w-full min-w-0 flex-col gap-3 border-b border-slate-700/20 pb-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex w-full min-w-0 items-center gap-2.5 sm:gap-3 xl:flex-1">
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl ${darkMode ? 'bg-blue-500/15 text-blue-300 border border-blue-400/20' : 'bg-blue-100 text-blue-700 border border-blue-200'}`}>
+                <Building2 size={22}/>
               </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{t.branches}</h1>
-                <p className={`text-xs sm:text-sm mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>{t.branchManagement}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="break-words text-lg font-black tracking-tight sm:text-2xl lg:text-3xl">{t.branches}</h1>
+                <p className={`mt-0.5 max-w-2xl text-[11px] leading-4 sm:text-sm sm:leading-5 line-clamp-2 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>{t.branchManagement}</p>
               </div>
             </div>
-            
-            {/* Top Right Buttons Row */}
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+
+            {/* Responsive actions: two columns on phones, flexible row on larger screens */}
+            <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-start xl:w-auto xl:justify-end">
               {/* Online / Offline Status Badge */}
-              <div className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold border ${isOnline ? (darkMode ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')}`}>
+              <div className={`col-span-2 inline-flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-[11px] font-bold sm:col-span-1 sm:px-3.5 sm:text-xs ${isOnline ? (darkMode ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')}`}>
                 <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                 {isOnline ? t.online : t.offline}
               </div>
@@ -976,35 +979,40 @@ const Branches: React.FC = () => {
               <button 
                 onClick={handleRefresh} 
                 disabled={refreshing}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold border cursor-pointer transition ${darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+                className={`inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-bold transition cursor-pointer sm:w-auto sm:gap-2 sm:px-4 sm:text-sm ${darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
               >
                 <RefreshCw size={16} className={refreshing ? 'animate-spin text-blue-400' : ''}/>
-                <span>{refreshing ? t.refreshing : t.refresh}</span>
+                <span className="truncate">{refreshing ? t.refreshing : t.refresh}</span>
               </button>
 
               {/* Export CSV Button */}
-              <button
-                onClick={exportToCSV}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold border cursor-pointer transition ${
-                  darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Download size={16} />
-                <span>{t.exportCSV}</span>
-              </button>
+  <button
+    type="button"
+    onClick={exportToCSV}
+    disabled={branches.length === 0}
+    className={`inline-flex min-w-0 w-full items-center justify-center gap-2 rounded-xl border px-2.5 py-2.5 text-[11px] font-bold transition sm:w-auto sm:px-4 sm:text-sm ${
+      darkMode
+        ? "border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700"
+        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+    } disabled:cursor-not-allowed disabled:opacity-50`}
+  >
+    <Download size={16} className="shrink-0" />
+    <span className="truncate">{t.exportCSV}</span>
+  </button>
 
-              {/* Add Branch Button */}
-              {isOwner && (
-                <button 
-                  onClick={openCreateModal} 
-                  className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/25 transition cursor-pointer"
-                >
-                  <Plus size={18}/>
-                  <span>{t.addBranch}</span>
-                </button>
+  {/* Add Branch Button */}
+  {isOwner && (
+    <button
+      type="button"
+      onClick={openCreateModal}
+      className="inline-flex min-w-0 w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2.5 text-[11px] font-bold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
+    >
+      <Plus size={18} className="shrink-0" />
+      <span className="truncate">{t.addBranch}</span>
+    </button>
               )}
             </div>
-          </div>
+          </header>
 
           {!isOnline && (
             <div className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${darkMode?'border-amber-500/25 bg-amber-500/10 text-amber-200':'border-amber-200 bg-amber-50 text-amber-800'}`}>
@@ -1028,13 +1036,13 @@ const Branches: React.FC = () => {
           )}
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <div className={`${cardClass} flex items-center justify-between`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${muted}`}>{t.totalBranches}</p>
-                <h3 className="text-2xl font-black mt-1">{stats.total}</h3>
+                <h3 className="mt-1 text-xl font-black sm:text-2xl">{stats.total}</h3>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode?'bg-blue-500/10 border-blue-500/20 text-blue-300':'bg-blue-50 border-blue-100 text-blue-600'}`}>
+              <div className={`shrink-0 rounded-xl border p-2.5 sm:p-3 ${darkMode?'bg-blue-500/10 border-blue-500/20 text-blue-300':'bg-blue-50 border-blue-100 text-blue-600'}`}>
                 <Building2 size={22}/>
               </div>
             </div>
@@ -1042,9 +1050,9 @@ const Branches: React.FC = () => {
             <div className={`${cardClass} flex items-center justify-between`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${muted}`}>{t.activeBranches}</p>
-                <h3 className="text-2xl font-black mt-1">{stats.active}</h3>
+                <h3 className="mt-1 text-xl font-black sm:text-2xl">{stats.active}</h3>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode?'bg-emerald-500/10 border-emerald-500/20 text-emerald-300':'bg-emerald-50 border-emerald-100 text-emerald-600'}`}>
+              <div className={`shrink-0 rounded-xl border p-2.5 sm:p-3 ${darkMode?'bg-emerald-500/10 border-emerald-500/20 text-emerald-300':'bg-emerald-50 border-emerald-100 text-emerald-600'}`}>
                 <CheckCircle2 size={22}/>
               </div>
             </div>
@@ -1052,9 +1060,9 @@ const Branches: React.FC = () => {
             <div className={`${cardClass} flex items-center justify-between`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${muted}`}>{t.inactiveBranches}</p>
-                <h3 className="text-2xl font-black mt-1">{stats.inactive}</h3>
+                <h3 className="mt-1 text-xl font-black sm:text-2xl">{stats.inactive}</h3>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode?'bg-rose-500/10 border-rose-500/20 text-rose-300':'bg-rose-50 border-rose-100 text-rose-600'}`}>
+              <div className={`shrink-0 rounded-xl border p-2.5 sm:p-3 ${darkMode?'bg-rose-500/10 border-rose-500/20 text-rose-300':'bg-rose-50 border-rose-100 text-rose-600'}`}>
                 <XCircle size={22}/>
               </div>
             </div>
@@ -1062,9 +1070,9 @@ const Branches: React.FC = () => {
             <div className={`${cardClass} flex items-center justify-between`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${muted}`}>{t.cities}</p>
-                <h3 className="text-2xl font-black mt-1">{stats.cities}</h3>
+                <h3 className="mt-1 text-xl font-black sm:text-2xl">{stats.cities}</h3>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode?'bg-purple-500/10 border-purple-500/20 text-purple-300':'bg-purple-50 border-purple-100 text-purple-600'}`}>
+              <div className={`shrink-0 rounded-xl border p-2.5 sm:p-3 ${darkMode?'bg-purple-500/10 border-purple-500/20 text-purple-300':'bg-purple-50 border-purple-100 text-purple-600'}`}>
                 <MapPin size={22}/>
               </div>
             </div>
@@ -1077,7 +1085,7 @@ const Branches: React.FC = () => {
               <span>Filters</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+            <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3 md:items-center">
               {/* Search Bar */}
               <div className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border ${darkMode ? 'bg-[#0F172A] border-slate-700/80 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
                 <Search size={18} className="text-slate-400 shrink-0" />
@@ -1093,7 +1101,7 @@ const Branches: React.FC = () => {
               <select 
                 value={statusFilter} 
                 onChange={e => setStatusFilter(e.target.value as any)} 
-                className={filterSelectClass}
+                className={`${filterSelectClass} w-full min-w-0`}
               >
                 <option value="all">{t.allStatus}</option>
                 <option value="active">{t.active}</option>
@@ -1104,7 +1112,7 @@ const Branches: React.FC = () => {
               <select 
                 value={sortBy} 
                 onChange={e => setSortBy(e.target.value as any)} 
-                className={filterSelectClass}
+                className={`${filterSelectClass} w-full min-w-0`}
               >
                 <option value="newest">{t.newest}</option>
                 <option value="oldest">{t.oldest}</option>
@@ -1138,7 +1146,7 @@ const Branches: React.FC = () => {
               <span className={`text-xs ${muted}`}>{filteredBranches.length} / {branches.length}</span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[750px] text-left border-collapse">
                 <thead>
                   <tr className={`border-b text-xs uppercase tracking-wider ${darkMode?'border-slate-800 text-slate-400':'border-slate-200 text-slate-500'}`}>
@@ -1221,28 +1229,78 @@ const Branches: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile branch cards — avoids a wide, horizontally-scrolling table */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {filteredBranches.length ? filteredBranches.map((branch) => {
+                const isSelected = selectedIds.includes(branch.id);
+                return (
+                  <article key={`mobile-${branch.id}`} className={`min-w-0 rounded-2xl border p-3.5 ${darkMode ? 'border-slate-700/80 bg-slate-900/70' : 'border-slate-200 bg-white'}`}>
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        {isOwner && <button type="button" onClick={() => toggleSelectBranch(branch.id)} aria-label={`Select ${branch.branch_name}`} className="shrink-0 p-1 text-blue-500">{isSelected ? <CheckSquare size={18}/> : <Square size={18}/>}</button>}
+                        <BranchAvatar name={branch.branch_name} />
+                        <div className="min-w-0">
+                          <h3 className={`break-words text-sm font-bold ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>{branch.branch_name}</h3>
+                          <p className={`mt-0.5 text-xs ${muted}`}>{branch.branch_code || '—'}</p>
+                        </div>
+                      </div>
+                      <StatusBadge status={branch.status} t={t} />
+                    </div>
+                    <div className={`mt-3 grid grid-cols-1 gap-2 border-t pt-3 text-xs sm:grid-cols-2 ${darkMode ? 'border-slate-700/70' : 'border-slate-100'}`}>
+                      <div className="flex min-w-0 items-start gap-2"><MapPin size={14} className="mt-0.5 shrink-0 text-blue-500"/><span className="min-w-0 break-words">{branch.city || '—'}{(branch.address || branch.location) ? ` · ${branch.address || branch.location}` : ''}</span></div>
+                      <div className="flex min-w-0 items-start gap-2"><Phone size={14} className="mt-0.5 shrink-0 text-blue-500"/><span className="min-w-0 break-all">{branch.phone || '—'}</span></div>
+                      <div className="flex min-w-0 items-start gap-2"><Mail size={14} className="mt-0.5 shrink-0 text-blue-500"/><span className="min-w-0 break-all">{branch.email || '—'}</span></div>
+                      <div className="flex min-w-0 items-start gap-2"><Users size={14} className="mt-0.5 shrink-0 text-blue-500"/><span className="min-w-0 break-words">{branch.manager_name || '—'}</span></div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                      <button type="button" onClick={() => copyBranchInfo(branch)} title="Copy info" className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-700'}`}>{copiedId === branch.id ? <Check size={14} className="text-emerald-500"/> : <Copy size={14}/>}<span>{copiedId === branch.id ? t.copied : 'Copy'}</span></button>
+                      {isOwner && <>
+                        <button type="button" onClick={() => openEditModal(branch)} className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${darkMode ? 'bg-blue-500/10 text-blue-300' : 'bg-blue-50 text-blue-700'}`}><Edit3 size={14}/>{t.edit}</button>
+                        <button type="button" onClick={() => askDelete(branch)} className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${darkMode ? 'bg-rose-500/10 text-rose-300' : 'bg-rose-50 text-rose-700'}`}><Trash2 size={14}/>{t.delete}</button>
+                      </>}
+                    </div>
+                  </article>
+                );
+              }) : (
+                <div className={`rounded-xl border px-4 py-10 text-center text-sm ${darkMode ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
+                  <Building2 size={28} className="mx-auto mb-2 opacity-50"/>{t.noBranches}
+                </div>
+              )}
+            </div>
           </div>
 
         </div>
       </div>
 
       {/* Branch Modal (Create / Edit) */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
-          <div className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl p-5 sm:p-6 border shadow-2xl ${darkMode?'bg-[#111827] border-blue-500/30 text-white shadow-[0_0_35px_rgba(37,99,235,.15)]':'bg-white border-slate-200 text-slate-900 shadow-[0_20px_60px_rgba(15,23,42,.18)]'}`}>
-            <div className="flex items-center justify-between mb-5">
+      {showModal && createPortal(
+        <div
+          className="fixed inset-0 z-[40] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 p-2 backdrop-blur-md sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !saving) closeModal();
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="branch-modal-title"
+            className={`relative my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl min-w-0 flex-col overflow-hidden rounded-2xl border shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl ${darkMode?'bg-[#111827] border-blue-500/30 text-white shadow-[0_0_35px_rgba(37,99,235,.15)]':'bg-white border-slate-200 text-slate-900 shadow-[0_20px_60px_rgba(15,23,42,.18)]'}`}
+          >
+            <div className={`sticky top-0 z-10 flex min-w-0 items-center justify-between gap-3 border-b px-4 py-3 sm:px-6 sm:py-4 ${darkMode ? 'border-slate-800 bg-[#111827]' : 'border-slate-100 bg-white'}`}>
               <div>
                 <div className="text-xs font-bold tracking-widest uppercase text-blue-500">MaamulX</div>
-                <h3 className="text-lg font-bold mt-1">{editingBranch ? t.editBranch : t.addBranch}</h3>
+                <h3 id="branch-modal-title" className="break-words text-base font-bold sm:text-lg">{editingBranch ? t.editBranch : t.addBranch}</h3>
               </div>
-              <button type="button" onClick={closeModal} className={`p-2 rounded-xl ${darkMode?'text-slate-400 hover:bg-slate-800':'text-slate-500 hover:bg-slate-100'}`}>
+              <button type="button" onClick={closeModal} aria-label={t.close} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${darkMode?'text-slate-300 hover:bg-slate-800':'text-slate-600 hover:bg-slate-100'}`}>
                 <X size={20}/>
               </button>
             </div>
             
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold mb-1.5">{t.branchName}</label>
+            <form onSubmit={handleSubmit} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <div className="min-w-0 sm:col-span-2">
+                <label className="mb-1.5 block text-xs font-semibold">{t.branchName}</label>
                 <input required value={form.branch_name} onChange={e=>updateField("branch_name", e.target.value)} className={inputClass} placeholder="Ex: Main Campus"/>
               </div>
               <div>
@@ -1273,7 +1331,8 @@ const Branches: React.FC = () => {
                 </select>
               </div>
 
-              <div className={`flex justify-end gap-3 pt-3 border-t ${darkMode?'border-slate-800':'border-slate-100'}`}>
+              </div>
+              <div className={`mt-4 flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end sm:gap-3 ${darkMode?'border-slate-800':'border-slate-100'}`}>
                 <button type="button" onClick={closeModal} className={`px-4 py-2.5 rounded-xl text-sm font-semibold ${darkMode?'bg-slate-800 text-slate-300 hover:bg-slate-700':'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
                   {t.cancel}
                 </button>
@@ -1283,14 +1342,15 @@ const Branches: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </section>
+        </div>,
+        document.body
       )}
 
       {/* Delete Confirmation Portal Modal */}
       {branchToDelete && createPortal(
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setBranchToDelete(null);}}>
-          <section role="dialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}>
+        <div className="fixed inset-0 z-[40] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/70 p-2 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setBranchToDelete(null);}}>
+          <section role="dialog" aria-modal="true" className={`my-auto w-full max-w-md min-w-0 rounded-2xl border p-4 shadow-2xl sm:p-5 ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}>
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500">
               <Trash2 size={22}/>
             </div>

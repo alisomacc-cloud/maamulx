@@ -38,6 +38,7 @@ import {
   ChevronDown,
   Save,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -387,6 +388,9 @@ const formatDate = (
     }
   );
 };
+
+const titleCaseWords = (value: string) =>
+  value.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_match, space, letter) => `${space}${letter.toUpperCase()}`);
 
 const getInitials = (
   name?: string | null
@@ -3132,7 +3136,7 @@ if (loading) {
             </div>
 
             {/* Stats Grid Skeleton */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-6">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className={`rounded-2xl border p-5 ${darkMode ? "border-white/10 bg-[#151A24]" : "border-slate-200 bg-white"}`}>
                   <div className={`mb-4 h-10 w-10 rounded-xl ${darkMode ? "bg-white/10" : "bg-slate-200"}`} />
@@ -3458,78 +3462,66 @@ if (loading) {
           darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
         }`}>
 
-        {/* =================================================
-            HEADER
-        ================================================= */}
+{/* =================================================
+    HEADER
+================================================= */}
 
-        <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+<div className="mb-6 flex flex-col gap-3.5 sm:mb-8 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
+  <div className="flex min-w-0 items-start gap-3 sm:items-center">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400 sm:h-12 sm:w-12 sm:rounded-2xl">
+      <UserCheck className="h-5 w-5 sm:h-6 sm:w-6" />
+    </div>
 
-          <div>
-            <div className="mb-2 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400">
-                <UserCheck size={25} />
-              </div>
+    <div className="min-w-0 flex-1">
+      <h1 className="truncate text-xl font-bold tracking-tight sm:text-3xl">
+        {t("Staff Management")}
+      </h1>
 
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                  {t("Staff Management")}
-                </h1>
+      <p
+        className={`mt-0.5 line-clamp-2 text-xs sm:mt-1 sm:text-sm ${
+          darkMode ? "text-slate-400" : "text-slate-500"
+        }`}
+      >
+        {t("Manage school staff, roles, salaries and accounts.")}
+      </p>
+    </div>
+  </div>
 
-                <p
-                  className={
-                    darkMode
-                      ? "text-sm text-slate-400"
-                      : "text-sm text-slate-500"
-                  }
-                >
-                  {t("Manage school staff, roles, salaries and accounts.")}
-                </p>
-              </div>
-            </div>
-          </div>
+  <div
+    className={`grid w-full gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-3 ${
+      canManageStaff ? "grid-cols-2" : "grid-cols-1"
+    }`}
+  >
+    <button
+      type="button"
+      disabled={refreshing}
+      onClick={() => loadData(true)}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition disabled:opacity-60 sm:h-11 sm:px-4 sm:text-sm ${
+        darkMode
+          ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
+          : "border-slate-200 bg-white hover:bg-slate-50"
+      }`}
+    >
+      {refreshing ? (
+        <Loader2 size={16} className="shrink-0 animate-spin sm:h-[17px] sm:w-[17px]" />
+      ) : (
+        <RefreshCw size={16} className="shrink-0 sm:h-[17px] sm:w-[17px]" />
+      )}
+      <span className="truncate">{t("Refresh")}</span>
+    </button>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              disabled={refreshing}
-              onClick={() =>
-                loadData(true)
-              }
-              className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition ${
-                darkMode
-                  ? "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
-                  : "border-slate-200 bg-white hover:bg-slate-50"
-              }`}
-            >
-              {refreshing ? (
-                <Loader2
-                  size={17}
-                  className="animate-spin"
-                />
-              ) : (
-                <RefreshCw
-                  size={17}
-                />
-              )}
-
-              {t("Refresh")}
-            </button>
-
-            {canManageStaff && (
-              <button
-                type="button"
-                onClick={openAdd}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500 px-5 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400"
-              >
-                <UserPlus
-                  size={18}
-                />
-                {t("Add Staff")}
-              </button>
-            )}
-          </div>
-        </div>
-
+    {canManageStaff && (
+      <button
+        type="button"
+        onClick={openAdd}
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-500 px-4 text-xs font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400 sm:h-11 sm:px-5 sm:text-sm"
+      >
+        <UserPlus size={17} className="shrink-0 sm:h-[18px] sm:w-[18px]" />
+        <span className="truncate">{t("Add Staff")}</span>
+      </button>
+    )}
+  </div>
+</div>
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <div
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${
@@ -3603,7 +3595,7 @@ if (loading) {
             STATS
         ================================================= */}
 
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-6">
 
           <StatCard
             darkMode={darkMode}
@@ -3874,7 +3866,7 @@ if (loading) {
             <div
               className={`mb-5 rounded-2xl border p-4 ${card}`}
             >
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
 
                 <div className="relative md:col-span-2">
                   <Search
@@ -3975,8 +3967,47 @@ if (loading) {
               </div>
             </div>
 
+            {/* MOBILE STAFF CARDS */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {filteredStaff.length === 0 ? (
+                <div className={`rounded-2xl border p-6 text-center ${card}`}>
+                  <Users size={26} className="mx-auto mb-2 text-blue-400" />
+                  <p className="text-sm font-bold">{t("No staff found")}</p>
+                  <p className="mt-1 text-xs text-slate-500">{t("Try changing your filters or add a new staff member.")}</p>
+                </div>
+              ) : filteredStaff.map((row) => {
+                const name = getStaffName(row);
+                const status = row.profile.status || row.user?.status || "active";
+                return (
+                  <article key={`mobile-${row.profile.id}`} className={`min-w-0 rounded-2xl border p-3 ${card}`}>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-blue-500/10 font-bold text-blue-400">
+                        {row.profile.photo_url ? <img src={row.profile.photo_url} alt="" className="h-full w-full object-cover" /> : getInitials(name)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-bold">{name}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{translateRole(row.role, language)}</p>
+                        <p className="mt-1 font-mono text-[11px] text-blue-400">{row.profile.employee_number || "Pending"}</p>
+                      </div>
+                      <StatusBadge language={language} status={status} />
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-500/10 pt-3 text-xs">
+                      <div><p className="text-slate-500">{t("Branch")}</p><p className="mt-1 truncate font-semibold">{row.branch?.branch_name || t("Unassigned")}</p></div>
+                      <div><p className="text-slate-500">{t("Salary")}</p><p className="mt-1 font-semibold">{formatCurrency(row.profile.salary, row.profile.salary_currency)}</p></div>
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <button type="button" onClick={() => { setSelectedStaff(row); setShowDetailsModal(true); }} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-500/20 bg-blue-500/10 text-xs font-bold text-blue-400"><Eye size={14} />{t("View Details")}</button>
+                      {canManageStaff && !row.profile.is_archived && !(currentUserId && row.user?.id === currentUserId) && (
+                        <button type="button" onClick={() => openEdit(row)} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-500/20 text-xs font-bold"><Edit3 size={14} />{t("Edit Staff")}</button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
             <div
-              className={`overflow-hidden rounded-2xl border ${card}`}
+              className={`hidden overflow-hidden rounded-2xl border md:block ${card}`}
             >
               <div className="overflow-x-auto">
                 <table className="staff-staff-table w-full">
@@ -4440,7 +4471,39 @@ if (loading) {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {staffRows.map((row) => {
+                const attendanceStatus = getTodayAttendance(row);
+                return (
+                  <article key={`attendance-mobile-${row.profile.id}`} className={`rounded-2xl border p-3 ${card}`}>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-sm font-bold text-blue-400">{getInitials(getStaffName(row))}</div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold">{getStaffName(row)}</p>
+                        <p className="text-xs text-slate-500">{translateRole(row.role, language)} · {row.profile.employee_number || "Pending"}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 items-center gap-2">
+                      <span className="truncate text-xs text-slate-500">{row.branch?.branch_name || t("Unassigned")}</span>
+                      <select
+                        aria-label={`Attendance for ${getStaffName(row)}`}
+                        value={attendanceStatus || ""}
+                        onChange={(event) => selectStaffAttendance(row, event.target.value as AttendanceRecord["status"])}
+                        className={`h-10 min-w-0 rounded-xl border px-2 text-xs font-semibold ${input}`}
+                      >
+                        <option value="" disabled>{t("Choose today's status")}</option>
+                        <option value="Present">{t("Present")}</option>
+                        <option value="Absent">{t("Absent")}</option>
+                        <option value="Late">{t("Late")}</option>
+                        <option value="Excused">{t("Excused")}</option>
+                      </select>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="staff-attendance-table w-full min-w-[850px]">
                 <thead>
                   <tr className="border-b border-white/10 text-left">
@@ -4754,7 +4817,25 @@ if (loading) {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {staffRows.map((row) => (
+                <article key={`salary-mobile-${row.profile.id}`} className={`rounded-2xl border p-3 ${card}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-bold">{getStaffName(row)}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{translateRole(row.role, language)}</p>
+                    </div>
+                    <p className="shrink-0 text-sm font-black text-blue-400">{formatCurrency(row.profile.salary, row.profile.salary_currency)}</p>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-500/10 pt-3 text-xs">
+                    <div><p className="text-slate-500">{t("Frequency")}</p><p className="mt-1 font-semibold capitalize">{row.profile.salary_frequency}</p></div>
+                    <div><p className="text-slate-500">{t("Hire Date")}</p><p className="mt-1 font-semibold">{formatDate(row.profile.hire_date)}</p></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
               <table className="staff-salary-table w-full min-w-0">
                 <thead>
                   <tr className="border-b border-white/10 text-left">
@@ -4995,530 +5076,460 @@ if (loading) {
         )}
       </div>
 
-      {/* ===================================================
-          ADD / EDIT MODAL
-      =================================================== */}
 
-      {showAddModal && (
-        <Modal
-          darkMode={darkMode}
-          title={
-            editingProfileId
-              ? t("Edit Staff")
-              : "Add New Staff"
-          }
-          subtitle={
-            editingProfileId
-              ? "Update staff information."
-              : "Create a staff profile and employee number."
-          }
-          onClose={() => {
-            if (!saving) {
-              setShowAddModal(
-                false
-              );
-            }
-          }}
+
+{/* ===================================================
+    ADD / EDIT STAFF MODAL
+    REFINED WIDTH + PROFESSIONAL FORM REDESIGN
+=================================================== */}
+
+{showAddModal &&
+  createPortal(
+    <div
+      className="fixed inset-0 z-[40] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-2 backdrop-blur-md sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) {
+          setShowAddModal(false);
+        }
+      }}
+    >
+      {/* MODAL PANEL */}
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="staff-modal-title"
+        className={`relative my-auto flex max-h-[94dvh] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border shadow-2xl sm:max-h-[92vh] sm:rounded-3xl lg:ml-[240px] lg:w-[calc(100%-280px)] lg:translate-x-[12px] ${
+          darkMode
+            ? "border-blue-500/20 bg-slate-950 text-white shadow-blue-950/40"
+            : "border-slate-200 bg-white text-slate-800 shadow-slate-950/20"
+        }`}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        {/* HEADER */}
+        <header
+          className={`relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b px-4 py-4 sm:px-6 ${
+            darkMode
+              ? "border-slate-800 bg-gradient-to-r from-blue-950/60 via-slate-900 to-slate-900"
+              : "border-slate-200 bg-gradient-to-r from-blue-50 via-white to-white"
+          }`}
         >
-          <form
-            onSubmit={
-              handleSubmit
-            }
-            className="space-y-5"
-          >
-            {/* ROLE */}
+          <div className="absolute -right-10 -top-16 h-40 w-40 rounded-full bg-blue-500/10 blur-3xl" />
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold">
-                Staff Role
-              </label>
-{/* Role Dropdown Check */}
-<select
-  value={form.role}
-  onChange={(e) => setForm(prev => ({ ...prev, role: e.target.value as StaffRole }))}
-  disabled={!!editingProfileId}
-  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
->
-  {STAFF_ROLES.map((role) => {
-    // Haddii uusan user-ku ahayn Owner, hana u oggolaan inuu arko ama doorto "Manager"
-    if (role === "Manager" && !isOwner) return null;
-    
-    return (
-      <option key={role} value={role}>
-        {role}
-      </option>
-    );
-  })}
-</select>
+          <div className="relative flex min-w-0 items-center gap-3">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${
+                darkMode
+                  ? "border-blue-500/20 bg-blue-500/10 text-blue-400"
+                  : "border-blue-100 bg-blue-50 text-blue-600"
+              }`}
+            >
+              <UserRound size={21} />
+            </div>
 
-              <p className="mt-2 text-xs text-slate-500">
-                Employee number will be
-                generated automatically:
-                <span className="ml-1 font-mono text-blue-400">
-                  {
-                    ROLE_PREFIX[
-                      form.role
-                    ]
-                  }-##
-                </span>
+            <div className="min-w-0">
+              <h2
+                id="staff-modal-title"
+                className="truncate text-base font-black sm:text-lg"
+              >
+                {editingProfileId ? t("Edit Staff") : "Add New Staff"}
+              </h2>
+
+              <p className="mt-1 text-xs text-slate-500">
+                {editingProfileId
+                  ? "Update staff profile and employment details."
+                  : "Create a staff profile and employment record."}
               </p>
             </div>
+          </div>
 
-            {/* EMPLOYEE NUMBER */}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setShowAddModal(false)}
+            aria-label="Close modal"
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+              darkMode
+                ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <X size={18} />
+          </button>
+        </header>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold">
-                Employee Number
-              </label>
+        {/* BODY */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
 
-              <div
-                className={`flex h-12 items-center justify-between rounded-xl border px-4 ${input}`}
-              >
-                <span className="font-mono font-bold text-blue-400">
-                  {editingProfileId
-                    ? form.employee_number ||
-                      "—"
-                    : "Auto Generated"}
-                </span>
+            {/* SECTION 01 - EMPLOYMENT */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500">
+                  <BriefcaseBusiness size={16} />
+                </div>
 
-                {!editingProfileId && (
-                  <span className="text-xs text-slate-500">
-                    Edge Function
-                  </span>
-                )}
+                <div>
+                  <h3 className="text-sm font-bold">
+                    Employment Information
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Staff role and employee identification
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {/* NAME */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-slate-500">
+                    Staff Role
+                  </label>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Field
-                label={t("Full Name")}
-                required
-                value={
-                  form.name
-                }
-                onChange={(value) =>
-                  setForm(
-                    (prev) => ({
+                  <select
+                    value={form.role}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        role: e.target.value as StaffRole,
+                      }))
+                    }
+                    disabled={!!editingProfileId}
+                    className={`h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:border-blue-500 ${input}`}
+                  >
+                    {STAFF_ROLES.map((role) => {
+                      if (role === "Manager" && !isOwner) return null;
+
+                      return (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-slate-500">
+                    Employee Number
+                  </label>
+
+                  <div className={`flex h-11 items-center justify-between rounded-xl border px-3 ${input}`}>
+                    <span className="font-mono text-sm font-bold text-blue-400">
+                      {editingProfileId
+                        ? form.employee_number || "—"
+                        : `${ROLE_PREFIX[form.role]}-Auto`}
+                    </span>
+
+                    {!editingProfileId && (
+                      <span className="text-[10px] text-slate-500">
+                        Automatic
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-xs font-bold text-slate-500">
+                  Branch *
+                </label>
+
+                <select
+                  required
+                  value={form.school_branch_id}
+                  onChange={(e) =>
+                    setForm((prev) => ({
                       ...prev,
-                      name: value,
-                    })
-                  )
-                }
-                placeholder="e.g. Ahmed Ali"
-                icon={
-                  <UserRound
-                    size={17}
-                  />
-                }
-                darkMode={
-                  darkMode
-                }
-              />
+                      school_branch_id: e.target.value,
+                    }))
+                  }
+                  className={`h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:border-blue-500 ${input}`}
+                >
+                  <option value="">Select branch</option>
 
-              <Field
-                label={t("Phone")}
-                value={
-                  form.phone
-                }
-                onChange={(value) =>
-                  setForm(
-                    (prev) => ({
+                  {visibleBranches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.branch_name}
+                    </option>
+                  ))}
+                </select>
+
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Employee numbers are unique inside each branch.
+                </p>
+              </div>
+            </section>
+
+            <div className={`border-t ${darkMode ? "border-slate-800" : "border-slate-100"}`} />
+
+            {/* SECTION 02 - PERSONAL DETAILS */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-500">
+                  <UserRound size={16} />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold">
+                    Personal Information
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Basic contact and personal details
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("Full Name")}
+                  required
+                  value={form.name}
+                  onChange={(value) => {
+                    const formatted = value
+                      .toLowerCase()
+                      .replace(
+                        /(^|\s)(\p{L})/gu,
+                        (_, space, letter) =>
+                          space + letter.toUpperCase()
+                      );
+
+                    setForm((prev) => ({
+                      ...prev,
+                      name: formatted,
+                    }));
+                  }}
+                  placeholder="e.g. Ahmed Ali"
+                  icon={<UserRound size={17} />}
+                  darkMode={darkMode}
+                />
+
+                <Field
+                  label={t("Phone")}
+                  value={form.phone}
+                  onChange={(value) =>
+                    setForm((prev) => ({
                       ...prev,
                       phone: value,
-                    })
-                  )
-                }
-                placeholder="09..."
-                icon={
-                  <Phone
-                    size={17}
-                  />
-                }
-                darkMode={
-                  darkMode
-                }
-              />
-            </div>
+                    }))
+                  }
+                  placeholder="09..."
+                  icon={<Phone size={17} />}
+                  darkMode={darkMode}
+                />
+              </div>
 
-            {/* EMAIL */}
-
-            <Field
-              label={
-                form.role ===
-                "Other Staff"
-                  ? "Email (Optional)"
-                  : "Email (Login Required)"
-              }
-              required={
-                form.role !==
-                "Other Staff"
-              }
-              type="email"
-              value={
-                form.email
-              }
-              onChange={(value) =>
-                setForm(
-                  (prev) => ({
+              <Field
+                label={
+                  form.role === "Other Staff"
+                    ? "Email (Optional)"
+                    : "Email (Login Required)"
+                }
+                required={form.role !== "Other Staff"}
+                type="email"
+                value={form.email}
+                onChange={(value) =>
+                  setForm((prev) => ({
                     ...prev,
                     email: value,
-                  })
-                )
-              }
-              placeholder={
-                form.role ===
-                "Other Staff"
-                  ? "Optional"
-                  : "staff@school.com"
-              }
-              icon={
-                <Mail
-                  size={17}
-                />
-              }
-              darkMode={
-                darkMode
-              }
-            />
-
-            {/* BRANCH */}
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold">
-                Branch *
-              </label>
-
-              <select
-                required
-                value={
-                  form.school_branch_id
-                }
-                onChange={(e) =>
-                  setForm(
-                    (prev) => ({
-                      ...prev,
-                      school_branch_id:
-                        e.target
-                          .value,
-                    })
-                  )
-                }
-                className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
-              >
-                <option value="">
-                  Select branch
-                </option>
-
-                {visibleBranches.map(
-                  (branch) => (
-                    <option
-                      key={
-                        branch.id
-                      }
-                      value={
-                        branch.id
-                      }
-                    >
-                      {
-                        branch.branch_name
-                      }
-                    </option>
-                  )
-                )}
-              </select>
-
-              <p className="mt-2 text-xs text-slate-500">
-                Employee numbers are unique
-                inside each branch.
-              </p>
-            </div>
-
-            {/* JOB / GENDER */}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Field
-                label={t("Job Title")}
-                value={
-                  form.job_title
-                }
-                onChange={(value) =>
-                  setForm(
-                    (prev) => ({
-                      ...prev,
-                      job_title:
-                        value,
-                    })
-                  )
+                  }))
                 }
                 placeholder={
-                  form.role
+                  form.role === "Other Staff"
+                    ? "Optional"
+                    : "staff@school.com"
                 }
-                icon={
-                  <BriefcaseBusiness
-                    size={
-                      17
-                    }
-                  />
-                }
-                darkMode={
-                  darkMode
-                }
+                icon={<Mail size={17} />}
+                darkMode={darkMode}
               />
 
-              <div>
-                <label className="mb-2 block text-sm font-semibold">
-                  Gender
-                </label>
-
-                <select
-                  value={
-                    form.gender
-                  }
-                  onChange={(
-                    e
-                  ) =>
-                    setForm(
-                      (prev) => ({
-                        ...prev,
-                        gender:
-                          e.target
-                            .value,
-                      })
-                    )
-                  }
-                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
-                >
-                  <option value="">
-                    Not specified
-                  </option>
-
-                  <option value="Male">
-                    Male
-                  </option>
-
-                  <option value="Female">
-                    Female
-                  </option>
-                </select>
-              </div>
-            </div>
-
-            {/* SALARY */}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <Field
-                label={t("Salary")}
-                type="number"
-                value={
-                  form.salary
-                }
-                onChange={(value) =>
-                  setForm(
-                    (prev) => ({
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("Job Title")}
+                  value={form.job_title}
+                  onChange={(value) =>
+                    setForm((prev) => ({
                       ...prev,
-                      salary:
-                        value,
-                    })
-                  )
-                }
-                placeholder="25000"
-                icon={
-                  <DollarSign
-                    size={
-                      17
+                      job_title: titleCaseWords(value),
+                    }))
+                  }
+                  placeholder={form.role}
+                  icon={<BriefcaseBusiness size={17} />}
+                  darkMode={darkMode}
+                />
+
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-slate-500">
+                    Gender
+                  </label>
+
+                  <select
+                    value={form.gender}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        gender: e.target.value,
+                      }))
                     }
-                  />
-                }
-                darkMode={
-                  darkMode
-                }
-              />
+                    className={`h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:border-blue-500 ${input}`}
+                  >
+                    <option value="">Not specified</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+              </div>
+            </section>
 
-              <div>
-                <label className="mb-2 block text-sm font-semibold">
-                  Currency
-                </label>
+            <div className={`border-t ${darkMode ? "border-slate-800" : "border-slate-100"}`} />
 
-                <select
-                  value={
-                    form.salary_currency
-                  }
-                  onChange={(
-                    e
-                  ) =>
-                    setForm(
-                      (prev) => ({
-                        ...prev,
-                        salary_currency:
-                          e.target
-                            .value,
-                      })
-                    )
-                  }
-                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
-                >
-                  <option value="ETB">
-                    ETB
-                  </option>
+            {/* SECTION 03 - COMPENSATION */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500">
+                  <DollarSign size={16} />
+                </div>
 
-                  <option value="USD">
-                    USD
-                  </option>
-
-                  <option value="KES">
-                    KES
-                  </option>
-
-                  <option value="SOS">
-                    SOS
-                  </option>
-                </select>
+                <div>
+                  <h3 className="text-sm font-bold">
+                    Salary & Employment Status
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Compensation and employment dates
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-semibold">
-                  Frequency
-                </label>
-
-                <select
-                  value={
-                    form.salary_frequency
-                  }
-                  onChange={(
-                    e
-                  ) =>
-                    setForm(
-                      (prev) => ({
-                        ...prev,
-                        salary_frequency:
-                          e.target
-                            .value as SalaryFrequency,
-                      })
-                    )
-                  }
-                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
-                >
-                  <option value="monthly">
-                    Monthly
-                  </option>
-
-                  <option value="weekly">
-                    Weekly
-                  </option>
-
-                  <option value="daily">
-                    Daily
-                  </option>
-                </select>
-              </div>
-            </div>
-
-            {/* HIRE DATE / STATUS */}
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Field
-                label={t("Hire Date")}
-                type="date"
-                value={
-                  form.hire_date
-                }
-                onChange={(value) =>
-                  setForm(
-                    (prev) => ({
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Field
+                  label={t("Salary")}
+                  type="number"
+                  value={form.salary}
+                  onChange={(value) =>
+                    setForm((prev) => ({
                       ...prev,
-                      hire_date:
-                        value,
-                    })
-                  )
-                }
-                icon={
-                  <CalendarDays
-                    size={
-                      17
-                    }
-                  />
-                }
-                darkMode={
-                  darkMode
-                }
-              />
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold">
-                  Status
-                </label>
-
-                <select
-                  value={
-                    form.status
+                      salary: value,
+                    }))
                   }
-                  onChange={(
-                    e
-                  ) =>
-                    setForm(
-                      (prev) => ({
+                  placeholder="25000"
+                  icon={<DollarSign size={17} />}
+                  darkMode={darkMode}
+                />
+
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-slate-500">
+                    Currency
+                  </label>
+
+                  <select
+                    value={form.salary_currency}
+                    onChange={(e) =>
+                      setForm((prev) => ({
                         ...prev,
-                        status:
-                          e.target
-                            .value as StaffStatus,
-                      })
-                    )
-                  }
-                  className={`h-12 w-full rounded-xl border px-4 text-sm outline-none focus:border-blue-500 ${input}`}
-                >
-                  <option value="active">
-                    Active
-                  </option>
+                        salary_currency: e.target.value,
+                      }))
+                    }
+                    className={`h-11 w-full rounded-xl border px-3 text-sm outline-none focus:border-blue-500 ${input}`}
+                  >
+                    <option value="ETB">ETB</option>
+                    <option value="USD">USD</option>
+                    <option value="KES">KES</option>
+                    <option value="SOS">SOS</option>
+                  </select>
+                </div>
 
-                  <option value="inactive">
-                    Inactive
-                  </option>
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-slate-500">
+                    Frequency
+                  </label>
 
-                  <option value="suspended">
-                    Suspended
-                  </option>
-                </select>
+                  <select
+                    value={form.salary_frequency}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        salary_frequency: e.target.value as SalaryFrequency,
+                      }))
+                    }
+                    className={`h-11 w-full rounded-xl border px-3 text-sm outline-none focus:border-blue-500 ${input}`}
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="daily">Daily</option>
+                  </select>
+                </div>
               </div>
-            </div>
 
-            {/* NOTES */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("Hire Date")}
+                  type="date"
+                  value={form.hire_date}
+                  onChange={(value) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      hire_date: value,
+                    }))
+                  }
+                  icon={<CalendarDays size={17} />}
+                  darkMode={darkMode}
+                />
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold">
-                Notes
-              </label>
+                <div>
+                  <label className="mb-2 block text-xs font-bold text-slate-500">
+                    Status
+                  </label>
+
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        status: e.target.value as StaffStatus,
+                      }))
+                    }
+                    className={`h-11 w-full rounded-xl border px-3 text-sm outline-none focus:border-blue-500 ${input}`}
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <div className={`border-t ${darkMode ? "border-slate-800" : "border-slate-100"}`} />
+
+            {/* SECTION 04 - NOTES */}
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-sm font-bold">
+                  Additional Notes
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Optional information about this staff member
+                </p>
+              </div>
 
               <textarea
-                rows={4}
-                value={
-                  form.notes
-                }
+                rows={3}
+                value={form.notes}
                 onChange={(e) =>
-                  setForm(
-                    (prev) => ({
-                      ...prev,
-                      notes:
-                        e.target
-                          .value,
-                    })
-                  )
+                  setForm((prev) => ({
+                    ...prev,
+                    notes: titleCaseWords(e.target.value),
+                  }))
                 }
                 placeholder={t("Additional notes...")}
-                className={`w-full resize-none rounded-xl border p-4 text-sm outline-none focus:border-blue-500 ${input}`}
+                className={`w-full resize-y rounded-xl border p-3 text-sm outline-none transition focus:border-blue-500 ${input}`}
               />
-            </div>
+            </section>
 
             {/* OTHER STAFF INFO */}
-
-            {form.role ===
-              "Other Staff" && (
+            {form.role === "Other Staff" && (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
                 <div className="flex gap-3">
                   <AlertCircle
                     size={18}
-                    className="mt-0.5 text-amber-400"
+                    className="mt-0.5 shrink-0 text-amber-400"
                   />
 
                   <div>
@@ -5527,134 +5538,216 @@ if (loading) {
                     </p>
 
                     <p className="mt-1 text-xs leading-5 text-slate-500">
-                      This staff member will
-                      have an employee number,
-                      but no Auth account,
-                      email login or password.
+                      This staff member will have an employee number,
+                      but no Auth account, email login or password.
                     </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* ACTIONS */}
-
-            <div className="flex justify-end gap-3 border-t border-white/10 pt-5">
-              <button
-                type="button"
-                disabled={
-                  saving
-                }
-                onClick={() =>
-                  setShowAddModal(
-                    false
-                  )
-                }
-                className={`h-11 rounded-xl border px-5 text-sm font-semibold ${
-                  darkMode
-                    ? "border-white/10 hover:bg-white/5"
-                    : "border-slate-200 hover:bg-slate-50"
-                }`}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                disabled={
-                  saving
-                }
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500 px-6 text-sm font-bold text-white hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? (
-                  <Loader2
-                    size={
-                      17
-                    }
-                    className="animate-spin"
-                  />
-                ) : (
-                  <Check
-                    size={
-                      17
-                    }
-                  />
-                )}
-
+            {/* FOOTER ACTIONS */}
+            <div
+              className={`flex flex-col-reverse justify-between gap-3 border-t pt-5 sm:flex-row sm:items-center ${
+                darkMode
+                  ? "border-slate-800"
+                  : "border-slate-100"
+              }`}
+            >
+              <p className="text-[11px] text-slate-500">
                 {editingProfileId
-                  ? "Save Changes"
-                  : "Create Staff"}
-              </button>
+                  ? "Review your changes before saving."
+                  : "Please review staff details before creating."}
+              </p>
+
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setShowAddModal(false)}
+                  className={`h-10 rounded-xl border px-5 text-sm font-semibold transition disabled:opacity-50 ${
+                    darkMode
+                      ? "border-slate-700 text-slate-300 hover:bg-white/5"
+                      : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {saving ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <Check size={16} />
+                  )}
+
+                  {editingProfileId
+                    ? "Save Changes"
+                    : "Create Staff"}
+                </button>
+              </div>
             </div>
           </form>
-        </Modal>
-      )}
+        </div>
+      </section>
+    </div>,
+    document.body
+  )}
 
-      {/* ===================================================
-          DETAILS MODAL
-      =================================================== */}
+{/* ===================================================
+    STAFF DETAILS MODAL
+    COMPACT WIDTH + REDESIGNED CONTENT
+=================================================== */}
 
-      {showDetailsModal &&
-        selectedStaff && (
-          <Modal
-            darkMode={
+{showDetailsModal && selectedStaff &&
+  createPortal(
+    <div
+      className="fixed inset-0 z-[40] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-2 backdrop-blur-md sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          setShowDetailsModal(false);
+        }
+      }}
+    >
+      {/* MODAL PANEL */}
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="staff-details-title"
+        className={`relative my-auto flex max-h-[94dvh] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border shadow-2xl sm:rounded-3xl lg:ml-[240px] lg:translate-x-[12px] ${
+          darkMode
+            ? "border-blue-500/20 bg-slate-900 text-slate-100 shadow-blue-950/40"
+            : "border-slate-200 bg-white text-slate-900 shadow-slate-950/20"
+        }`}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        {/* HEADER */}
+        <header
+          className={`relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b px-4 py-3.5 sm:px-5 ${
+            darkMode
+              ? "border-slate-800 bg-gradient-to-r from-blue-950/50 to-slate-900"
+              : "border-slate-200 bg-gradient-to-r from-blue-50 to-white"
+          }`}
+        >
+          <div className="absolute -right-10 -top-16 h-36 w-36 rounded-full bg-blue-500/10 blur-3xl" />
+
+          <div className="relative flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-400">
+              <UserRound size={19} />
+            </div>
+
+            <div className="min-w-0">
+              <h2
+                id="staff-details-title"
+                className="text-base font-black sm:text-lg"
+              >
+                {t("Staff Details")}
+              </h2>
+
+              <p className="mt-0.5 text-xs text-slate-500">
+                {t("Complete staff profile information.")}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDetailsModal(false)}
+            aria-label="Close details"
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
               darkMode
-            }
-            title={t("Staff Details")}
-            subtitle={t("Complete staff profile information.")}
-            onClose={() =>
-              setShowDetailsModal(
-                false
-              )
-            }
+                ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+            }`}
           >
-            <div className="space-y-5">
+            <X size={18} />
+          </button>
+        </header>
 
-              <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-blue-500/10 text-xl font-bold text-blue-400">
-                  {selectedStaff
-                    .profile
-                    .photo_url ? (
+        {/* BODY */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
+          <div className="space-y-4">
+
+            {/* STAFF PROFILE CARD */}
+            <div
+              className={`relative overflow-hidden rounded-2xl border p-4 ${
+                darkMode
+                  ? "border-blue-500/15 bg-gradient-to-br from-blue-950/40 via-slate-800/60 to-slate-900"
+                  : "border-blue-100 bg-gradient-to-br from-blue-50 via-white to-slate-50"
+              }`}
+            >
+              <div className="absolute -right-8 -top-12 h-32 w-32 rounded-full bg-blue-500/10 blur-3xl" />
+
+              <div className="relative flex min-w-0 items-center gap-3 sm:gap-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-blue-500/20 bg-blue-500/10 text-lg font-black text-blue-400 shadow-lg">
+                  {selectedStaff.profile.photo_url ? (
                     <img
-                      src={
-                        selectedStaff
-                          .profile
-                          .photo_url
-                      }
+                      src={selectedStaff.profile.photo_url}
                       alt=""
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    getInitials(
-                      getStaffName(
-                        selectedStaff
-                      )
-                    )
+                    getInitials(getStaffName(selectedStaff))
                   )}
                 </div>
 
-                <div>
-                  <h3 className="text-xl font-bold">
-                    {getStaffName(
-                      selectedStaff
-                    )}
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words text-base font-black sm:text-lg">
+                    {getStaffName(selectedStaff)}
                   </h3>
 
-                  <p className="text-sm text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500">
                     {translateRole(selectedStaff.role, language)}
                   </p>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${
+                        selectedStaff.profile.status === "active"
+                          ? "bg-emerald-500/10 text-emerald-500"
+                          : selectedStaff.profile.status === "suspended"
+                            ? "bg-rose-500/10 text-rose-500"
+                            : "bg-amber-500/10 text-amber-500"
+                      }`}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                      {selectedStaff.profile.status}
+                    </span>
+
+                    <span className="rounded-lg bg-blue-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-blue-400">
+                      {selectedStaff.profile.employee_number || "Pending"}
+                    </span>
+                  </div>
                 </div>
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
+            {/* INFORMATION SECTION */}
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+                    <UserRound size={15} />
+                  </div>
+
+                  <h3 className="text-sm font-black">
+                    Staff Information
+                  </h3>
+                </div>
+
+                <span className="text-[10px] font-semibold text-slate-500">
+                  PROFILE DETAILS
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <DetailItem
                   label={t("Employee No.")}
-                  value={
-                    selectedStaff
-                      .profile
-                      .employee_number ||
-                    "Pending"
-                  }
+                  value={selectedStaff.profile.employee_number || "Pending"}
                   mono
                 />
 
@@ -5665,32 +5758,19 @@ if (loading) {
 
                 <DetailItem
                   label={t("Branch")}
-                  value={
-                    selectedStaff
-                      .branch
-                      ?.branch_name ||
-                    "Unassigned"
-                  }
+                  value={selectedStaff.branch?.branch_name || "Unassigned"}
                 />
 
                 <DetailItem
                   label={t("Status")}
-                  value={
-                    selectedStaff
-                      .profile
-                      .status
-                  }
+                  value={selectedStaff.profile.status}
                 />
 
                 <DetailItem
                   label={t("Phone")}
                   value={
-                    selectedStaff
-                      .user
-                      ?.phone ||
-                    selectedStaff
-                      .profile
-                      .phone ||
+                    selectedStaff.user?.phone ||
+                    selectedStaff.profile.phone ||
                     "—"
                   }
                 />
@@ -5698,12 +5778,8 @@ if (loading) {
                 <DetailItem
                   label="Email"
                   value={
-                    selectedStaff
-                      .user
-                      ?.email ||
-                    selectedStaff
-                      .profile
-                      .email ||
+                    selectedStaff.user?.email ||
+                    selectedStaff.profile.email ||
                     "—"
                   }
                 />
@@ -5711,107 +5787,124 @@ if (loading) {
                 <DetailItem
                   label={t("Salary")}
                   value={formatCurrency(
-                    selectedStaff
-                      .profile
-                      .salary,
-                    selectedStaff
-                      .profile
-                      .salary_currency
+                    selectedStaff.profile.salary,
+                    selectedStaff.profile.salary_currency
                   )}
                 />
 
                 <DetailItem
                   label={t("Hire Date")}
-                  value={formatDate(
-                    selectedStaff
-                      .profile
-                      .hire_date
-                  )}
+                  value={formatDate(selectedStaff.profile.hire_date)}
                 />
               </div>
+            </div>
 
-              {selectedStaff
-                .profile
-                .notes && (
-                <div
-                  className={`rounded-xl border p-4 ${
-                    darkMode
-                      ? "border-white/10 bg-white/[0.03]"
-                      : "border-slate-200 bg-slate-50"
-                  }`}
-                >
-                  <p className="mb-1 text-xs font-bold uppercase text-slate-500">
+            {/* NOTES */}
+            {selectedStaff.profile.notes && (
+              <div
+                className={`rounded-xl border p-3.5 ${
+                  darkMode
+                    ? "border-slate-700/70 bg-slate-800/40"
+                    : "border-slate-200 bg-slate-50"
+                }`}
+              >
+                <div className="mb-2 flex items-center gap-2">
+                  <div className="h-7 w-7 flex items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
+                    <AlertCircle size={15} />
+                  </div>
+
+                  <p className="text-xs font-black uppercase tracking-wide">
                     Notes
                   </p>
-
-                  <p className="text-sm leading-6">
-                    {
-                      selectedStaff
-                        .profile
-                        .notes
-                    }
-                  </p>
                 </div>
-              )}
 
-              {isLoginRole(
-                selectedStaff.role
-              ) && (
-                <div
-                  className={`rounded-xl border p-4 ${
-                    darkMode
-                      ? "border-violet-500/20 bg-violet-500/5"
-                      : "border-violet-200 bg-violet-50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <KeyRound
-                        size={18}
-                        className="text-violet-400"
-                      />
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-500">
+                  {selectedStaff.profile.notes}
+                </p>
+              </div>
+            )}
 
-                      <div>
-                        <p className="text-sm font-bold">
-                          Login Account
-                        </p>
-
-                        <p className="text-xs text-slate-500">
-                          {selectedStaff
-                            .user
-                            ? "Account exists"
-                            : t("No account")}
-                        </p>
-                      </div>
+            {/* LOGIN ACCOUNT */}
+            {isLoginRole(selectedStaff.role) && (
+              <div
+                className={`rounded-xl border p-3.5 ${
+                  darkMode
+                    ? "border-violet-500/20 bg-violet-500/[0.06]"
+                    : "border-violet-200 bg-violet-50/70"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
+                      <KeyRound size={18} />
                     </div>
 
-                    {selectedStaff.user
-                      ?.email && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyText(
-                            selectedStaff
-                              .user
-                              ?.email ||
-                              ""
-                          )
-                        }
-                        className="rounded-lg p-2 hover:bg-white/10"
-                      >
-                        <Copy
-                          size={
-                            16
-                          }
-                        />
-                      </button>
-                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-black">
+                        Login Account
+                      </p>
+
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {selectedStaff.user
+                          ? "Account exists"
+                          : t("No account")}
+                      </p>
+
+                      {selectedStaff.user?.email && (
+                        <p className="mt-1 break-all text-xs text-violet-400">
+                          {selectedStaff.user.email}
+                        </p>
+                      )}
+                    </div>
                   </div>
+
+                  {selectedStaff.user?.email && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText(selectedStaff.user?.email || "")
+                      }
+                      aria-label="Copy email"
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
+                        darkMode
+                          ? "border-violet-500/20 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20"
+                          : "border-violet-200 bg-white text-violet-600 hover:bg-violet-100"
+                      }`}
+                    >
+                      <Copy size={15} />
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
-          </Modal>
-        )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* FOOTER */}
+        <footer
+          className={`flex shrink-0 items-center justify-between gap-3 border-t px-3 py-3 sm:px-5 ${
+            darkMode
+              ? "border-slate-800 bg-[#0B1120]"
+              : "border-slate-200 bg-slate-50"
+          }`}
+        >
+          <p className="text-[11px] text-slate-500">
+            Staff Profile Details
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setShowDetailsModal(false)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-blue-500/20 transition hover:brightness-110 sm:text-sm"
+          >
+            <X size={15} />
+            Close
+          </button>
+        </footer>
+      </section>
+    </div>,
+    document.body
+  )}
 
       {/* ===================================================
           ATTENDANCE SAVE SUCCESS
@@ -6365,7 +6458,9 @@ function Field({
           value={value}
           onChange={(e) =>
             onChange(
-              e.target.value
+              type === "text" && (label === "Full Name" || label === "Job Title")
+                ? titleCaseWords(e.target.value)
+                : e.target.value
             )
           }
           placeholder={

@@ -1,207 +1,157 @@
-import { motion } from "framer-motion";
-import {
-  GraduationCap,
-  Cloud,
-  Database,
-  Building2,
-  ShieldCheck,
-  BarChart3,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { GraduationCap } from "lucide-react";
+import { supabase } from "../lib/supabase"; // Hubi path-ka client-kaaga
 
-const solutions = [
-  {
-    icon: GraduationCap,
-    title: "School ERP",
-    description: "Manage your entire school from one powerful platform.",
-  },
-  {
-    icon: Cloud,
-    title: "Cloud Access",
-    description: "Access your school system anytime, anywhere.",
-  },
-  {
-    icon: Database,
-    title: "Centralized Data",
-    description: "Keep students, teachers, fees and records in one place.",
-  },
-  {
-    icon: Building2,
-    title: "Multi-Branch",
-    description: "Manage multiple branches from a single dashboard.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Secure & Reliable",
-    description: "Protect your school's important data and operations.",
-  },
-  {
-    icon: BarChart3,
-    title: "Reports & Analytics",
-    description: "Turn school data into clear and useful insights.",
-  },
-];
+interface TrustedSchool {
+  id: string;
+  school_name: string;
+  logo_url: string | null;
+}
 
 export default function TrustBar() {
+  const [schools, setSchools] = useState<TrustedSchool[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failedLogos, setFailedLogos] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchTrustedSchools() {
+      try {
+        const { data, error } = await supabase.rpc("get_trusted_schools");
+
+        if (error) throw error;
+        if (isMounted) {
+          setSchools((data as TrustedSchool[]) ?? []);
+        }
+      } catch {
+        if (isMounted) {
+          setSchools([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchTrustedSchools();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (!loading && schools.length === 0) {
+    return null;
+  }
+
+  const sliderItems = [...schools, ...schools];
+
   return (
-    <section className="relative bg-white px-6 py-10 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-7xl">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="
-            relative overflow-hidden
-            rounded-2xl
-            border border-slate-200
-            bg-white
-            px-6 py-8
-            shadow-sm
-            sm:px-8
-          "
-        >
-          {/* Subtle background decoration */}
-          <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-blue-50 blur-3xl" />
+    <section
+      aria-label="Trusted schools"
+      style={{
+        fontFamily: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
+      }}
+      className="relative overflow-hidden py-10"
+    >
+      <style>{`
+        @keyframes maamulx-logo-slide {
+          0% {
+            transform: translate3d(0, 0, 0);
+          }
+          100% {
+            transform: translate3d(-50%, 0, 0);
+          }
+        }
+        .maamulx-logo-track {
+          display: flex;
+          width: max-content;
+          animation: maamulx-logo-slide 28s linear infinite;
+        }
+        .maamulx-logo-wrapper:hover .maamulx-logo-track {
+          animation-play-state: paused;
+        }
+      `}</style>
 
-          <div className="pointer-events-none absolute -bottom-20 -left-20 h-40 w-40 rounded-full bg-sky-50 blur-3xl" />
+      {/* max-w-6xl + 5 cards (~200px width + gap) waxay muujinaysaa 4-5 kaar markiiba */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Centered Header with side lines */}
+        <div className="mb-7 flex items-center justify-center gap-4">
+          <span className="h-[1px] w-10 bg-amber-500/50 sm:w-14" />
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-600 sm:text-xs">
+            Our Trusted Schools
+          </p>
+          <span className="h-[1px] w-10 bg-amber-500/50 sm:w-14" />
+        </div>
 
-          {/* Heading */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="relative mb-8 text-center"
-          >
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-
-              <span className="text-[11px] font-bold tracking-wider text-blue-600">
-                THE MAAMULX SOLUTION
-              </span>
-            </div>
-
-            <h3 className="text-lg font-bold tracking-tight text-slate-800 sm:text-xl">
-              Everything Your School Needs, In One Platform
-            </h3>
-
-            <p className="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-              Replace scattered data, manual processes and disconnected tools
-              with one secure cloud platform built to simplify school
-              management.
-            </p>
-          </motion.div>
-
-          {/* Solutions */}
-          <div className="relative grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {solutions.map((item, index) => {
-              const Icon = item.icon;
-
-              return (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 15 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{
-                    duration: 0.45,
-                    delay: index * 0.07,
-                  }}
-                  whileHover={{ y: -3 }}
-                  className="
-                    group
-                    flex
-                    min-h-[150px]
-                    flex-col
-                    items-center
-                    justify-center
-                    rounded-xl
-                    border border-transparent
-                    px-3
-                    py-5
-                    text-center
-                    transition-all
-                    duration-300
-                    hover:border-blue-100
-                    hover:bg-slate-50
-                  "
-                >
-                  {/* Icon */}
-                  <div
-                    className="
-                      flex h-11 w-11
-                      items-center justify-center
-                      rounded-xl
-                      bg-slate-50
-                      ring-1 ring-slate-100
-                      transition-all duration-300
-                      group-hover:bg-blue-50
-                      group-hover:ring-blue-100
-                    "
-                  >
-                    <Icon
-                      size={21}
-                      strokeWidth={1.8}
-                      className="
-                        text-slate-500
-                        transition-colors duration-300
-                        group-hover:text-blue-600
-                      "
-                    />
-                  </div>
-
-                  {/* Title */}
-                  <h4 className="mt-3 text-xs font-bold text-slate-700">
-                    {item.title}
-                  </h4>
-
-                  {/* Description */}
-                  <p className="mt-1.5 text-[11px] leading-4 text-slate-400">
-                    {item.description}
-                  </p>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Bottom message */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="
-              relative mt-7
-              flex flex-col
-              items-center
-              justify-center
-              gap-2
-              border-t border-slate-100
-              pt-6
-              text-center
-              sm:flex-row
-            "
-          >
-            <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50">
-                <ShieldCheck
-                  size={14}
-                  className="text-emerald-600"
-                />
+        {/* Loading Skeleton */}
+        {loading ? (
+          <div className="flex items-center justify-center gap-5 overflow-hidden py-1">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="flex w-44 shrink-0 flex-col items-center gap-2.5 sm:w-48"
+              >
+                <div className="h-24 w-full animate-pulse rounded-2xl border border-slate-200/80 bg-white shadow-2xs" />
+                <div className="h-3 w-24 animate-pulse rounded bg-slate-200/80" />
               </div>
+            ))}
+          </div>
+        ) : (
+          /* Sliding Logo Cards + Name Below Each Card */
+          <div className="maamulx-logo-wrapper relative overflow-hidden">
+            {/* Soft left & right edge fade */}
+            <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-8 bg-gradient-to-r from-white via-white/70 to-transparent sm:w-14" />
+            <div className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-8 bg-gradient-to-l from-white via-white/70 to-transparent sm:w-14" />
 
-              <span className="text-xs font-semibold text-slate-600">
-                One platform. One source of truth.
-              </span>
+            <div className="maamulx-logo-track gap-5 py-1">
+              {sliderItems.map((school, index) => {
+                const uniqueKey = `${school.id}-${index}`;
+                const hasValidLogo =
+                  Boolean(school.logo_url) && !failedLogos[school.id];
+
+                return (
+                  <div
+                    key={uniqueKey}
+                    className="group flex w-44 shrink-0 flex-col items-center sm:w-48"
+                  >
+                    {/* Logo Card */}
+                    <div
+                      title={school.school_name}
+                      className="flex h-24 w-full items-center justify-center rounded-2xl border border-slate-200/85 bg-white px-5 py-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-sm"
+                    >
+                      {hasValidLogo && school.logo_url ? (
+                        <img
+                          src={school.logo_url}
+                          alt={school.school_name}
+                          loading="lazy"
+                          onError={() =>
+                            setFailedLogos((prev) => ({
+                              ...prev,
+                              [school.id]: true,
+                            }))
+                          }
+                          className="max-h-14 w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-maamulx-blue">
+                          <GraduationCap size={22} />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* School Name Below Card */}
+                    <p className="mt-2.5 line-clamp-1 w-full text-center text-xs font-bold tracking-[-0.01em] text-slate-700 transition-colors group-hover:text-slate-950">
+                      {school.school_name}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
-
-            <span className="hidden text-slate-300 sm:block">•</span>
-
-            <span className="text-xs text-slate-400">
-              Built to simplify modern school management.
-            </span>
-          </motion.div>
-        </motion.div>
+          </div>
+        )}
       </div>
     </section>
   );

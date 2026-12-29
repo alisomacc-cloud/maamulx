@@ -798,18 +798,10 @@
     page-break-inside: avoid;
   }
 
-  .student-id-card {
-    box-shadow: none !important;
-    border: 1px solid #cbd5e1 !important;
-    margin: 0 auto !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  .exam-ticket {
-    box-shadow: none !important;
-    border: 1px solid #0f172a !important;
-    margin: 0 auto !important;
+  /* Preserve the component appearance shared by Preview and Print. */
+  .student-id-card,
+  .exam-ticket,
+  .mx-student-id-card {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

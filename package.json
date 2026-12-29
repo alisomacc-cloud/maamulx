@@ -22,6 +22,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.5.7",
     "@tanstack/react-query": "^5.101.4",
+    "abushakir": "^1.5.2",
     "axios": "^1.19.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.43.0",

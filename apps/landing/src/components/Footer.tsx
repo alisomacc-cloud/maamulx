@@ -1,12 +1,16 @@
+
 import {
   ArrowUpRight,
   Mail,
   MapPin,
   ShieldCheck,
+  Layers3,
 } from "lucide-react";
 
+import landingPageLogo from "../assets/landingpagelogo1.png";
+
 const productLinks = [
-  { label: "MaamulX School", href: "#school" },
+  { label: "MaamulX", href: "#school" },
   { label: "Features", href: "#features" },
   { label: "Pricing", href: "#pricing" },
   { label: "Coming Soon", href: "#coming-soon" },
@@ -27,12 +31,13 @@ const resourceLinks = [
 
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-slate-950 text-white">
-      {/* Background glow */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/4 top-0 h-[300px] w-[500px] rounded-full bg-blue-600/10 blur-[120px]" />
+    <footer className="relative isolate overflow-hidden bg-slate-950 text-white">
 
-        <div className="absolute bottom-0 right-1/4 h-[250px] w-[400px] rounded-full bg-orange-500/5 blur-[100px]" />
+      {/* Background effects */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -top-32 left-[10%] h-[350px] w-[450px] rounded-full bg-blue-600/10 blur-[120px]" />
+
+        <div className="absolute bottom-0 right-[10%] h-[300px] w-[400px] rounded-full bg-orange-500/[0.06] blur-[110px]" />
 
         <div
           className="absolute inset-0 opacity-20"
@@ -44,58 +49,70 @@ export default function Footer() {
         />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8">
+
         {/* Main footer */}
-        <div className="grid gap-12 py-16 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:py-20">
+        <div className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-12 lg:py-20">
+
           {/* Brand */}
-          <div className="max-w-sm">
-            {/* Logo */}
+          <div className="min-w-0 max-w-sm">
+
+            {/* MaamulX Logo */}
             <a
               href="#"
-              className="inline-flex items-center gap-2.5"
+              aria-label="MaamulX home"
+              className="group inline-flex items-center gap-3"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-lg font-black text-slate-950 shadow-lg">
-                M<span className="text-orange-500">X</span>
-              </div>
+              <img
+                src={landingPageLogo}
+                alt="MaamulX"
+                className="h-14 w-auto max-w-[190px] object-contain transition-transform duration-300 group-hover:scale-105"
+              />
 
-              <span className="text-xl font-black tracking-tight">
-                Maamul<span className="text-orange-500">X</span>
+              <span className="text-[23px] font-black tracking-tight text-white">
+                MaamulX
               </span>
             </a>
 
-            <p className="mt-6 text-sm leading-7 text-slate-400">
-              A modern management platform designed to help organizations
-              manage smarter, work better and grow with confidence.
+            <p className="mt-6 max-w-sm text-sm leading-7 text-slate-400">
+              A powerful all-in-one management platform designed to help
+              businesses and organizations simplify operations, manage
+              smarter, and grow with confidence.
             </p>
 
             {/* Security */}
-            <div className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs font-medium text-slate-400">
+            <div className="mt-6 inline-flex max-w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.035] px-3.5 py-3">
               <ShieldCheck
-                size={15}
-                className="text-emerald-400"
+                size={17}
+                className="shrink-0 text-emerald-400"
               />
-              Built with security in mind
+
+              <span className="text-xs font-medium text-slate-400">
+                Built with security in mind
+              </span>
             </div>
           </div>
 
           {/* Product */}
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-white">
-              Product
+              Products
             </h3>
 
-            <ul className="mt-5 space-y-3.5">
+            <div className="mt-3 h-0.5 w-8 rounded-full bg-blue-500" />
+
+            <ul className="mt-5 space-y-4">
               {productLinks.map((link) => (
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="group inline-flex items-center gap-1 text-sm text-slate-400 transition-colors hover:text-white"
+                    className="group inline-flex items-center gap-1.5 text-sm text-slate-400 transition-all duration-200 hover:translate-x-1 hover:text-white"
                   >
                     {link.label}
 
                     {link.label === "Coming Soon" && (
                       <ArrowUpRight
-                        size={12}
+                        size={13}
                         className="text-slate-600 transition-colors group-hover:text-orange-400"
                       />
                     )}
@@ -106,17 +123,19 @@ export default function Footer() {
           </div>
 
           {/* Company */}
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-white">
               Company
             </h3>
 
-            <ul className="mt-5 space-y-3.5">
+            <div className="mt-3 h-0.5 w-8 rounded-full bg-orange-500" />
+
+            <ul className="mt-5 space-y-4">
               {companyLinks.map((link) => (
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-sm text-slate-400 transition-colors hover:text-white"
+                    className="inline-block text-sm text-slate-400 transition-all duration-200 hover:translate-x-1 hover:text-white"
                   >
                     {link.label}
                   </a>
@@ -126,17 +145,19 @@ export default function Footer() {
           </div>
 
           {/* Resources */}
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-white">
               Resources
             </h3>
 
-            <ul className="mt-5 space-y-3.5">
+            <div className="mt-3 h-0.5 w-8 rounded-full bg-blue-500" />
+
+            <ul className="mt-5 space-y-4">
               {resourceLinks.map((link) => (
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-sm text-slate-400 transition-colors hover:text-white"
+                    className="inline-block text-sm text-slate-400 transition-all duration-200 hover:translate-x-1 hover:text-white"
                   >
                     {link.label}
                   </a>
@@ -148,40 +169,47 @@ export default function Footer() {
 
         {/* Contact strip */}
         <div className="flex flex-col gap-5 border-y border-white/10 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
+
             <a
               href="mailto:hello@maamulx.com"
-              className="flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-white"
+              className="inline-flex items-center gap-2.5 text-sm text-slate-400 transition-colors hover:text-white"
             >
-              <Mail size={15} />
+              <Mail size={16} className="shrink-0 text-blue-400" />
               hello@maamulx.com
             </a>
 
             <span className="hidden h-4 w-px bg-white/10 sm:block" />
 
-            <span className="flex items-center gap-2 text-sm text-slate-400">
-              <MapPin size={15} />
+            <span className="inline-flex items-center gap-2.5 text-sm text-slate-400">
+              <MapPin size={16} className="shrink-0 text-orange-400" />
               Ethiopia
             </span>
           </div>
 
-          <div className="text-sm text-slate-500">
-            School management, made simpler.
+          <div className="inline-flex items-center gap-2 text-sm text-slate-500">
+            <Layers3 size={17} className="text-blue-400" />
+            <span>One platform. Smarter management.</span>
           </div>
         </div>
 
         {/* Bottom */}
         <div className="flex flex-col gap-5 py-7 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-500">
+
+          <p className="text-xs leading-6 text-slate-500">
             © {new Date().getFullYear()} MaamulX. All rights reserved.
           </p>
 
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <span>Powered by</span>
 
-            <span className="font-bold text-white">
-              Soft<span className="text-slate-400">vance</span>
-            </span>
+            <a
+              href="#about"
+              className="font-bold tracking-wide text-white transition-colors hover:text-orange-400"
+            >
+              Soft<span className="text-orange-500">vance</span>
+            </a>
           </div>
         </div>
       </div>

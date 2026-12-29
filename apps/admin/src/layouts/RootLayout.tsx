@@ -1,12 +1,11 @@
-import { useState } from "react";
 
-import { Sidebar, adminNavItems } from "../components/layout/Sidebar";
+import { useState } from "react";
+import { useNavigate, Outlet } from "react-router-dom";
+
+import Sidebar from "../components/layout/Sidebar";
 import { Navbar } from "../components/layout/Navbar";
 import { useApp } from "../contexts/appContext";
-import { supabase } from "../lib/supabase";
-import { useNavigate } from "react-router-dom";
-import { Outlet } from "react-router-dom";
-
+import { useAuthStore } from "../lib/authStore";
 
 const colors = {
   dark: {
@@ -52,69 +51,81 @@ const translations = {
 };
 
 export default function RootLayout() {
-  const { darkMode, toggleTheme, language, setLanguage } = useApp();
+  const {
+    darkMode,
+    toggleTheme,
+    language,
+    setLanguage,
+  } = useApp();
 
+  const { signOut, profile } = useAuthStore();
   const navigate = useNavigate();
 
   const [collapsed, setCollapsed] = useState(false);
 
   const theme = darkMode ? colors.dark : colors.light;
-  const t = translations[language as "en" | "so" | "am"] || translations.en;
 
-  const navItems = adminNavItems;
+  const t =
+    translations[language as "en" | "so" | "am"] ||
+    translations.en;
+
+  const isAgent =
+    profile?.platform_role === "agent" ||
+    profile?.is_agent === true;
 
   const handleLogout = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      navigate("/login", { replace: true });
-    } catch (err) {
-      console.error("Logout Error:", err);
+      await signOut();
+
+      navigate(
+        isAgent ? "/agent/login" : "/login",
+        { replace: true }
+      );
+    } catch (error) {
+      console.error("Logout error:", error);
     }
   };
 
-   console.log("RootLayout Rendered");
-
   return (
-    
     <div
-      className="w-screen h-screen flex overflow-hidden font-sans transition-colors duration-300"
+      className="w-full h-[100dvh] min-w-0 flex overflow-hidden font-sans transition-colors duration-300"
       style={{
         backgroundColor: theme.bg,
         color: theme.text,
       }}
     >
-      {/* Sidebar Component */}
-    {/* Sidebar Component */}
-<Sidebar
-  collapsed={collapsed}
-  setCollapsed={setCollapsed}
-  navItems={navItems}
-  darkMode={darkMode}
-  theme={theme}
-  logoutText={t.logout}
-  onLogout={handleLogout}
-/>
+      <Sidebar
+        collapsed={collapsed}
+        setCollapsed={setCollapsed}
+        darkMode={darkMode}
+        theme={theme}
+        logoutText={t.logout}
+        onLogout={handleLogout}
+      />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-   {/* Navbar Component */}
-<Navbar
-  darkMode={darkMode}
-  toggleTheme={toggleTheme}
-  language={language}
-  setLanguage={setLanguage}
-  t={t}
-  theme={theme}
-/>
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        <Navbar
+          darkMode={darkMode}
+          toggleTheme={toggleTheme}
+          language={language}
+          setLanguage={setLanguage}
+          t={{
+            ...t,
+            admin: isAgent ? "Agent" : t.admin,
+            role: isAgent ? "MaamulX Partner" : t.role,
+          }}
+          theme={theme}
+        />
+
         <main
-          className="flex-1 overflow-auto p-6 transition-all duration-300"
+          className="flex-1 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto p-2 sm:p-3 md:p-5 lg:p-6 transition-all duration-300"
           style={{ backgroundColor: theme.bg }}
         >
-          <Outlet />
+          <div className="w-full min-w-0 max-w-[1800px] mx-auto">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
-       
-);
+  );
 }

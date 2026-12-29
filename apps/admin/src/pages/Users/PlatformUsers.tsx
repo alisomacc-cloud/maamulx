@@ -1,17 +1,18 @@
-import React, { useState, useEffect } from "react";
-import { 
-  Users, 
-  Search, 
-  Filter, 
-  Shield, 
-  Building2, 
-  MapPin, 
-  CheckCircle2, 
-  XCircle, 
-  MoreVertical, 
-  UserPlus, 
-  Phone, 
-  Lock, 
+
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  Users,
+  Search,
+  Filter,
+  Shield,
+  Building2,
+  MapPin,
+  CheckCircle2,
+  XCircle,
+  MoreVertical,
+  UserPlus,
+  Phone,
+  Lock,
   Unlock,
   Sparkles,
   RefreshCw,
@@ -20,7 +21,12 @@ import {
   Key,
   Briefcase,
   Edit3,
-  Trash2
+  Trash2,
+  Mail,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "../../contexts/appContext";
 import { supabase } from "../../lib/supabase";
@@ -28,9 +34,9 @@ import { supabase } from "../../lib/supabase";
 interface UserProfile {
   id: string;
   name: string;
-  phone: string;
+  phone?: string;
   username?: string;
-  status: 'active' | 'suspended';
+  status: "active" | "suspended";
   created_at: string;
   is_super_admin: boolean;
   role_id?: string;
@@ -59,7 +65,7 @@ const translations = {
     title: "Platform Users & Agents",
     usersCount: "Users",
     refresh: "Refresh",
-    addNew: "Add New User / Agent",
+    addNew: "Add New User",
     searchPlaceholder: "Search by name, phone or username...",
     allStatuses: "All Statuses",
     allCategories: "All Categories",
@@ -71,7 +77,7 @@ const translations = {
       branchCity: "Branch & City",
       role: "Role",
       status: "Status",
-      action: "Action"
+      action: "Action",
     },
     independent: "Independent / Platform",
     noResults: "No users found matching your search.",
@@ -81,13 +87,13 @@ const translations = {
     next: "Next",
     suspend: "Suspend User",
     activate: "Activate User",
-    modalTitle: "Register New User or Platform Agent",
+    modalTitle: "Register New User",
     fullName: "Full Name",
-    username: "Email / Username (For Login)",
+    username: "Email / Username",
     password: "Password",
     phone: "Phone Number",
-    businessName: "Business Name (Optional for Agents)",
-    businessType: "Business Type being registered",
+    businessName: "Business Name (Optional)",
+    businessType: "Business Type",
     selectType: "Select Category",
     school: "School",
     restaurant: "Restaurant",
@@ -98,76 +104,78 @@ const translations = {
     editUserTitle: "Edit User",
     edit: "Edit",
     delete: "Delete",
-    selectRole: "Select System Role",
     roleLabel: "Role Type",
     rolesList: {
       owner: "Business Owner",
-      agent: "Platform Agent / Supporter",
+      agent: "Platform Agent",
       manager: "Manager",
       teacher: "Teacher / Staff",
-      admin: "System Admin"
-    }
+      admin: "System Admin",
+    },
+    details: "User Details",
+    joined: "Joined",
   },
   so: {
     subtitle: "Maamulka Nidaamka & Ganacsiyada",
     title: "Isticmaalayaasha & Wakiillada",
-    usersCount: "Macaamiilka",
+    usersCount: "Isticmaale",
     refresh: "Cusboonaysii",
-    addNew: "Ku dar Macmiil / Wakiil Cusub",
+    addNew: "Ku dar Isticmaale",
     searchPlaceholder: "Ku raadi magac, telefoon ama username...",
     allStatuses: "Dhammaan Xaaladaha",
     allCategories: "Dhammaan Qaybaha",
-    active: "Shaqeeya ",
-    suspended: "Xanniban ",
+    active: "Shaqeeya",
+    suspended: "Xanniban",
     tableHeader: {
-      userPhone: "Macmiil-ka & Telefoonka",
+      userPhone: "Isticmaale & Telefoon",
       business: "Ganacsiga / Shirkadda",
       branchCity: "Laanta & Magaalada",
       role: "Doorka",
       status: "Xaaladda",
-      action: "Action"
+      action: "Tallaabo",
     },
-    independent: "Madaxbanaan",
-    noResults: "Lama helin macmiil waafaqsan raadintaada.",
+    independent: "Madaxbannaan",
+    noResults: "Lama helin isticmaale waafaqsan raadintaada.",
     showing: "Muujinaya",
-    of: "ka mid ah macmiil-ka nidaamka",
+    of: "ka mid ah isticmaalayaasha nidaamka",
     prev: "Dib u Noqo",
     next: "Hore",
-    suspend: "Xannibi Macmiil-ka",
-    activate: "Daar Macmiil-ka",
-    modalTitle: "Diiwaangeli Macmiil ama Wakiil ",
+    suspend: "Xannib Isticmaalaha",
+    activate: "Daar Isticmaalaha",
+    modalTitle: "Diiwaangeli Isticmaale Cusub",
     fullName: "Magaca oo Saddexan",
-    username: "Email-ka ama Username-ka ",
+    username: "Email-ka ama Username-ka",
     password: "Number Sireed",
     phone: "Telefoonka",
-    businessName: "Magaca Ganacsiga (Haddii uu leeyahay)",
-    businessType: "Nooca Ganacsiga Ladiwaangalinayo",
+    businessName: "Magaca Ganacsiga (Ikhtiyaari)",
+    businessType: "Nooca Ganacsiga",
     selectType: "Dooro Nooca Ganacsiga",
     school: "Dugsiga / School",
     restaurant: "Maqaayadda / Restaurant",
     services: "Adeegyada / Services",
     retail: "Bakhaar / Retail",
     cancel: "Jooji",
-    save: "Kaydi & Samee Auth",
-    editUserTitle: "Wax ka Beddel Macmiil-ka",
+    save: "Kaydi",
+    editUserTitle: "Wax ka Beddel Isticmaalaha",
     edit: "Wax ka beddel",
     delete: "Tirtir",
-    selectRole: "Doorka Nidaamka (Role)",
     roleLabel: "Nooca Doorka",
     rolesList: {
-      owner: "Milkiilaha ",
-      agent: "Wakiilka Suuqgeyn",
+      owner: "Milkiilaha",
+      agent: "Wakiilka Suuqgeynta",
       manager: "Maamule",
       teacher: "Macallin / Shaqaale",
-      admin: "Maamulaha Nidaamka"
-    }
+      admin: "Maamulaha Nidaamka",
+    },
+    details: "Faahfaahinta",
+    joined: "La diiwaangeliyey",
   },
   am: {
     subtitle: "የስርዓት እና ንግድ አስተዳደር",
     title: "የፕላትፎርም ተጠቃሚዎች እና ወኪሎች",
     usersCount: "ተጠቃሚዎች",
     refresh: "አድስ",
-    addNew: "አዲስ ተጠቃሚ / ወኪል አክል",
+    addNew: "አዲስ ተጠቃሚ አክል",
     searchPlaceholder: "በስም፣ በስልክ ወይም በዩዘርናም ይፈልጉ...",
     allStatuses: "ሁሉም ሁኔታዎች",
     allCategories: "ሁሉም ምድቦች",
@@ -179,23 +187,23 @@ const translations = {
       branchCity: "ቅርንጫፍ እና ከተማ",
       role: "ሚና",
       status: "ሁኔታ",
-      action: "እርምጃ"
+      action: "እርምጃ",
     },
     independent: "ገለልተኛ",
     noResults: "የፍለጋ ውጤት አልተገኘም።",
     showing: "በማሳየት ላይ",
-    of: "ከአጠቃላይ የስርዓቱ ተጠቃሚዎች",
-    prev: "ቀድመው የነበሩ",
+    of: "ከአጠቃላይ ተጠቃሚዎች",
+    prev: "ቀዳሚ",
     next: "ቀጣይ",
     suspend: "ተጠቃሚውን አግድ",
     activate: "ተጠቃሚውን አንቃ",
-    modalTitle: "አዲስ ተጠቃሚ ወይም ወኪል መዝግብ",
+    modalTitle: "አዲስ ተጠቃሚ መዝግብ",
     fullName: "ሙሉ ስም",
-    username: "ኢሜይል / ዩዘርናም (ለመግቢያ)",
+    username: "ኢሜይል / ዩዘርናም",
     password: "የሚስጥር ቁጥር",
     phone: "ስልክ ቁጥር",
     businessName: "የንግድ ስም",
-    businessType: "እየተመዘገበ ያለው የንግድ ዓይነት",
+    businessType: "የንግድ ዓይነት",
     selectType: "ምድብ ይምረጡ",
     school: "ትምህርት ቤት",
     restaurant: "ሬስቶራንት",
@@ -206,610 +214,1064 @@ const translations = {
     editUserTitle: "ተጠቃሚን ማስተካከል",
     edit: "አስተካክል",
     delete: "አጥፋ",
-    selectRole: "ሚና ይምረጡ",
     roleLabel: "የተጠቃሚ ሚና",
     rolesList: {
       owner: "የንግድ ባለቤት",
       agent: "የፕላትፎርም ወኪል",
       manager: "ማናጀር",
       teacher: "መምህር / ሰራተኛ",
-      admin: "አስተዳዳሪ (Admin)"
-    }
-  }
+      admin: "አስተዳዳሪ",
+    },
+    details: "ዝርዝር",
+    joined: "የተመዘገበበት",
+  },
 };
 
 export const PlatformUsers: React.FC = () => {
   const { darkMode, language } = useApp();
-  const t = translations[language as "en" | "so" | "am"] || translations.en;
+
+  const t =
+    translations[language as "en" | "so" | "am"] || translations.en;
 
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [roles, setRoles] = useState<RoleItem[]>([]);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 8;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+  const [showMenu, setShowMenu] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
+
   const [formData, setFormData] = useState({
     name: "",
-    username: "", 
+    username: "",
     password: "",
     phone: "",
     business_name: "",
     business_type: "school",
-    role: "owner" 
+    role: "owner",
   });
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
-  const [showMenu, setShowMenu] = useState<string | null>(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const [editForm, setEditForm] = useState({
     name: "",
     username: "",
     phone: "",
-    role: "owner"
+    role: "owner",
   });
 
-  const fetchUsers = async () => {
+  const isDark = darkMode;
+
+  const panelClass = isDark
+    ? "bg-slate-900/60 border-slate-800"
+    : "bg-white/80 border-slate-200";
+
+  const inputClass = `w-full min-w-0 border rounded-xl px-4 py-3 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 transition-all ${
+    isDark
+      ? "bg-slate-950 border-slate-800 text-white placeholder-slate-500"
+      : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400"
+  }`;
+
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
+    setErrorMessage("");
+
     try {
       const { data, error } = await supabase
-        .from('users')
-        .select(`*, business:businesses(*), branch:branches(*), role:roles(*)`)
-        .order('created_at', { ascending: false });
+        .from("users")
+        .select(`
+          *,
+          business:businesses(*),
+          branch:branches(*),
+          role:roles(*)
+        `)
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
-      if (data) setUsers(data);
-    } catch (err) {
+
+      setUsers((data || []) as UserProfile[]);
+    } catch (err: any) {
       console.error("Error fetching users:", err);
+      setErrorMessage(err?.message || "Unable to load users.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchRoles = async () => {
+  const fetchRoles = useCallback(async () => {
     try {
       const { data, error } = await supabase
-        .from('roles')
-        .select('id, name, description')
-        .order('name', { ascending: true });
+        .from("roles")
+        .select("id, name, description")
+        .order("name", { ascending: true });
 
       if (error) throw error;
-      if (data) setRoles(data);
+
+      setRoles(data || []);
     } catch (err) {
       console.error("Error fetching roles:", err);
     }
-  };
-
-  const handleEdit = (user: UserProfile) => {
-    setSelectedUser(user);
-    setEditForm({
-      name: user.name,
-      username: user.username || "",
-      phone: user.phone || "",
-      role: user.role?.name || "owner"
-    });
-    setIsEditModalOpen(true);
-    setShowMenu(null);
-  };
+  }, []);
 
   useEffect(() => {
     fetchUsers();
     fetchRoles();
-  }, []);
+  }, [fetchUsers, fetchRoles]);
+
+  const filteredUsers = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
+
+    return users.filter((user) => {
+      const matchesSearch =
+        !term ||
+        user.name?.toLowerCase().includes(term) ||
+        user.phone?.toLowerCase().includes(term) ||
+        user.username?.toLowerCase().includes(term) ||
+        user.business?.name?.toLowerCase().includes(term) ||
+        user.role?.name?.toLowerCase().includes(term);
+
+      const matchesCategory =
+        categoryFilter === "all" ||
+        user.business?.business_type === categoryFilter;
+
+      const matchesStatus =
+        statusFilter === "all" || user.status === statusFilter;
+
+      return matchesSearch && matchesCategory && matchesStatus;
+    });
+  }, [users, searchTerm, categoryFilter, statusFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, categoryFilter, statusFilter]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredUsers.length / itemsPerPage)
+  );
+
+  const paginatedUsers = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredUsers.slice(start, start + itemsPerPage);
+  }, [filteredUsers, currentPage]);
+
+  const formatDate = (date?: string) => {
+    if (!date) return "—";
+
+    return new Date(date).toLocaleDateString(
+      language === "so" ? "en-GB" : "en-US",
+      {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }
+    );
+  };
+
+  const handleEdit = (user: UserProfile) => {
+    setSelectedUser(user);
+
+    setEditForm({
+      name: user.name || "",
+      username: user.username || "",
+      phone: user.phone || "",
+      role: user.role?.name || "owner",
+    });
+
+    setIsEditModalOpen(true);
+    setShowMenu(null);
+  };
 
   const saveEdit = async () => {
     if (!selectedUser) return;
 
-    const { error } = await supabase
-      .from("users")
-      .update({
-        name: editForm.name,
-        username: editForm.username,
-        phone: editForm.phone
-      })
-      .eq("id", selectedUser.id);
-
-    if (error) {
-      console.log(error);
-      alert("Cillad ayaa dhacday markii la badalayay.");
+    if (!editForm.name.trim()) {
+      alert("Fadlan geli magaca isticmaalaha.");
       return;
     }
 
-    setUsers(users.map((u) =>
-      u.id === selectedUser.id
-        ? {
-            ...u,
-            name: editForm.name,
-            username: editForm.username,
-            phone: editForm.phone
-          }
-        : u
-    ));
+    setSaving(true);
 
-    setIsEditModalOpen(false);
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({
+          name: editForm.name.trim(),
+          username: editForm.username.trim(),
+          phone: editForm.phone.trim(),
+        })
+        .eq("id", selectedUser.id);
+
+      if (error) throw error;
+
+      setUsers((previous) =>
+        previous.map((user) =>
+          user.id === selectedUser.id
+            ? {
+                ...user,
+                name: editForm.name.trim(),
+                username: editForm.username.trim(),
+                phone: editForm.phone.trim(),
+              }
+            : user
+        )
+      );
+
+      setIsEditModalOpen(false);
+      setSelectedUser(null);
+    } catch (error: any) {
+      console.error("Error updating user:", error);
+      alert(error?.message || "Cillad ayaa dhacday markii la beddelayay.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Ma hubtaa inaad tirtirto user-kan?")) return;
+    const confirmed = window.confirm(
+      "Ma hubtaa inaad tirtirto user-kan?"
+    );
 
-    const { error } = await supabase
-      .from("users")
-      .delete()
-      .eq("id", id);
+    if (!confirmed) return;
 
-    if (error) {
-      console.log(error);
-      alert("Waa la waayay in la tirtiro.");
-      return;
+    try {
+      const { error } = await supabase
+        .from("users")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      setUsers((previous) =>
+        previous.filter((user) => user.id !== id)
+      );
+
+      setShowMenu(null);
+    } catch (error: any) {
+      console.error("Error deleting user:", error);
+      alert(error?.message || "Waa la waayay in la tirtiro.");
     }
+  };
 
-    setUsers(users.filter((u) => u.id !== id));
-    setShowMenu(null);
+  const toggleUserStatus = async (
+    id: string,
+    currentStatus: string
+  ) => {
+    const newStatus =
+      currentStatus === "active" ? "suspended" : "active";
+
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({ status: newStatus })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      setUsers((previous) =>
+        previous.map((user) =>
+          user.id === id
+            ? {
+                ...user,
+                status: newStatus as "active" | "suspended",
+              }
+            : user
+        )
+      );
+    } catch (error: any) {
+      console.error("Error updating status:", error);
+      alert(error?.message || "Status-ka lama beddeli karin.");
+    }
   };
 
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      setLoading(true);
 
-      const emailToUse = formData.username.includes('@') 
-        ? formData.username 
+    if (!formData.name.trim() || !formData.username.trim()) {
+      alert("Fadlan buuxi xogta muhiimka ah.");
+      return;
+    }
+
+    if (formData.role === "agent") {
+      alert(
+        "Agent accounts waa in lagu abuuraa nidaamka invitation-ka ee Platform Agents, ma aha public signUp."
+      );
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const emailToUse = formData.username.includes("@")
+        ? formData.username.trim().toLowerCase()
         : `${formData.username.trim().toLowerCase()}@maamulx.com`;
 
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: emailToUse,
-        password: formData.password,
-      });
+      const { data: authData, error: authError } =
+        await supabase.auth.signUp({
+          email: emailToUse,
+          password: formData.password,
+        });
 
       if (authError) throw authError;
+
       const userId = authData.user?.id;
 
       if (!userId) {
         throw new Error("Lama helin Auth User ID.");
       }
 
-      let businessId = null;
-      if (formData.role === 'owner' && formData.business_name) {
-        const { data: bData, error: bError } = await supabase
-          .from('businesses')
-          .insert([{ name: formData.business_name, business_type: formData.business_type }])
-          .select()
-          .single();
-        if (bError) throw bError;
-        businessId = bData?.id;
+      let businessId: string | null = null;
+
+      if (
+        formData.role === "owner" &&
+        formData.business_name.trim()
+      ) {
+        const slug = formData.business_name
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+
+        const { data: businessData, error: businessError } =
+          await supabase
+            .from("businesses")
+            .insert([
+              {
+                name: formData.business_name.trim(),
+                slug: `${slug}-${Date.now().toString().slice(-6)}`,
+                email: emailToUse,
+                business_type: formData.business_type,
+              },
+            ])
+            .select()
+            .single();
+
+        if (businessError) throw businessError;
+
+        businessId = businessData.id;
       }
 
-      const isSuperAdminUser = formData.role === 'admin';
+      const isSuperAdminUser = formData.role === "admin";
+
+      const selectedRole = roles.find(
+        (role) => role.name.toLowerCase() === formData.role.toLowerCase()
+      );
 
       const { data, error } = await supabase
-        .from('users')
-        .insert([{
-          id: userId, 
-          name: formData.name,
-          username: formData.username,
-          phone: formData.phone,
-          status: 'active',
-          business_id: businessId,
-          is_super_admin: isSuperAdminUser
-        }])
-        .select(`*, business:businesses(*), branch:branches(*), role:roles(*)`)
+        .from("users")
+        .insert([
+          {
+            id: userId,
+            name: formData.name.trim(),
+            username: formData.username.trim(),
+            phone: formData.phone.trim(),
+            status: "active",
+            business_id: businessId,
+            is_super_admin: isSuperAdminUser,
+            ...(selectedRole ? { role_id: selectedRole.id } : {}),
+          },
+        ])
+        .select(`
+          *,
+          business:businesses(*),
+          branch:branches(*),
+          role:roles(*)
+        `)
         .single();
 
       if (error) throw error;
 
-      if (data) {
-        setUsers([data, ...users]);
-        setIsModalOpen(false);
-        setFormData({ name: "", username: "", password: "", phone: "", business_name: "", business_type: "school", role: "owner" });
-        alert("Si guul leh ayaa loo diiwaangeliyey! User-ku hadda wuu gali karaa (login) nidaamka.");
-      }
+      setUsers((previous) => [data as UserProfile, ...previous]);
+
+      setIsModalOpen(false);
+
+      setFormData({
+        name: "",
+        username: "",
+        password: "",
+        phone: "",
+        business_name: "",
+        business_type: "school",
+        role: "owner",
+      });
     } catch (err: any) {
-      console.error("Error adding user/auth:", err);
+      console.error("Error adding user:", err);
       alert(`Khalad ayaa dhacay: ${err.message || "Fadlan hubi xogta."}`);
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const toggleUserStatus = async (id: string, currentStatus: string) => {
-    const newStatus = currentStatus === 'active' ? 'suspended' : 'active';
-    try {
-      const { error } = await supabase
-        .from('users')
-        .update({ status: newStatus })
-        .eq('id', id);
-
-      if (error) throw error;
-
-      setUsers(users.map(user => {
-        if (user.id === id) {
-          return { ...user, status: newStatus as 'active' | 'suspended' };
-        }
-        return user;
-      }));
-    } catch (err) {
-      console.error("Error updating status:", err);
-    } 
+  const closeAddModal = () => {
+    if (saving) return;
+    setIsModalOpen(false);
   };
 
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          user.phone?.includes(searchTerm) ||
-                          user.username?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = categoryFilter === 'all' || user.business?.business_type === categoryFilter;
-    const matchesStatus = statusFilter === 'all' || user.status === statusFilter;
-    return matchesSearch && matchesCategory && matchesStatus;
-  });
+  const getStatusBadge = (status?: string) => {
+    if (status === "active") {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-500">
+          <CheckCircle2 size={13} />
+          {t.active}
+        </span>
+      );
+    }
 
-  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
-  const paginatedUsers = filteredUsers.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-500">
+        <XCircle size={13} />
+        {t.suspended}
+      </span>
+    );
+  };
+
+  const getRoleBadge = (user: UserProfile) => (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+        user.is_super_admin
+          ? "border-purple-500/20 bg-purple-500/10 text-purple-400"
+          : "border-emerald-500/20 bg-emerald-500/10 text-emerald-500"
+      }`}
+    >
+      <Shield size={12} />
+      {user.role?.name || (user.is_super_admin ? "Admin" : "Owner / Staff")}
+    </span>
   );
 
+  const openAddModal = () => {
+    setFormData({
+      name: "",
+      username: "",
+      password: "",
+      phone: "",
+      business_name: "",
+      business_type: "school",
+      role: "owner",
+    });
+
+    setIsModalOpen(true);
+  };
+
   return (
-    <div className={`relative min-h-screen p-6 md:p-8 transition-colors duration-300 overflow-hidden font-sans ${
-      darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'
-    }`}>
-      
-      {/* Background Ambient Layers with Enhanced Emerald Glowing Effects */}
+    <div
+      className={`relative min-h-screen w-full overflow-x-hidden font-sans transition-colors duration-300 ${
+        isDark
+          ? "bg-[#0B1120] text-[#F8FAFC]"
+          : "bg-[#F8FAFC] text-[#0F172A]"
+      }`}
+    >
+      {/* Ambient Background */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        {darkMode && (
+        {isDark && (
           <>
-            <div 
-              className="absolute rounded-full filter blur-[24px] animate-pulse"
+            <div
+              className="absolute rounded-full blur-[80px] opacity-30"
               style={{
-                bottom: '-720px',
-                left: '-150px',
-                width: '750px',
-                height: '750px',
-                background: 'radial-gradient(circle at 50% 50%, rgba(209, 250, 229, 1) 0%, rgba(16, 185, 129, 0.95) 25%, rgba(5, 150, 105, 0.5) 50%, rgba(11, 17, 32, 0) 75%)',
-                boxShadow: 'inset -15px 15px 50px rgba(255, 255, 255, 0.8), 0 0 80px rgba(16, 185, 129, 0.6)'
+                bottom: "-450px",
+                left: "-150px",
+                width: "700px",
+                height: "700px",
+                background:
+                  "radial-gradient(circle, rgba(16,185,129,0.9), transparent 70%)",
               }}
             />
-            <div 
-              className="absolute top-[20%] right-[-100px] w-[400px] h-[400px] rounded-full filter blur-[40px] opacity-40"
+            <div
+              className="absolute top-[15%] right-[-150px] w-[400px] h-[400px] rounded-full blur-[90px] opacity-25"
               style={{
-                background: 'radial-gradient(circle, rgba(16, 185, 129, 0.8) 0%, rgba(139, 92, 246, 0.2) 60%, transparent 100%)',
-                boxShadow: '0 0 100px rgba(16, 185, 129, 0.4)'
+                background:
+                  "radial-gradient(circle, rgba(16,185,129,0.8), transparent 70%)",
               }}
             />
           </>
         )}
 
-        {!darkMode && (
+        {!isDark && (
           <>
-            <div className="absolute top-[15%] -left-[100px] w-[260px] h-[260px] rounded-full bg-[#D1FAE5] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(16,185,129,0.2)]" />
-            <div className="absolute top-[18%] -right-[80px] w-[220px] h-[220px] rounded-full bg-[#D1FAE5] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(16,185,129,0.2)]" />
+            <div className="absolute top-[12%] -left-[100px] w-[260px] h-[260px] rounded-full bg-[#D1FAE5] opacity-70 blur-[25px]" />
+            <div className="absolute top-[18%] -right-[100px] w-[260px] h-[260px] rounded-full bg-[#D1FAE5] opacity-70 blur-[25px]" />
           </>
         )}
 
-        <div 
-          className="absolute inset-0" 
+        <div
+          className="absolute inset-0"
           style={{
-            background: `radial-gradient(ellipse 900px 300px at 10% 85%, rgba(16, 185, 129, ${darkMode ? '0.22' : '0.08'}), transparent)`
-          }} 
-        />
-        
-        <div 
-          className="absolute inset-0" 
-          style={{
-            backgroundImage: `radial-gradient(${darkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.035)'} 1.4px, transparent 1.4px)`,
-            backgroundSize: '28px 28px'
+            background: `radial-gradient(ellipse 900px 300px at 10% 85%, rgba(16,185,129,${
+              isDark ? "0.18" : "0.07"
+            }), transparent)`,
           }}
         />
 
-        <svg className="w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none">
-          <defs>
-            <linearGradient id="waveRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#10B981" stopOpacity="0.2" />
-              <stop offset="35%" stopColor="#34D399" stopOpacity="1" />
-              <stop offset="70%" stopColor="#10B981" stopOpacity="0.8" />
-              <stop offset="100%" stopColor="#059669" stopOpacity="0.2" />
-            </linearGradient>
-            
-            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation={darkMode ? "6" : "2"} result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-          
-          <g filter="url(#glow)" style={{ stroke: 'url(#waveRibbonGrad)', strokeWidth: darkMode ? '2px' : '1.2px', fill: 'none', opacity: darkMode ? 0.95 : 0.65 }}>
-            <path d="M-50 820 C 300 820, 550 880, 850 840 C 1150 800, 1350 550, 1500 380" />
-            <path d="M-50 805 C 300 805, 550 870, 850 825 C 1150 780, 1350 535, 1500 365" opacity="0.7" />
-            <path d="M-50 790 C 300 790, 550 860, 850 810 C 1150 760, 1350 520, 1500 350" opacity="0.4" />
-          </g>
-        </svg>
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(${
+              isDark
+                ? "rgba(255,255,255,0.05)"
+                : "rgba(15,23,42,0.035)"
+            } 1.2px, transparent 1.2px)`,
+            backgroundSize: "28px 28px",
+          }}
+        />
       </div>
 
-      <div className="relative z-10 space-y-6 max-w-7xl mx-auto">
-        
-        {/* Header Section */}
-        <div className={`flex flex-col md:flex-row md:items-center justify-between gap-4 backdrop-blur-xl border p-6 rounded-2xl shadow-2xl transition-colors ${
-          darkMode ? 'bg-slate-900/60 border-emerald-500/20' : 'bg-white/80 border-emerald-500/30 shadow-emerald-500/5'
-        }`}>
-          <div>
-            <div className="flex items-center gap-2 text-emerald-500 text-xs font-semibold tracking-wider uppercase mb-1">
-              <Sparkles size={14} /> {t.subtitle}
+      <main className="relative z-10 mx-auto w-full max-w-[1800px] space-y-5 p-3 sm:space-y-6 sm:p-5 lg:p-7 xl:p-8">
+
+        {/* Header */}
+        <section
+          className={`flex flex-col gap-4 rounded-2xl border p-4 shadow-xl backdrop-blur-xl sm:p-5 lg:flex-row lg:items-center lg:justify-between ${
+            isDark
+              ? "bg-slate-900/60 border-emerald-500/20"
+              : "bg-white/80 border-emerald-500/20 shadow-emerald-500/5"
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-emerald-500 sm:text-xs">
+              <Sparkles size={14} />
+              {t.subtitle}
             </div>
-            <h1 className={`text-2xl font-black tracking-tight flex items-center gap-3 ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-              {t.title}
-              <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-mono">
+
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="text-xl font-black tracking-tight sm:text-2xl lg:text-3xl">
+                {t.title}
+              </h1>
+
+              <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-500 sm:text-xs">
                 {filteredUsers.length} {t.usersCount}
               </span>
-            </h1>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button 
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <button
               onClick={fetchUsers}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm transition-all shadow-md ${
-                darkMode ? 'bg-slate-800/80 hover:bg-slate-800 border-slate-700 text-slate-300' : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+              disabled={loading}
+              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all sm:px-4 sm:text-sm ${
+                isDark
+                  ? "border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
-              <RefreshCw size={15} className={loading ? "animate-spin text-emerald-500" : ""} />
-              <span>{t.refresh}</span>
+              <RefreshCw
+                size={15}
+                className={loading ? "animate-spin text-emerald-500" : ""}
+              />
+              {t.refresh}
             </button>
-             
-            <button 
-              onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25 transition-all transform hover:-translate-y-0.5"
+
+            <button
+              onClick={openAddModal}
+              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition-all hover:-translate-y-0.5 hover:from-emerald-600 hover:to-emerald-700 sm:px-5 sm:text-sm"
             >
-              <UserPlus size={18} />
-              <span>{t.addNew}</span>
+              <UserPlus size={17} />
+              {t.addNew}
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Search & Filters */}
-        <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 backdrop-blur-md border p-4 rounded-xl transition-colors ${
-          darkMode ? 'bg-slate-900/40 border-slate-800' : 'bg-white/60 border-slate-200/80 shadow-sm'
-        }`}>
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input
-              type="text"
-              placeholder={t.searchPlaceholder}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 transition-all shadow-inner ${
-                darkMode ? 'bg-slate-950/60 border-slate-800 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-200 text-slate-800 placeholder-slate-400'
-              }`}
-            />
-          </div>
+        <section
+          className={`rounded-2xl border p-3 backdrop-blur-xl sm:p-4 ${panelClass}`}
+        >
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <div className="relative min-w-0">
+              <Search
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={17}
+              />
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className={`flex items-center gap-2 border rounded-xl px-3 py-1.5 w-full sm:w-auto ${
-              darkMode ? 'bg-slate-950/60 border-slate-800' : 'bg-white border-slate-200'
-            }`}>
-              <Briefcase size={15} className="text-emerald-500" />
+              <input
+                type="text"
+                placeholder={t.searchPlaceholder}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className={`${inputClass} pl-10 pr-10`}
+              />
+
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-500"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+
+            <div
+              className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 ${
+                isDark
+                  ? "border-slate-800 bg-slate-950/60"
+                  : "border-slate-200 bg-white"
+              }`}
+            >
+              <Briefcase size={15} className="shrink-0 text-emerald-500" />
+
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className={`bg-transparent text-sm focus:outline-none cursor-pointer ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}
+                className={`w-full min-w-0 bg-transparent py-3 text-xs outline-none sm:text-sm ${
+                  isDark ? "text-slate-300" : "text-slate-700"
+                }`}
               >
-                <option value="all" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.allCategories}</option>
-                <option value="school" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.school}</option>
-                <option value="restaurant" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.restaurant}</option>
-                <option value="services" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.services}</option>
-                <option value="retail" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.retail}</option>
+                <option value="all">{t.allCategories}</option>
+                <option value="school">{t.school}</option>
+                <option value="restaurant">{t.restaurant}</option>
+                <option value="services">{t.services}</option>
+                <option value="retail">{t.retail}</option>
               </select>
             </div>
 
-            <div className={`flex items-center gap-2 border rounded-xl px-3 py-1.5 w-full sm:w-auto ${
-              darkMode ? 'bg-slate-950/60 border-slate-800' : 'bg-white border-slate-200'
-            }`}>
-              <Filter size={15} className="text-emerald-500" />
+            <div
+              className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 ${
+                isDark
+                  ? "border-slate-800 bg-slate-950/60"
+                  : "border-slate-200 bg-white"
+              }`}
+            >
+              <Filter size={15} className="shrink-0 text-emerald-500" />
+
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className={`bg-transparent text-sm focus:outline-none cursor-pointer ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}
+                className={`w-full min-w-0 bg-transparent py-3 text-xs outline-none sm:text-sm ${
+                  isDark ? "text-slate-300" : "text-slate-700"
+                }`}
               >
-                <option value="all" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.allStatuses}</option>
-                <option value="active" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.active}</option>
-                <option value="suspended" className={darkMode ? "bg-slate-900" : "bg-white"}>{t.suspended}</option>
+                <option value="all">{t.allStatuses}</option>
+                <option value="active">{t.active}</option>
+                <option value="suspended">{t.suspended}</option>
               </select>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Users Table */}
-        <div className={`backdrop-blur-xl border rounded-2xl shadow-2xl transition-colors ${
-          darkMode ? 'bg-slate-900/50 border-emerald-500/15' : 'bg-white/80 border-emerald-500/20 shadow-emerald-500/5'
-        }`}>
-          <div className="overflow-x-auto overflow-y-visible">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className={`border-b text-xs font-semibold uppercase tracking-wider ${
-                  darkMode ? 'border-slate-800 bg-slate-950/40 text-slate-400' : 'border-slate-200 bg-slate-100/70 text-slate-600'
-                }`}>
-                  <th className="py-4 px-6">{t.tableHeader.userPhone}</th>
-                  <th className="py-4 px-6">{t.tableHeader.business}</th>
-                  <th className="py-4 px-6">{t.tableHeader.branchCity}</th>
-                  <th className="py-4 px-6">{t.tableHeader.role}</th>
-                  <th className="py-4 px-6">{t.tableHeader.status}</th>
-                  <th className="py-4 px-6 text-right">{t.tableHeader.action}</th>
-                </tr>
-              </thead>
-              <tbody className={`divide-y text-sm ${darkMode ? 'divide-slate-800/60' : 'divide-slate-200/60'}`}>
-                {paginatedUsers.length > 0 ? (
-                  paginatedUsers.map((user) => (
-                    <tr key={user.id} className={`transition-colors group ${darkMode ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50/80'}`}>
-                      <td className="py-4 px-6">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-emerald-400 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20 shrink-0">
-                            {user.name.charAt(0)}
+        {/* Error Message */}
+        {errorMessage && (
+          <div className="flex flex-col gap-3 rounded-xl border border-rose-500/20 bg-rose-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="break-words text-sm text-rose-500">
+              {errorMessage}
+            </p>
+            <button
+              onClick={fetchUsers}
+              className="rounded-lg bg-rose-500 px-4 py-2 text-xs font-bold text-white"
+            >
+              {t.refresh}
+            </button>
+          </div>
+        )}
+
+        {/* Users Container */}
+        <section
+          className={`overflow-visible rounded-2xl border shadow-xl backdrop-blur-xl ${
+            isDark
+              ? "bg-slate-900/50 border-emerald-500/15"
+              : "bg-white/80 border-emerald-500/20 shadow-emerald-500/5"
+          }`}
+        >
+          {loading ? (
+            <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 p-6">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10">
+                <Loader2 className="h-7 w-7 animate-spin text-emerald-500" />
+              </div>
+              <p className="text-sm text-slate-400">
+                Loading platform users...
+              </p>
+            </div>
+          ) : paginatedUsers.length === 0 ? (
+            <div className="flex min-h-[280px] flex-col items-center justify-center px-5 py-16 text-center">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10">
+                <Users size={30} className="text-emerald-500" />
+              </div>
+              <h3 className="font-bold">{t.noResults}</h3>
+              <p className="mt-2 text-xs text-slate-400">
+                {isDark
+                  ? "Try changing your search or filters."
+                  : "Try changing your search or filters."}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop and Tablet Table */}
+              <div className="hidden w-full overflow-x-auto md:block">
+                <table className="w-full min-w-[950px] border-collapse text-left">
+                  <thead>
+                    <tr
+                      className={`border-b text-[10px] font-bold uppercase tracking-wider lg:text-xs ${
+                        isDark
+                          ? "border-slate-800 bg-slate-950/40 text-slate-400"
+                          : "border-slate-200 bg-slate-100/70 text-slate-600"
+                      }`}
+                    >
+                      <th className="px-4 py-4 lg:px-6">{t.tableHeader.userPhone}</th>
+                      <th className="px-4 py-4">{t.tableHeader.business}</th>
+                      <th className="px-4 py-4">{t.tableHeader.branchCity}</th>
+                      <th className="px-4 py-4">{t.tableHeader.role}</th>
+                      <th className="px-4 py-4">{t.tableHeader.status}</th>
+                      <th className="px-4 py-4 text-right">{t.tableHeader.action}</th>
+                    </tr>
+                  </thead>
+
+                  <tbody
+                    className={`divide-y text-sm ${
+                      isDark ? "divide-slate-800/70" : "divide-slate-200"
+                    }`}
+                  >
+                    {paginatedUsers.map((user) => (
+                      <tr
+                        key={user.id}
+                        className={`group transition-colors ${
+                          isDark
+                            ? "hover:bg-slate-800/30"
+                            : "hover:bg-slate-50/80"
+                        }`}
+                      >
+                        <td className="px-4 py-4 lg:px-6">
+                          <div className="flex min-w-[190px] items-center gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-600 to-emerald-400 font-bold text-white shadow-md shadow-emerald-500/20">
+                              {user.name?.charAt(0)?.toUpperCase() || "U"}
+                            </div>
+
+                            <div className="min-w-0">
+                              <p
+                                className={`truncate font-semibold ${
+                                  isDark
+                                    ? "text-white group-hover:text-emerald-400"
+                                    : "text-slate-900 group-hover:text-emerald-600"
+                                }`}
+                              >
+                                {user.name}
+                              </p>
+                              <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-slate-400">
+                                <Phone size={11} className="shrink-0 text-emerald-500" />
+                                {user.phone || user.username || "N/A"}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className={`font-semibold transition-colors ${darkMode ? 'text-white group-hover:text-emerald-400' : 'text-slate-900 group-hover:text-emerald-600'}`}>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex min-w-[150px] items-center gap-2">
+                            <Building2 size={16} className="shrink-0 text-emerald-500" />
+                            <div className="min-w-0">
+                              <p className={`truncate font-medium ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                                {user.business?.name || t.independent}
+                              </p>
+                              <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                                {user.business?.business_type || "Platform Staff"}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className={`flex min-w-[140px] items-center gap-1.5 text-xs ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                            <MapPin size={14} className="shrink-0 text-emerald-500" />
+                            <span className="truncate">
+                              {user.branch?.name || "Main Branch"}
+                              {user.branch?.city ? ` · ${user.branch.city}` : ""}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          {getRoleBadge(user)}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          {getStatusBadge(user.status)}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => toggleUserStatus(user.id, user.status)}
+                              title={user.status === "active" ? t.suspend : t.activate}
+                              className={`rounded-xl border p-2 transition-all ${
+                                user.status === "active"
+                                  ? "border-rose-500/20 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
+                                  : "border-emerald-500/20 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20"
+                              }`}
+                            >
+                              {user.status === "active" ? <Lock size={15} /> : <Unlock size={15} />}
+                            </button>
+
+                            <div className="relative">
+                              <button
+                                onClick={() =>
+                                  setShowMenu(showMenu === user.id ? null : user.id)
+                                }
+                                className={`rounded-xl border p-2 transition-all ${
+                                  isDark
+                                    ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                                    : "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                }`}
+                              >
+                                <MoreVertical size={15} />
+                              </button>
+
+                              {showMenu === user.id && (
+                                <div
+                                  className={`absolute right-0 top-full z-[100] mt-2 w-44 overflow-hidden rounded-xl border shadow-2xl ${
+                                    isDark
+                                      ? "border-slate-700 bg-slate-900 text-slate-200"
+                                      : "border-slate-200 bg-white text-slate-800"
+                                  }`}
+                                >
+                                  <button
+                                    onClick={() => handleEdit(user)}
+                                    className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold transition-colors hover:bg-emerald-500/10"
+                                  >
+                                    <Edit3 size={14} className="text-emerald-500" />
+                                    {t.edit}
+                                  </button>
+
+                                  <button
+                                    onClick={() => handleDelete(user.id)}
+                                    className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-rose-500 transition-colors hover:bg-rose-500/10"
+                                  >
+                                    <Trash2 size={14} />
+                                    {t.delete}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="divide-y divide-slate-500/10 md:hidden">
+                {paginatedUsers.map((user) => (
+                  <article key={user.id} className="p-3 sm:p-4">
+                    <div className="flex min-w-0 gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-600 to-emerald-400 text-lg font-bold text-white shadow-md shadow-emerald-500/20">
+                        {user.name?.charAt(0)?.toUpperCase() || "U"}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className={`break-words text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>
                               {user.name}
-                            </p>
-                            <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5 font-mono">
-                              <Phone size={12} className="text-emerald-500" /> {user.phone || user.username || "Lama hayo"}
+                            </h3>
+                            <p className="mt-1 break-all text-[11px] text-slate-400">
+                              {user.username || user.phone || "N/A"}
                             </p>
                           </div>
-                        </div>
-                      </td>
 
-                      <td className="py-4 px-6">
-                        <div className="flex items-center gap-2">
-                          <Building2 size={16} className="text-emerald-500 shrink-0" />
-                          <div>
-                            <p className={`font-medium ${darkMode ? 'text-slate-200' : 'text-slate-800'}`}>
-                              {user.business?.name || t.independent}
-                            </p>
-                            <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded ${
-                              darkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'
-                            }`}>
-                              {user.business?.business_type || "Platform Staff"}
+                          <button
+                            onClick={() => setShowMenu(showMenu === user.id ? null : user.id)}
+                            className={`shrink-0 rounded-lg border p-2 ${
+                              isDark
+                                ? "border-slate-700 bg-slate-800 text-slate-300"
+                                : "border-slate-200 bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            <MoreVertical size={16} />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {getRoleBadge(user)}
+                          {getStatusBadge(user.status)}
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-3">
+                          <div className="flex min-w-0 items-start gap-2">
+                            <Building2 size={15} className="mt-0.5 shrink-0 text-emerald-500" />
+                            <div className="min-w-0">
+                              <p className={`break-words text-xs font-semibold ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                                {user.business?.name || t.independent}
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-slate-400">
+                                {user.business?.business_type || "Platform Staff"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <MapPin size={15} className="shrink-0 text-emerald-500" />
+                            <span className={`text-xs ${isDark ? "text-slate-300" : "text-slate-600"}`}>
+                              {user.branch?.name || "Main Branch"}
+                              {user.branch?.city ? ` · ${user.branch.city}` : ""}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <CalendarDays size={15} className="shrink-0 text-emerald-500" />
+                            <span className="text-xs text-slate-400">
+                              {formatDate(user.created_at)}
                             </span>
                           </div>
                         </div>
-                      </td>
 
-                      <td className="py-4 px-6">
-                        <div className={`flex items-center gap-1.5 ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                          <MapPin size={15} className="text-emerald-500 shrink-0" />
-                          <span>{user.branch?.name || "Main Branch"} ({user.branch?.city || "Addis Ababa"})</span>
-                        </div>
-                      </td>
-
-                      <td className="py-4 px-6">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium border ${
-                          user.is_super_admin 
-                            ? "bg-purple-500/10 text-purple-400 border-purple-500/20 shadow-sm shadow-purple-500/10"
-                            : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 shadow-sm"
-                        }`}>
-                          <Shield size={12} />
-                          {user.role?.name || (user.is_super_admin ? "Admin" : "Owner / Staff")}
-                        </span>
-                      </td>
-
-                      <td className="py-4 px-6">
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${
-                          user.status === 'active'
-                            ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30"
-                            : "bg-red-500/15 text-red-500 border border-red-500/30"
-                        }`}>
-                          {user.status === 'active' ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
-                          {user.status === 'active' ? t.active : t.suspended}
-                        </span>
-                      </td>
-
-                      <td className="py-4 px-6 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="mt-4 flex gap-2">
                           <button
                             onClick={() => toggleUserStatus(user.id, user.status)}
-                            title={user.status === 'active' ? t.suspend : t.activate}
-                            className={`p-2 rounded-xl transition-all ${
-                              user.status === 'active'
-                                ? "bg-red-500/10 text-red-500 hover:bg-red-500/20 border border-red-500/20"
-                                : "bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/20 border border-emerald-500/20"
+                            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold ${
+                              user.status === "active"
+                                ? "border-rose-500/20 bg-rose-500/10 text-rose-500"
+                                : "border-emerald-500/20 bg-emerald-500/10 text-emerald-500"
                             }`}
                           >
-                            {user.status === 'active' ? <Lock size={16} /> : <Unlock size={16} />}
+                            {user.status === "active" ? <Lock size={14} /> : <Unlock size={14} />}
+                            {user.status === "active" ? t.suspend : t.activate}
                           </button>
-                          
-                          <div className="relative">
-                            <button
-                              onClick={() => setShowMenu(showMenu === user.id ? null : user.id)}
-                              className={`p-2 rounded-xl border transition-all ${
-                                darkMode ? 'bg-slate-800/80 hover:bg-slate-700 border-slate-700 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
-                              }`}
-                            >
-                              <MoreVertical size={16} />
-                            </button>
 
-                            {showMenu === user.id && (
-                              <div className={`absolute right-0 bottom-full mb-2 w-40 rounded-xl shadow-2xl z-50 overflow-hidden border ${
-                                darkMode ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800'
-                              }`}>
-                                <button
-                                  onClick={() => handleEdit(user)}
-                                  className={`w-full flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors ${
-                                    darkMode ? 'hover:bg-slate-800' : 'hover:bg-slate-100'
-                                  }`}
-                                >
-                                  <Edit3 size={14} className="text-emerald-500" /> {t.edit}
-                                </button>
-                                <button
-                                  onClick={() => handleDelete(user.id)}
-                                  className={`w-full flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-red-500 transition-colors ${
-                                    darkMode ? 'hover:bg-red-500/10' : 'hover:bg-red-500/10'
-                                  }`}
-                                >
-                                  <Trash2 size={14} /> {t.delete}
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                          <button
+                            onClick={() => handleEdit(user)}
+                            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 py-2.5 text-xs font-bold text-emerald-500"
+                          >
+                            <Edit3 size={14} />
+                            {t.edit}
+                          </button>
                         </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500">
-                      {t.noResults}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
 
-          <div className={`flex items-center justify-between p-4 border-t text-xs ${
-            darkMode ? 'border-slate-800 bg-slate-950/40 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-600'
-          }`}>
-            <p>{t.showing} <span className={`font-medium ${darkMode ? 'text-white' : 'text-slate-900'}`}>{paginatedUsers.length}</span> {t.of}</p>
-            <div className="flex items-center gap-2">
-              <button 
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className={`px-3 py-1.5 rounded-lg border disabled:opacity-50 ${
-                  darkMode ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300' : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
-                }`}
-              >
-                {t.prev}
-              </button>
-              <button 
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500 text-white font-medium shadow-md shadow-emerald-500/20 disabled:opacity-50"
-              >
-                {t.next}
-              </button>
+                        {showMenu === user.id && (
+                          <div className={`mt-2 flex overflow-hidden rounded-xl border ${
+                            isDark
+                              ? "border-slate-700 bg-slate-900"
+                              : "border-slate-200 bg-white"
+                          }`}>
+                            <button
+                              onClick={() => handleEdit(user)}
+                              className="flex flex-1 items-center justify-center gap-2 py-3 text-xs font-semibold text-emerald-500"
+                            >
+                              <Edit3 size={14} />
+                              {t.edit}
+                            </button>
+                            <div className="w-px bg-slate-500/20" />
+                            <button
+                              onClick={() => handleDelete(user.id)}
+                              className="flex flex-1 items-center justify-center gap-2 py-3 text-xs font-semibold text-rose-500"
+                            >
+                              <Trash2 size={14} />
+                              {t.delete}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Pagination */}
+          {!loading && filteredUsers.length > 0 && (
+            <div
+              className={`flex flex-col gap-3 border-t p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4 ${
+                isDark
+                  ? "border-slate-800 bg-slate-950/30"
+                  : "border-slate-200 bg-slate-50/70"
+              }`}
+            >
+              <p className="text-center text-[11px] text-slate-400 sm:text-left sm:text-xs">
+                {t.showing}{" "}
+                <span className={`font-bold ${isDark ? "text-white" : "text-slate-900"}`}>
+                  {paginatedUsers.length}
+                </span>{" "}
+                {t.of}{" "}
+                <span className={`font-bold ${isDark ? "text-white" : "text-slate-900"}`}>
+                  {filteredUsers.length}
+                </span>
+              </p>
+
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className={`flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
+                    isDark
+                      ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <ChevronLeft size={14} />
+                  <span>{t.prev}</span>
+                </button>
+
+                <span className="min-w-[65px] text-center text-xs font-bold text-emerald-500">
+                  {currentPage} / {totalPages}
+                </span>
+
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                  className="flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-white shadow-md shadow-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <span>{t.next}</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
+          )}
+        </section>
+      </main>
 
       {/* Add User Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className={`w-full max-w-lg p-6 rounded-2xl shadow-2xl border transition-all ${
-            darkMode ? 'bg-slate-900 border-emerald-500/30 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-700/50">
-              <h3 className="text-lg font-bold flex items-center gap-2">
-                <UserPlus className="text-emerald-500" size={20} />
-                {t.modalTitle}
-              </h3>
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:p-5"
+          onClick={closeAddModal}
+        >
+          <div
+            className={`my-auto flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+              isDark
+                ? "border-emerald-500/25 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-900"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`flex shrink-0 items-center justify-between border-b p-4 sm:p-5 ${
+              isDark ? "border-slate-700" : "border-slate-200"
+            }`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
+                  <UserPlus size={20} className="text-emerald-500" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-base font-bold sm:text-lg">
+                    {t.modalTitle}
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    MaamulX Platform
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={closeAddModal}
+                disabled={saving}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleAddUser} className="space-y-4 mt-4">
+            <form
+              onSubmit={handleAddUser}
+              className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5"
+            >
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.fullName}</label>
+                <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                  {t.fullName}
+                </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                   <input
@@ -817,74 +1279,78 @@ export const PlatformUsers: React.FC = () => {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                      darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
+                    className={`${inputClass} pl-10`}
                     placeholder="Ahmed Mohamed"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.username}</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                      darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
-                    placeholder="ahmed11@maamulx.com"
-                  />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                    {t.username}
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                    <input
+                      type="text"
+                      required
+                      value={formData.username}
+                      onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                      className={`${inputClass} pl-10`}
+                      placeholder="name@example.com"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.password}</label>
+
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                    {t.password}
+                  </label>
                   <div className="relative">
                     <Key className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                     <input
                       type="password"
                       required
+                      minLength={6}
                       value={formData.password}
                       onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                      className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                        darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                      }`}
+                      className={`${inputClass} pl-10`}
                       placeholder="••••••••"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.phone}</label>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                    {t.phone}
+                  </label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                     <input
-                      type="text"
+                      type="tel"
                       required
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                        darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                      }`}
-                      placeholder="+2529..."
+                      className={`${inputClass} pl-10`}
+                      placeholder="+252..."
                     />
                   </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.roleLabel}</label>
+
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                    {t.roleLabel}
+                  </label>
                   <select
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                      darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                    }`}
+                    className={inputClass}
                   >
                     <option value="owner">{t.rolesList.owner}</option>
-                    <option value="agent">{t.rolesList.agent} (Commission)</option>
+                    <option value="agent">{t.rolesList.agent}</option>
                     <option value="manager">{t.rolesList.manager}</option>
                     <option value="teacher">{t.rolesList.teacher}</option>
                     <option value="admin">{t.rolesList.admin}</option>
@@ -892,138 +1358,185 @@ export const PlatformUsers: React.FC = () => {
                 </div>
               </div>
 
-              {formData.role === 'owner' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.businessName}</label>
-                    <input
-                      type="text"
-                      value={formData.business_name}
-                      onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
-                      className={`w-full border rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-emerald-500 ${
-                        darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-                      }`}
-                      placeholder="Magaca Dugsiga ama Maqaayadda"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.businessType}</label>
-                    <select
-                      value={formData.business_type}
-                      onChange={(e) => setFormData({ ...formData, business_type: e.target.value })}
-                      className={`w-full border rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-emerald-500 ${
-                        darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-                      }`}
-                    >
-                      <option value="school">{t.school}</option>
-                      <option value="restaurant">{t.restaurant}</option>
-                      <option value="services">{t.services}</option>
-                      <option value="retail">{t.retail}</option>
-                    </select>
-                  </div>
+              {formData.role === "agent" && (
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-5 text-amber-500">
+                  Agent accounts must be created through the secure Platform Agent invitation workflow. This form does not create an Agent Auth account.
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-700/50">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className={`px-4 py-2 rounded-xl border text-sm font-medium ${
-                    darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {t.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25 hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50"
-                >
-                  {loading ? "Fadlan sug..." : t.save}
-                </button>
-              </div>
+              {formData.role === "owner" && (
+                <div className="space-y-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 sm:p-4">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-500">
+                    <Building2 size={15} />
+                    Business Information
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                        {t.businessName}
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.business_name}
+                        onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
+                        className={inputClass}
+                        placeholder="Business name"
+                      />
+                    </div>
+
+                    <div className="min-w-0">
+                      <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                        {t.businessType}
+                      </label>
+                      <select
+                        value={formData.business_type}
+                        onChange={(e) => setFormData({ ...formData, business_type: e.target.value })}
+                        className={inputClass}
+                      >
+                        <option value="school">{t.school}</option>
+                        <option value="restaurant">{t.restaurant}</option>
+                        <option value="services">{t.services}</option>
+                        <option value="retail">{t.retail}</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
             </form>
+
+            <div className={`flex shrink-0 flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end sm:p-5 ${
+              isDark ? "border-slate-700 bg-slate-900" : "border-slate-200 bg-white"
+            }`}>
+              <button
+                type="button"
+                onClick={closeAddModal}
+                disabled={saving}
+                className={`rounded-xl border px-5 py-2.5 text-sm font-semibold ${
+                  isDark
+                    ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    : "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {t.cancel}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const form = document.querySelector<HTMLFormElement>(
+                    "#add-platform-user-form"
+                  );
+                  form?.requestSubmit();
+                }}
+                disabled={saving || formData.role === "agent"}
+                className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving && <Loader2 size={16} className="animate-spin" />}
+                {saving ? "Fadlan sug..." : t.save}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Edit User Modal */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className={`w-full max-w-md rounded-2xl p-6 shadow-2xl border transition-all ${
-            darkMode ? 'bg-slate-900 border-emerald-500/30 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-700/50 mb-4">
-              <h3 className="text-lg font-bold flex items-center gap-2">
-                <Edit3 className="text-emerald-500" size={20} />
-                {t.editUserTitle}
-              </h3>
-              <button 
+      {isEditModalOpen && selectedUser && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:p-5"
+          onClick={() => !saving && setIsEditModalOpen(false)}
+        >
+          <div
+            className={`my-auto w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl ${
+              isDark
+                ? "border-emerald-500/25 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-900"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`flex items-center justify-between border-b p-4 sm:p-5 ${
+              isDark ? "border-slate-700" : "border-slate-200"
+            }`}>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
+                  <Edit3 size={19} className="text-emerald-500" />
+                </div>
+                <h3 className="font-bold">{t.editUserTitle}</h3>
+              </div>
+
+              <button
                 onClick={() => setIsEditModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"
               >
-                <X size={20} />
+                <X size={19} />
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 p-4 sm:p-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.fullName}</label>
+                <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                  {t.fullName}
+                </label>
                 <input
                   type="text"
-                  className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                    darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.username}</label>
+                <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                  {t.username}
+                </label>
                 <input
                   type="text"
-                  className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                    darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
                   value={editForm.username}
                   onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1 text-slate-400">{t.phone}</label>
+                <label className="mb-1.5 block text-xs font-bold text-slate-400">
+                  {t.phone}
+                </label>
                 <input
-                  type="text"
-                  className={`w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 ${
-                    darkMode ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
+                  type="tel"
                   value={editForm.phone}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  className={inputClass}
                 />
               </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-700/50">
-                <button
-                  onClick={() => setIsEditModalOpen(false)}
-                  className={`px-4 py-2 rounded-xl border text-sm font-medium ${
-                    darkMode ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {t.cancel}
-                </button>
-                <button
-                  onClick={saveEdit}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25 hover:bg-emerald-600"
-                >
-                  {t.save}
-                </button>
-              </div>
+            <div className={`flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end sm:p-5 ${
+              isDark ? "border-slate-700" : "border-slate-200"
+            }`}>
+              <button
+                onClick={() => setIsEditModalOpen(false)}
+                disabled={saving}
+                className={`rounded-xl border px-5 py-2.5 text-sm font-semibold ${
+                  isDark
+                    ? "border-slate-700 bg-slate-800 text-slate-300"
+                    : "border-slate-200 bg-slate-100 text-slate-700"
+                }`}
+              >
+                {t.cancel}
+              </button>
+
+              <button
+                onClick={saveEdit}
+                disabled={saving}
+                className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+              >
+                {saving && <Loader2 size={15} className="animate-spin" />}
+                {saving ? "Saving..." : t.save}
+              </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 };

@@ -1,6 +1,5 @@
-// src/offline/syncManager.ts
-
 import { supabase } from "../lib/supabase";
+import { db } from "./db";
 
 import {
   getPendingSyncItems,
@@ -20,7 +19,6 @@ let syncing = false;
 let initialized = false;
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
-
 let onlineHandler: (() => void) | null = null;
 
 /* =========================================================
@@ -65,13 +63,6 @@ function sleep(ms: number): Promise<void> {
    SYNC STATE
 ========================================================= */
 
-/**
- * Returns true while offline synchronization is running.
- *
- * Waxaa isticmaali kara:
- *
- * import { isSyncing } from "./offline/syncManager";
- */
 export function isSyncing(): boolean {
   return syncing;
 }
@@ -114,7 +105,6 @@ function getStudentMutation(item: SyncQueueItem) {
     ) as "create" | "update" | "archive",
 
     studentId: item.recordId,
-
     schoolId: item.schoolId,
 
     branchId:
@@ -122,32 +112,14 @@ function getStudentMutation(item: SyncQueueItem) {
       item.branchId ??
       null,
 
-    classId:
-      raw.__class_id ??
-      null,
+    classId: raw.__class_id ?? null,
+    academicYear: raw.__academic_year ?? null,
+    relationId: raw.__relation_id ?? null,
+    photoBlob: raw.__photo_blob ?? null,
+    photoName: raw.__photo_name ?? "student.jpg",
+    photoType: raw.__photo_type ?? "image/jpeg",
 
-    academicYear:
-      raw.__academic_year ??
-      null,
-
-    relationId:
-      raw.__relation_id ??
-      null,
-
-    photoBlob:
-      raw.__photo_blob ??
-      null,
-
-    photoName:
-      raw.__photo_name ??
-      "student.jpg",
-
-    photoType:
-      raw.__photo_type ??
-      "image/jpeg",
-
-    studentPayload:
-      cleanStudentPayload(raw),
+    studentPayload: cleanStudentPayload(raw),
   };
 }
 
@@ -187,24 +159,19 @@ async function uploadStudentPhoto(
   const path =
     `${schoolId}/${studentId}/${Date.now()}.${safeExtension}`;
 
-  const { error } =
-    await supabase.storage
-      .from("student_img")
-      .upload(path, file, {
-        cacheControl: "31536000",
-        upsert: true,
-        contentType:
-          contentType || "image/jpeg",
-      });
+  const { error } = await supabase.storage
+    .from("student_img")
+    .upload(path, file, {
+      cacheControl: "31536000",
+      upsert: true,
+      contentType: contentType || "image/jpeg",
+    });
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
-  const { data } =
-    supabase.storage
-      .from("student_img")
-      .getPublicUrl(path);
+  const { data } = supabase.storage
+    .from("student_img")
+    .getPublicUrl(path);
 
   return data.publicUrl;
 }
@@ -216,8 +183,7 @@ async function uploadStudentPhoto(
 async function syncStudentMutation(
   item: SyncQueueItem
 ): Promise<void> {
-  const mutation =
-    getStudentMutation(item);
+  const mutation = getStudentMutation(item);
 
   if (!isOnline()) {
     throw new Error("Network is offline.");
@@ -230,9 +196,7 @@ async function syncStudentMutation(
   if (mutation.type === "create") {
     let payload = {
       ...mutation.studentPayload,
-
       id: mutation.studentId,
-
       school_id: mutation.schoolId,
 
       school_branch_id:
@@ -240,44 +204,22 @@ async function syncStudentMutation(
         mutation.branchId,
     };
 
-    /* -----------------------------------------------------
-       PHOTO
-    ----------------------------------------------------- */
-
-    if (
-      mutation.photoBlob instanceof Blob
-    ) {
-      payload.photo_url =
-        await uploadStudentPhoto(
-          mutation.photoBlob,
-          mutation.schoolId,
-          mutation.studentId,
-          mutation.photoName,
-          mutation.photoType
-        );
+    if (mutation.photoBlob instanceof Blob) {
+      payload.photo_url = await uploadStudentPhoto(
+        mutation.photoBlob,
+        mutation.schoolId,
+        mutation.studentId,
+        mutation.photoName,
+        mutation.photoType
+      );
     }
 
-    /* -----------------------------------------------------
-       INSERT STUDENT
-    ----------------------------------------------------- */
-
-    const {
-      error: studentError,
-    } = await supabase
+    const { error: studentError } = await supabase
       .from("students")
       .insert(payload);
 
     if (studentError) {
-      /*
-       * Connection may disappear after Supabase
-       * successfully commits the insert.
-       *
-       * If ID already exists, consider create completed.
-       */
-
-      if (
-        studentError.code !== "23505"
-      ) {
+      if (studentError.code !== "23505") {
         throw studentError;
       }
 
@@ -291,45 +233,24 @@ async function syncStudentMutation(
         .eq("school_id", mutation.schoolId)
         .maybeSingle();
 
-      if (existingError) {
-        throw existingError;
-      }
-
-      if (!existingStudent) {
-        throw studentError;
-      }
+      if (existingError) throw existingError;
+      if (!existingStudent) throw studentError;
     }
 
-    /* -----------------------------------------------------
-       STUDENT CLASS RELATION
-    ----------------------------------------------------- */
+    /* STUDENT CLASS RELATION */
 
     if (mutation.classId) {
       const relationPayload = {
-        student_id:
-          mutation.studentId,
-
-        class_id:
-          mutation.classId,
-
-        academic_year:
-          mutation.academicYear,
-
-        school_branch_id:
-          mutation.branchId,
-
+        student_id: mutation.studentId,
+        class_id: mutation.classId,
+        academic_year: mutation.academicYear,
+        school_branch_id: mutation.branchId,
         status: "active",
       };
 
-      const {
-        error: relationError,
-      } = await supabase
+      const { error: relationError } = await supabase
         .from("student_classes")
         .insert(relationPayload);
-
-      /*
-       * If relation already exists, continue.
-       */
 
       if (
         relationError &&
@@ -349,173 +270,80 @@ async function syncStudentMutation(
   if (mutation.type === "update") {
     let payload = {
       ...mutation.studentPayload,
-
-      school_id:
-        mutation.schoolId,
+      school_id: mutation.schoolId,
     };
 
-    /* -----------------------------------------------------
-       PHOTO
-    ----------------------------------------------------- */
-
-    if (
-      mutation.photoBlob instanceof Blob
-    ) {
-      payload.photo_url =
-        await uploadStudentPhoto(
-          mutation.photoBlob,
-          mutation.schoolId,
-          mutation.studentId,
-          mutation.photoName,
-          mutation.photoType
-        );
+    if (mutation.photoBlob instanceof Blob) {
+      payload.photo_url = await uploadStudentPhoto(
+        mutation.photoBlob,
+        mutation.schoolId,
+        mutation.studentId,
+        mutation.photoName,
+        mutation.photoType
+      );
     }
-
-    /*
-     * ID should never be updated.
-     */
 
     delete payload.id;
 
-    /* -----------------------------------------------------
-       UPDATE STUDENT
-    ----------------------------------------------------- */
-
-    const {
-      error: studentError,
-    } = await supabase
+    const { error: studentError } = await supabase
       .from("students")
       .update(payload)
       .eq("id", mutation.studentId)
       .eq("school_id", mutation.schoolId);
 
-    if (studentError) {
-      throw studentError;
-    }
+    if (studentError) throw studentError;
 
-    /* -----------------------------------------------------
-       UPDATE STUDENT CLASS
-    ----------------------------------------------------- */
+    /* UPDATE STUDENT CLASS */
 
     if (mutation.classId) {
-      /* ---------------------------------------------------
-         EXISTING RELATION
-      --------------------------------------------------- */
-
       if (mutation.relationId) {
-        const {
-          error: relationError,
-        } = await supabase
+        const { error: relationError } = await supabase
           .from("student_classes")
           .update({
-            class_id:
-              mutation.classId,
-
-            academic_year:
-              mutation.academicYear,
-
-            school_branch_id:
-              mutation.branchId,
-
+            class_id: mutation.classId,
+            academic_year: mutation.academicYear,
+            school_branch_id: mutation.branchId,
             status: "active",
           })
-          .eq(
-            "id",
-            mutation.relationId
-          )
-          .eq(
-            "student_id",
-            mutation.studentId
-          );
+          .eq("id", mutation.relationId)
+          .eq("student_id", mutation.studentId);
 
-        if (relationError) {
-          throw relationError;
-        }
-      }
-
-      /* ---------------------------------------------------
-         FIND EXISTING ACTIVE RELATION
-      --------------------------------------------------- */
-
-      else {
+        if (relationError) throw relationError;
+      } else {
         const {
           data: activeRelation,
           error: findError,
         } = await supabase
           .from("student_classes")
           .select("id")
-          .eq(
-            "student_id",
-            mutation.studentId
-          )
-          .eq(
-            "status",
-            "active"
-          )
+          .eq("student_id", mutation.studentId)
+          .eq("status", "active")
           .limit(1)
           .maybeSingle();
 
-        if (findError) {
-          throw findError;
-        }
-
-        /* -----------------------------------------------
-           UPDATE FOUND RELATION
-        ----------------------------------------------- */
+        if (findError) throw findError;
 
         if (activeRelation?.id) {
-          const {
-            error: relationError,
-          } = await supabase
+          const { error: relationError } = await supabase
             .from("student_classes")
             .update({
-              class_id:
-                mutation.classId,
-
-              academic_year:
-                mutation.academicYear,
-
-              school_branch_id:
-                mutation.branchId,
-
+              class_id: mutation.classId,
+              academic_year: mutation.academicYear,
+              school_branch_id: mutation.branchId,
               status: "active",
             })
-            .eq(
-              "id",
-              activeRelation.id
-            )
-            .eq(
-              "student_id",
-              mutation.studentId
-            );
+            .eq("id", activeRelation.id)
+            .eq("student_id", mutation.studentId);
 
-          if (relationError) {
-            throw relationError;
-          }
-        }
-
-        /* -----------------------------------------------
-           CREATE NEW RELATION
-        ----------------------------------------------- */
-
-        else {
-          const {
-            error: relationError,
-          } = await supabase
+          if (relationError) throw relationError;
+        } else {
+          const { error: relationError } = await supabase
             .from("student_classes")
             .insert({
-              student_id:
-                mutation.studentId,
-
-              class_id:
-                mutation.classId,
-
-              academic_year:
-                mutation.academicYear,
-
-              school_branch_id:
-                mutation.branchId,
-
+              student_id: mutation.studentId,
+              class_id: mutation.classId,
+              academic_year: mutation.academicYear,
+              school_branch_id: mutation.branchId,
               status: "active",
             });
 
@@ -537,25 +365,13 @@ async function syncStudentMutation(
   ======================================================= */
 
   if (mutation.type === "archive") {
-    const {
-      error,
-    } = await supabase
+    const { error } = await supabase
       .from("students")
-      .update({
-        status: "inactive",
-      })
-      .eq(
-        "id",
-        mutation.studentId
-      )
-      .eq(
-        "school_id",
-        mutation.schoolId
-      );
+      .update({ status: "inactive" })
+      .eq("id", mutation.studentId)
+      .eq("school_id", mutation.schoolId);
 
-    if (error) {
-      throw error;
-    }
+    if (error) throw error;
   }
 }
 
@@ -566,33 +382,24 @@ async function syncStudentMutation(
 async function syncSchoolSettings(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = {
-    ...(item.payload || {}),
-  };
+  const payload = { ...(item.payload || {}) };
 
   delete payload.id;
   delete payload.created_at;
   delete payload.updated_at;
   delete payload.cached_at;
 
-  const {
-    error,
-  } = await supabase
+  const { error } = await supabase
     .from("school_settings")
     .upsert(
       {
         ...payload,
-        school_id:
-          item.schoolId,
+        school_id: item.schoolId,
       },
-      {
-        onConflict: "school_id",
-      }
+      { onConflict: "school_id" }
     );
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 }
 
 /* =========================================================
@@ -602,81 +409,193 @@ async function syncSchoolSettings(
 async function syncSchool(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = {
-    ...(item.payload || {}),
-  };
+  const payload = { ...(item.payload || {}) };
 
   delete payload.cached_at;
 
-  /* -------------------------------------------------------
-     CREATE
-  ------------------------------------------------------- */
-
-  if (
-    item.operation === "create"
-  ) {
-    const {
-      error,
-    } = await supabase
+  if (item.operation === "create") {
+    const { error } = await supabase
       .from("schools")
       .insert({
         ...payload,
         id: item.recordId,
       });
 
-    if (
-      error &&
-      error.code !== "23505"
-    ) {
+    if (error && error.code !== "23505") {
       throw error;
     }
 
     return;
   }
 
-  /* -------------------------------------------------------
-     UPDATE
-  ------------------------------------------------------- */
-
-  if (
-    item.operation === "update"
-  ) {
+  if (item.operation === "update") {
     delete payload.id;
 
-    const {
-      error,
-    } = await supabase
+    const { error } = await supabase
       .from("schools")
       .update(payload)
-      .eq(
-        "id",
-        item.recordId
-      );
+      .eq("id", item.recordId);
+
+    if (error) throw error;
+    return;
+  }
+
+  const { error } = await supabase
+    .from("schools")
+    .delete()
+    .eq("id", item.recordId);
+
+  if (error) throw error;
+}
+
+/* =========================================================
+   EXAM MUTATION
+========================================================= */
+
+async function syncExamMutation(
+  item: SyncQueueItem
+): Promise<void> {
+  const payload = { ...(item.payload || {}) };
+
+  delete payload.cached_at;
+  delete payload.updated_at;
+
+  if (item.operation === "create") {
+    const { error } = await supabase
+      .from("exams")
+      .insert({
+        ...payload,
+        id: item.recordId,
+        school_id: item.schoolId,
+      });
 
     if (error) {
-      throw error;
+      if (error.code !== "23505") throw error;
+
+      const {
+        data,
+        error: lookupError,
+      } = await supabase
+        .from("exams")
+        .select("id")
+        .eq("id", item.recordId)
+        .eq("school_id", item.schoolId)
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+      if (!data) throw error;
     }
 
     return;
   }
 
-  /* -------------------------------------------------------
-     DELETE
-  ------------------------------------------------------- */
+  let query: any;
 
-  const {
-    error,
-  } = await supabase
-    .from("schools")
-    .delete()
-    .eq(
-      "id",
-      item.recordId
-    );
+  if (item.operation === "update") {
+    delete payload.id;
 
-  if (error) {
-    throw error;
+    query = supabase
+      .from("exams")
+      .update(payload)
+      .eq("id", item.recordId)
+      .eq("school_id", item.schoolId);
+  } else {
+    query = supabase
+      .from("exams")
+      .delete()
+      .eq("id", item.recordId)
+      .eq("school_id", item.schoolId);
   }
+
+  // Manager mutations stay inside the manager's assigned branch.
+  if (item.branchId) {
+    query = query.eq("school_branch_id", item.branchId);
+  }
+
+  const { error } = await query;
+
+  if (error) throw error;
+}
+
+/* =========================================================
+   EXAM PAPER FILE UPLOAD
+========================================================= */
+
+async function syncExamPaperUpload(
+  item: SyncQueueItem
+): Promise<void> {
+  const raw = { ...(item.payload || {}) };
+
+  const file = raw._offline_file_blob;
+  const bucket = String(
+    raw._offline_bucket || "exam-papers"
+  );
+
+  const contentType = String(
+    raw._offline_file_type || "application/octet-stream"
+  );
+
+  if (!(file instanceof Blob)) {
+    throw new Error(
+      "Offline exam paper file is missing from the local queue."
+    );
+  }
+
+  if (!isOnline()) {
+    throw new Error("Network is offline.");
+  }
+
+  delete raw._offline_file_blob;
+  delete raw._offline_file_type;
+  delete raw._offline_bucket;
+  delete raw.cached_at;
+
+  const filePath = String(raw.file_path || "");
+
+  if (!filePath) {
+    throw new Error("Exam paper storage path is missing.");
+  }
+
+  // upsert makes retries safe if Storage succeeded before the connection dropped.
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(filePath, file, {
+      upsert: true,
+      contentType,
+      cacheControl: "3600",
+    });
+
+  if (uploadError) throw uploadError;
+
+  const { error: insertError } = await supabase
+    .from("exam_papers")
+    .insert({
+      ...raw,
+      id: item.recordId,
+    });
+
+  if (insertError) {
+    if (insertError.code !== "23505") {
+      throw insertError;
+    }
+
+    const {
+      data: existing,
+      error: lookupError,
+    } = await supabase
+      .from("exam_papers")
+      .select("id")
+      .eq("id", item.recordId)
+      .maybeSingle();
+
+    if (lookupError) throw lookupError;
+    if (!existing) throw insertError;
+  }
+
+  await db.examPapers.update(item.recordId, {
+    _offline_pending: false,
+    cached_at: new Date().toISOString(),
+  });
 }
 
 /* =========================================================
@@ -686,89 +605,44 @@ async function syncSchool(
 async function syncGeneric(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = {
-    ...(item.payload || {}),
-  };
+  const payload = { ...(item.payload || {}) };
 
   delete payload.cached_at;
   delete payload.updated_at;
 
-  /* -------------------------------------------------------
-     CREATE
-  ------------------------------------------------------- */
-
-  if (
-    item.operation === "create"
-  ) {
-    const {
-      error,
-    } = await supabase
+  if (item.operation === "create") {
+    const { error } = await supabase
       .from(item.entity)
       .insert({
         ...payload,
-        id:
-          payload.id ??
-          item.recordId,
+        id: payload.id ?? item.recordId,
       });
 
-    /*
-     * Duplicate ID means it may already
-     * have been synced successfully.
-     */
-
-    if (
-      error &&
-      error.code !== "23505"
-    ) {
+    if (error && error.code !== "23505") {
       throw error;
     }
 
     return;
   }
 
-  /* -------------------------------------------------------
-     UPDATE
-  ------------------------------------------------------- */
-
-  if (
-    item.operation === "update"
-  ) {
+  if (item.operation === "update") {
     delete payload.id;
 
-    const {
-      error,
-    } = await supabase
+    const { error } = await supabase
       .from(item.entity)
       .update(payload)
-      .eq(
-        "id",
-        item.recordId
-      );
+      .eq("id", item.recordId);
 
-    if (error) {
-      throw error;
-    }
-
+    if (error) throw error;
     return;
   }
 
-  /* -------------------------------------------------------
-     DELETE
-  ------------------------------------------------------- */
-
-  const {
-    error,
-  } = await supabase
+  const { error } = await supabase
     .from(item.entity)
     .delete()
-    .eq(
-      "id",
-      item.recordId
-    );
+    .eq("id", item.recordId);
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 }
 
 /* =========================================================
@@ -778,41 +652,46 @@ async function syncGeneric(
 async function syncSingleItem(
   item: SyncQueueItem
 ): Promise<void> {
-  /* -------------------------------------------------------
-     STUDENTS
-  ------------------------------------------------------- */
+  /* STUDENTS */
 
   if (isStudentMutation(item)) {
     await syncStudentMutation(item);
     return;
   }
 
-  /* -------------------------------------------------------
-     SCHOOL SETTINGS
-  ------------------------------------------------------- */
+  /* SCHOOL SETTINGS */
 
-  if (
-    item.entity ===
-    "school_settings"
-  ) {
+  if (item.entity === "school_settings") {
     await syncSchoolSettings(item);
     return;
   }
 
-  /* -------------------------------------------------------
-     SCHOOLS
-  ------------------------------------------------------- */
+  /* SCHOOLS */
 
-  if (
-    item.entity === "schools"
-  ) {
+  if (item.entity === "schools") {
     await syncSchool(item);
     return;
   }
 
-  /* -------------------------------------------------------
-     GENERIC
-  ------------------------------------------------------- */
+  /* EXAMS */
+
+  if (item.entity === "exams") {
+    await syncExamMutation(item);
+    return;
+  }
+
+  /* EXAM PAPER FILE UPLOAD */
+
+  if (
+    item.entity === "exam_papers" &&
+    item.operation === "create" &&
+    item.payload?._offline_file_blob
+  ) {
+    await syncExamPaperUpload(item);
+    return;
+  }
+
+  /* GENERIC */
 
   await syncGeneric(item);
 }
@@ -822,14 +701,7 @@ async function syncSingleItem(
 ========================================================= */
 
 export async function syncOfflineData() {
-  /*
-   * Do not start multiple sync operations.
-   */
-
-  if (
-    syncing ||
-    !isOnline()
-  ) {
+  if (syncing || !isOnline()) {
     return {
       synced: 0,
       failed: 0,
@@ -843,70 +715,25 @@ export async function syncOfflineData() {
   let failed = 0;
 
   try {
-    /* -----------------------------------------------------
-       RECOVER STALE ITEMS
-    ----------------------------------------------------- */
-
     await recoverStaleSyncItems();
 
-    /* -----------------------------------------------------
-       GET PENDING ITEMS
-    ----------------------------------------------------- */
-
-    const items =
-      await getPendingSyncItems();
-
-    /* -----------------------------------------------------
-       PROCESS QUEUE
-    ----------------------------------------------------- */
+    const items = await getPendingSyncItems();
 
     for (const item of items) {
-      /*
-       * Internet disappeared.
-       */
+      if (!isOnline()) break;
 
-      if (!isOnline()) {
-        break;
-      }
+      if (item.id == null) continue;
 
-      /*
-       * Queue item without ID cannot be processed.
-       */
-
-      if (item.id == null) {
-        continue;
-      }
-
-      /* ---------------------------------------------------
-         MARK SYNCING
-      --------------------------------------------------- */
-
-      await markSyncing(
-        item.id
-      );
+      await markSyncing(item.id);
 
       try {
-        /* -------------------------------------------------
-           SYNC
-        ------------------------------------------------- */
-
         await syncSingleItem(item);
 
-        /* -------------------------------------------------
-           REMOVE FROM QUEUE
-        ------------------------------------------------- */
-
-        await markSyncCompleted(
-          item.id
-        );
+        await markSyncCompleted(item.id);
 
         synced += 1;
       } catch (error) {
         failed += 1;
-
-        /* -----------------------------------------------
-           SAVE ERROR
-        ----------------------------------------------- */
 
         await markSyncFailed(
           item.id,
@@ -915,26 +742,13 @@ export async function syncOfflineData() {
             : String(error)
         );
 
-        /*
-         * Continue processing other queue items.
-         *
-         * Queue order remains preserved because
-         * getPendingSyncItems() returns items ordered
-         * by creation time.
-         */
-
         continue;
       }
     }
 
-    /* -----------------------------------------------------
-       REMAINING
-    ----------------------------------------------------- */
-
-    const remaining =
-      (
-        await getPendingSyncItems()
-      ).length;
+    const remaining = (
+      await getPendingSyncItems()
+    ).length;
 
     return {
       synced,
@@ -964,24 +778,11 @@ export async function syncWithRetry(
     attempt < maxRetries;
     attempt += 1
   ) {
-    /* -----------------------------------------------------
-       OFFLINE
-    ----------------------------------------------------- */
-
     if (!isOnline()) {
       return lastResult;
     }
 
-    /* -----------------------------------------------------
-       SYNC
-    ----------------------------------------------------- */
-
-    lastResult =
-      await syncOfflineData();
-
-    /* -----------------------------------------------------
-       COMPLETE
-    ----------------------------------------------------- */
+    lastResult = await syncOfflineData();
 
     if (
       lastResult.remaining === 0 ||
@@ -990,16 +791,8 @@ export async function syncWithRetry(
       return lastResult;
     }
 
-    /* -----------------------------------------------------
-       WAIT BEFORE NEXT RETRY
-    ----------------------------------------------------- */
-
-    if (
-      attempt < maxRetries - 1
-    ) {
-      await sleep(
-        1000 * 2 ** attempt
-      );
+    if (attempt < maxRetries - 1) {
+      await sleep(1000 * 2 ** attempt);
     }
   }
 
@@ -1011,10 +804,6 @@ export async function syncWithRetry(
 ========================================================= */
 
 export function initializeOfflineSync(): void {
-  /*
-   * Browser only.
-   */
-
   if (
     initialized ||
     typeof window === "undefined"
@@ -1024,15 +813,7 @@ export function initializeOfflineSync(): void {
 
   initialized = true;
 
-  /* -------------------------------------------------------
-     INITIAL SYNC
-  ------------------------------------------------------- */
-
   void syncWithRetry();
-
-  /* -------------------------------------------------------
-     INTERNET RETURNS
-  ------------------------------------------------------- */
 
   onlineHandler = () => {
     void syncWithRetry();
@@ -1043,16 +824,11 @@ export function initializeOfflineSync(): void {
     onlineHandler
   );
 
-  /* -------------------------------------------------------
-     PERIODIC SYNC
-  ------------------------------------------------------- */
-
-  intervalId =
-    setInterval(() => {
-      if (isOnline()) {
-        void syncWithRetry();
-      }
-    }, 60_000);
+  intervalId = setInterval(() => {
+    if (isOnline()) {
+      void syncWithRetry();
+    }
+  }, 60_000);
 }
 
 /* =========================================================
@@ -1060,10 +836,6 @@ export function initializeOfflineSync(): void {
 ========================================================= */
 
 export function stopOfflineSync(): void {
-  /* -------------------------------------------------------
-     REMOVE ONLINE LISTENER
-  ------------------------------------------------------- */
-
   if (
     typeof window !== "undefined" &&
     onlineHandler
@@ -1074,24 +846,12 @@ export function stopOfflineSync(): void {
     );
   }
 
-  /* -------------------------------------------------------
-     CLEAR INTERVAL
-  ------------------------------------------------------- */
-
   if (intervalId) {
-    clearInterval(
-      intervalId
-    );
-
+    clearInterval(intervalId);
     intervalId = null;
   }
 
-  /* -------------------------------------------------------
-     RESET
-  ------------------------------------------------------- */
-
   onlineHandler = null;
-
   initialized = false;
 }
 
@@ -1110,9 +870,7 @@ export async function syncNow() {
 export async function syncNowWithRetry(
   maxRetries = 3
 ) {
-  return syncWithRetry(
-    maxRetries
-  );
+  return syncWithRetry(maxRetries);
 }
 
 /* =========================================================

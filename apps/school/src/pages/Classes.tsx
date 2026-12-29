@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Building2, Edit3, Filter, Layers, Loader2, PlusCircle, Presentation, RefreshCw, Search, ShieldCheck, Trash2, Users, WifiOff, X } from 'lucide-react';
+import { BookMarked, BookOpen, Building2, Check, Edit3, Filter, Layers, Loader2, PlusCircle, Presentation, RefreshCw, Search, ShieldCheck, Trash2, Users, WifiOff, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useApp } from '../contexts/appContext';
 import { useAuthStore } from '../lib/authStore';
@@ -8,8 +8,13 @@ import { NetworkSensor } from '../components/common/NetworkSensor';
 
 type Role = 'owner' | 'manager' | 'registrar' | '';
 type ClassStatus = 'active' | 'inactive';
+type ActiveTab = 'classes' | 'grade_subjects';
 type SchoolBranch = { id: string; branch_name: string; branch_code?: string | null };
 type SchoolClass = { id: string; school_id: string; school_branch_id: string | null; class_name: string; grade: string | null; capacity: number | null; status: ClassStatus; created_at?: string; [key: string]: unknown };
+type SubjectItem = { id: string; subject_name: string; subject_code?: string | null };
+type TeacherItem = { id: string; first_name?: string | null; last_name?: string | null; full_name?: string | null; teacher_name?: string | null };
+type TeacherAssignmentItem = { teacher_id: string; subject_id: string; class_id: string };
+type GradeSubjectRow = { id?: string; school_id: string; grade: string; subject_id: string };
 type FormData = { class_name: string; grade: string; capacity: string; status: ClassStatus };
 type Mutation =
   | { id: string; type: 'insert'; payload: Record<string, unknown>; localClassId: string; queuedAt: number }
@@ -17,16 +22,178 @@ type Mutation =
   | { id: string; type: 'delete'; classId: string; schoolId: string; branchId: string | null; queuedAt: number };
 
 const translations = {
-  so: { title:'Maamulka Fasallada', subtitle:'Abuur, wax ka beddel, oo la soco fasallada iyo heerarka dugsiga', search:'Ku raadi magaca fasalka ama heerka...', add:'Fasal Cusub Ku Dar', total:'Wadarta Fasallada', activeTotal:'Fasallada Shaqeeya', name:'Magaca Fasalka', grade:'Heerka / Sannadka', capacity:'Tirada Ardayda Qaadaysa', status:'Xaaladda', actions:'Ficillada', save:'Keydso', cancel:'Jooji', active:'Shaqeynaya', inactive:'Aan shaqaynayn', create:'Diiwaangelinta Fasal Cusub', edit:'Wax ka beddel Fasalka', confirmDelete:'Tirtir', deleteTitle: 'Tirtiridda Fasalka', deleteHint: 'Xogtan dib loo soo celin karo ma ahan. Ma hubtaa inaad tirtirto fasalkan?', noClasses:'Wax fasal ah lama helin.', offline:'Offline ayaad ku jirtaa. Xogta la kaydiyey ayaa la isticmaalayaa.', online:'Online', refresh:'Refresh', refreshing:'Waa la cusboonaysiinayaa...', access:'Kaliya Owner, Manager, iyo Registrar ayaa geli kara boggan.', missingSchool:'Xogta dugsiga lama helin. Fadlan mar kale gal.', missingBranch:'Akoonkaagu ma laha laan loo xilsaaray.', branchScope:'Waxaad arkaysaa fasallada laanta laguu xilsaaray.', schoolScope:'Waxaad arkaysaa fasallada dugsigaaga.', saveError:'Fasalka lama kaydin karin.', deleteError:'Fasalka lama tirtiri karin.', classNameRequired:'Fadlan geli magaca fasalka.', pending:'Isbeddello sugaya isku-waafajin', all:'Dhammaan', restricted:'Gelitaanka waa la xaddiday', branch:'Laanta', allBranches:'Dhammaan Laamaha', chooseBranch:'Dooro laanta fasalka', allGrades:'Dhammaan Heerarka', gradeLabel:'Heerka Grade' },
-  en: { title:'Class Management', subtitle:'Create, update, and monitor school classes and grade levels', search:'Search by class name or grade level...', add:'Add New Class', total:'Total Classes', activeTotal:'Active Classes', name:'Class Name', grade:'Grade Level', capacity:'Student Capacity', status:'Status', actions:'Actions', save:'Save', cancel:'Cancel', active:'Active', inactive:'Inactive', create:'Register New Class', edit:'Edit Class', confirmDelete:'Delete', deleteTitle: 'Delete Class', deleteHint: 'This action cannot be undone. Are you sure you want to delete this class?', noClasses:'No classes found.', offline:'You are offline. Showing saved data.', online:'Online', refresh:'Refresh', refreshing:'Refreshing...', access:'Only Owner, Manager, and Registrar can access this page.', missingSchool:'School information is missing. Please sign in again.', missingBranch:'Your account has no assigned branch.', branchScope:'Showing classes for your assigned branch.', schoolScope:'Showing classes for your school.', saveError:'Could not save the class.', deleteError:'Could not delete the class.', classNameRequired:'Please enter a class name.', pending:'Changes waiting to sync', all:'All', restricted:'Access restricted', branch:'Branch', allBranches:'All Branches', chooseBranch:'Choose class branch', allGrades:'All Grade Levels', gradeLabel:'Grade Level' },
-  am: { title:'የክፍል አስተዳደር', subtitle:'የትምህርት ቤት ክፍሎችን እና ደረጃዎችን ይፍጠሩ፣ ያዘምኑ እና ይቆጣጠሩ', search:'በክፍል ስም ወይም ደረጃ ይፈልጉ...', add:'አዲስ ክፍል ጨምር', total:'ጠቅላላ ክፍሎች', activeTotal:'ንቁ ክፍሎች', name:'የክፍል ስም', grade:'የደረጃ መጠን', capacity:'የተማሪዎች አቅም', status:'ሁኔታ', actions:'ድርጊቶች', save:'አስቀምጥ', cancel:'ሰርዝ', active:'ንቁ', inactive:'የቦዘነ', create:'አዲስ ክፍል መመዝገቢያ', edit:'ክፍል አርትዕ', confirmDelete:'ሰርዝ', deleteTitle: 'ክፍል ሰርዝ', deleteHint: 'ይህ ድርጊት አይመለስም። እርግጠኛ ነዎት መሰረዝ ይፈልጋሉ?', noClasses:'ምንም ክፍል አልተገኘም።', offline:'ከመስመር ውጭ ነዎት። የተቀመጠ ውሂብ እየታየ ነው።', online:'Online', refresh:'አድስ', refreshing:'በማደስ ላይ...', access:'ይህን ገጽ Owner፣ Manager እና Registrar ብቻ ማየት ይችላሉ።', missingSchool:'የትምህርት ቤት መረጃ የለም።', missingBranch:'ለመለያዎ ቅርንጫፍ አልተመደበም።', branchScope:'ለእርስዎ የተመደበው ቅርንጫፍ ክፍሎች ብቻ እያዩ ነው።', schoolScope:'የትምህርት ቤትዎን ክፍሎች እያዩ ነው።', saveError:'ክፍሉን ማስቀመጥ አልተቻለም።', deleteError:'ክፍሉን መሰረዝ አልተቻለም።', classNameRequired:'እባክዎ የክፍል ስም ያስገቡ።', pending:'ለማመሳሰል የሚጠብቁ ለውጦች', all:'ሁሉም', restricted:'መግቢያ ተገድቧል', branch:'ቅርንጫፍ', allBranches:'ሁሉም ቅርንጫፎች', chooseBranch:'የክፍሉን ቅርንጫፍ ይምረጡ', allGrades:'ሁሉም ደረጃዎች', gradeLabel:'ደረጃ' }
+  so: {
+    title:'Maamulka Fasallada',
+    subtitle:'Abuur, wax ka beddel, oo la soco fasallada iyo heerarka dugsiga',
+    tabClasses:'Fasallada',
+    tabGradeSubjects:'Grade Subjects',
+    search:'Ku raadi magaca fasalka ama heerka...',
+    add:'Fasal Cusub Ku Dar',
+    total:'Wadarta Fasallada',
+    activeTotal:'Fasallada Shaqeeya',
+    name:'Magaca Fasalka',
+    grade:'Heerka / Sannadka',
+    capacity:'Tirada Ardayda Qaadaysa',
+    status:'Xaaladda',
+    actions:'Ficillada',
+    save:'Keydso',
+    cancel:'Jooji',
+    active:'Shaqeynaya',
+    inactive:'Aan shaqaynayn',
+    create:'Diiwaangelinta Fasal Cusub',
+    edit:'Wax ka beddel Fasalka',
+    confirmDelete:'Tirtir',
+    deleteTitle: 'Tirtiridda Fasalka',
+    deleteHint: 'Xogtan dib loo soo celin karo ma ahan. Ma hubtaa inaad tirtirto fasalkan?',
+    noClasses:'Wax fasal ah lama helin.',
+    offline:'Offline ayaad ku jirtaa. Xogta la kaydiyey ayaa la isticmaalayaa.',
+    online:'Online',
+    refresh:'Refresh',
+    refreshing:'Waa la cusboonaysiinayaa...',
+    access:'Kaliya Owner, Manager, iyo Registrar ayaa geli kara boggan.',
+    missingSchool:'Xogta dugsiga lama helin. Fadlan mar kale gal.',
+    missingBranch:'Akoonkaagu ma laha laan loo xilsaaray.',
+    branchScope:'Waxaad arkaysaa fasallada laanta laguu xilsaaray.',
+    schoolScope:'Waxaad arkaysaa fasallada dugsigaaga.',
+    saveError:'Fasalka lama kaydin karin.',
+    deleteError:'Fasalka lama tirtiri karin.',
+    classNameRequired:'Fadlan geli magaca fasalka.',
+    pending:'Isbeddello sugaya isku-waafajin',
+    all:'Dhammaan',
+    restricted:'Gelitaanka waa la xaddiday',
+    branch:'Laanta',
+    allBranches:'Dhammaan Laamaha',
+    chooseBranch:'Dooro laanta fasalka',
+    allGrades:'Dhammaan Heerarka',
+    gradeLabel:'Heerka Grade',
+    selectGrade:'Dooro Grade',
+    noGrades:'Wax Grade ah lagama helin fasallada. Marka hore abuur fasal leh Grade.',
+    noSubjectsTitle:'Wax maaddo (Subjects) ah lama helin dugsiga',
+    noSubjectsHint:'Haddii maaddada aad rabto aysan ku jirin liiska, fadlan ka soo dar bogga Course / Subjects ka dibna halkan ku match-garee Grade-ka.',
+    matchedSubjects:'Maaddooyinka u diyaarsan Grade-ka',
+    saveGradeSubjects:'Keydi Maaddooyinka Grade-ka',
+    gradeSubjectsSaved:'Maaddooyinka Grade-ka waa la keydiyey!',
+    gradeSubjectsError:'Maaddooyinka Grade-ka lama kaydin karin.',
+    searchSubject:'Raadi maaddo...',
+    classesInGrade:'Fasallada Grade-kan',
+  },
+  en: {
+    title:'Class Management',
+    subtitle:'Create, update, and monitor school classes and grade levels',
+    tabClasses:'Classes',
+    tabGradeSubjects:'Grade Subjects',
+    search:'Search by class name or grade level...',
+    add:'Add New Class',
+    total:'Total Classes',
+    activeTotal:'Active Classes',
+    name:'Class Name',
+    grade:'Grade Level',
+    capacity:'Student Capacity',
+    status:'Status',
+    actions:'Actions',
+    save:'Save',
+    cancel:'Cancel',
+    active:'Active',
+    inactive:'Inactive',
+    create:'Register New Class',
+    edit:'Edit Class',
+    confirmDelete:'Delete',
+    deleteTitle: 'Delete Class',
+    deleteHint: 'This action cannot be undone. Are you sure you want to delete this class?',
+    noClasses:'No classes found.',
+    offline:'You are offline. Showing saved data.',
+    online:'Online',
+    refresh:'Refresh',
+    refreshing:'Refreshing...',
+    access:'Only Owner, Manager, and Registrar can access this page.',
+    missingSchool:'School information is missing. Please sign in again.',
+    missingBranch:'Your account has no assigned branch.',
+    branchScope:'Showing classes for your assigned branch.',
+    schoolScope:'Showing classes for your school.',
+    saveError:'Could not save the class.',
+    deleteError:'Could not delete the class.',
+    classNameRequired:'Please enter a class name.',
+    pending:'Changes waiting to sync',
+    all:'All',
+    restricted:'Access restricted',
+    branch:'Branch',
+    allBranches:'All Branches',
+    chooseBranch:'Choose class branch',
+    allGrades:'All Grade Levels',
+    gradeLabel:'Grade Level',
+    selectGrade:'Select Grade',
+    noGrades:'No grade levels found on classes yet. Create a class with a grade first.',
+    noSubjectsTitle:'No subjects found for this school',
+    noSubjectsHint:'If the subject you need is missing, please add it from the Course / Subjects page first, then match it to this grade here.',
+    matchedSubjects:'Subjects matched to grade',
+    saveGradeSubjects:'Save Grade Subjects',
+    gradeSubjectsSaved:'Grade subjects saved successfully!',
+    gradeSubjectsError:'Could not save grade subjects.',
+    searchSubject:'Search subjects...',
+    classesInGrade:'Classes in this grade',
+  },
+  am: {
+    title:'የክፍል አስተዳደር',
+    subtitle:'የትምህርት ቤት ክፍሎችን እና ደረጃዎችን ይፍጠሩ፣ ያዘምኑ እና ይቆጣጠሩ',
+    tabClasses:'ክፍሎች',
+    tabGradeSubjects:'የደረጃ ትምህርቶች',
+    search:'በክፍል ስም ወይም ደረጃ ይፈልጉ...',
+    add:'አዲስ ክፍል ጨምር',
+    total:'ጠቅላላ ክፍሎች',
+    activeTotal:'ንቁ ክፍሎች',
+    name:'የክፍል ስም',
+    grade:'የደረጃ መጠን',
+    capacity:'የተማሪዎች አቅም',
+    status:'ሁኔታ',
+    actions:'ድርጊቶች',
+    save:'አስቀምጥ',
+    cancel:'ሰርዝ',
+    active:'ንቁ',
+    inactive:'የቦዘነ',
+    create:'አዲስ ክፍል መመዝገቢያ',
+    edit:'ክፍል አርትዕ',
+    confirmDelete:'ሰርዝ',
+    deleteTitle: 'ክፍል ሰርዝ',
+    deleteHint: 'ይህ ድርጊት አይመለስም። እርግጠኛ ነዎት መሰረዝ ይፈልጋሉ?',
+    noClasses:'ምንም ክፍል አልተገኘም።',
+    offline:'ከመስመር ውጭ ነዎት። የተቀመጠ ውሂብ እየታየ ነው።',
+    online:'Online',
+    refresh:'አድስ',
+    refreshing:'በማደስ ላይ...',
+    access:'ይህን ገጽ Owner፣ Manager እና Registrar ብቻ ማየት ይችላሉ።',
+    missingSchool:'የትምህርት ቤት መረጃ የለም።',
+    missingBranch:'ለመለያዎ ቅርንጫፍ አልተመደበም።',
+    branchScope:'ለእርስዎ የተመደበው ቅርንጫፍ ክፍሎች ብቻ እያዩ ነው።',
+    schoolScope:'የትምህርት ቤትዎን ክፍሎች እያዩ ነው።',
+    saveError:'ክፍሉን ማስቀመጥ አልተቻለም።',
+    deleteError:'ክፍሉን መሰረዝ አልተቻለም።',
+    classNameRequired:'እባክዎ የክፍል ስም ያስገቡ።',
+    pending:'ለማመሳሰል የሚጠብቁ ለውጦች',
+    all:'ሁሉም',
+    restricted:'መግቢያ ተገድቧል',
+    branch:'ቅርንጫፍ',
+    allBranches:'ሁሉም ቅርንጫፎች',
+    chooseBranch:'የክፍሉን ቅርንጫፍ ይምረጡ',
+    allGrades:'ሁሉም ደረጃዎች',
+    gradeLabel:'ደረጃ',
+    selectGrade:'ደረጃ ይምረጡ',
+    noGrades:'እስካሁን በክፍሎች ላይ ምንም ደረጃ አልተገኘም። መጀመሪያ ደረጃ ያለው ክፍል ይፍጠሩ።',
+    noSubjectsTitle:'ለዚህ ትምህርት ቤት ምንም ትምህርት አልተገኘም',
+    noSubjectsHint:'የሚፈልጉት ትምህርት ከሌለ እባክዎ መጀመሪያ ከ Course / Subjects ገጽ ይጨምሩት እና ከዚያ እዚህ ከደረጃው ጋር ያዛምዱ።',
+    matchedSubjects:'ከደረጃው ጋር የተዛመዱ ትምህርቶች',
+    saveGradeSubjects:'የደረጃ ትምህርቶችን አስቀምጥ',
+    gradeSubjectsSaved:'የደረጃ ትምህርቶች ተቀምጠዋል!',
+    gradeSubjectsError:'የደረጃ ትምህርቶችን ማስቀመጥ አልተቻለም።',
+    searchSubject:'ትምህርት ፈልግ...',
+    classesInGrade:'በዚህ ደረጃ ያሉ ክፍሎች',
+  }
 } as const;
 
 type Lang = keyof typeof translations;
 const CACHE = 'maamulx_classes_cache_v3';
+const GRADE_SUBJECTS_CACHE = 'maamulx_grade_subjects_cache_v1';
+const SUBJECTS_CACHE = 'maamulx_school_subjects_cache_v1';
 const PROFILE_CACHE = 'maamulx_classes_profile_v1';
-// Shared profile cache used by Teachers/Parents pages, so Classes can reuse the same
-// verified offline role and school/branch assignment.
 const SHARED_PROFILE_CACHE = 'maamulx_teacher_assignments_profile_v1';
 const BRANCH_CACHE = 'maamulx_school_branches_cache_v1';
 const QUEUE = 'maamulx_classes_queue_v2';
@@ -40,6 +207,7 @@ const canonicalRole = (v: unknown): Role => {
   if (['registrar','school registrar','admission registrar','admissions registrar'].includes(r)) return 'registrar';
   return '';
 };
+const normGrade = (g: unknown) => String(g ?? '').trim().toLowerCase();
 
 const readStore = <T,>(key: string, fallback: T): T => { try { if (typeof localStorage === 'undefined') return fallback; const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
 const writeStore = (key: string, value: unknown) => { try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.warn('Classes cache could not be saved:', e); } };
@@ -55,7 +223,6 @@ export function Classes() {
   );
   const lang: Lang = language === 'en' || language === 'am' ? language : 'so';
   const t = translations[lang];
-  // Prefer the current auth-store profile; use the verified, cached profile when offline.
   const activeProfile = sessionProfile || (profile as Record<string, any> | null);
   const schoolId = String(activeProfile?.school_id ?? activeProfile?.business_school_id ?? '');
   const branchId = String(activeProfile?.school_branch_id || activeProfile?.branch_id || '');
@@ -66,8 +233,13 @@ export function Classes() {
   const [refreshing, setRefreshing] = useState(false);
   const syncingRef = useRef(false);
   const [notice, setNotice] = useState<{text:string; kind:'success'|'error'|'info'} | null>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('classes');
   const [classesList, setClassesList] = useState<SchoolClass[]>([]);
   const [branches, setBranches] = useState<SchoolBranch[]>(() => readStore<SchoolBranch[]>(`${BRANCH_CACHE}_${schoolId}`, []));
+  const [subjectsList, setSubjectsList] = useState<SubjectItem[]>(() => readStore<SubjectItem[]>(`${SUBJECTS_CACHE}_${schoolId}`, []));
+  const [gradeSubjects, setGradeSubjects] = useState<GradeSubjectRow[]>(() => readStore<GradeSubjectRow[]>(`${GRADE_SUBJECTS_CACHE}_${schoolId}`, []));
+  const [teachersList, setTeachersList] = useState<TeacherItem[]>(() => readStore<TeacherItem[]>(`maamulx_classes_teachers_${schoolId}`, []));
+  const [teacherAssignmentsList, setTeacherAssignmentsList] = useState<TeacherAssignmentItem[]>(() => readStore<TeacherAssignmentItem[]>(`maamulx_classes_teacher_assignments_${schoolId}`, []));
   const [selectedBranchId, setSelectedBranchId] = useState('all');
   const [selectedGradeFilter, setSelectedGradeFilter] = useState('all');
   const [formBranchId, setFormBranchId] = useState('');
@@ -79,6 +251,12 @@ export function Classes() {
   const [saving, setSaving] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
 
+  // Grade Subjects Tab State
+  const [selectedMatchGrade, setSelectedMatchGrade] = useState<string>('');
+  const [draftGradeSubjectIds, setDraftGradeSubjectIds] = useState<string[]>([]);
+  const [gradeSubjectSearch, setGradeSubjectSearch] = useState('');
+  const [savingGradeSubjects, setSavingGradeSubjects] = useState(false);
+
   // Delete Target Portal Modal State
   const [deleteTarget, setDeleteTarget] = useState<SchoolClass | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -88,7 +266,7 @@ export function Classes() {
   const cacheKey = `${CACHE}_${schoolId}_${branchScoped ? branchId : (selectedBranchId === 'all' ? 'all' : selectedBranchId)}`;
   const queueKey = `${QUEUE}_${schoolId}`;
 
-  const pageClass = `relative min-h-screen p-2 sm:p-4 space-y-4 transition-colors duration-300 overflow-x-hidden font-sans ${darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'}`;
+  const pageClass = `relative min-h-screen px-2 pt-0 pb-2 sm:px-4 sm:pt-1 sm:pb-4 transition-colors duration-300 overflow-x-hidden font-sans ${darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'}`;
   const cardClass = `rounded-2xl border p-4 sm:p-5 backdrop-blur-md transition-all ${darkMode ? 'bg-[#111827]/95 border-blue-500/25 shadow-[0_0_25px_-5px_rgba(59,130,246,.12)]' : 'bg-white/95 border-blue-100 shadow-[0_10px_30px_-10px_rgba(15,23,42,.10)]'}`;
   const inputClass = `w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/30 ${darkMode ? 'bg-[#1F2937] border-slate-700 text-white placeholder:text-slate-500' : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400'}`;
   const filterSelectClass = `rounded-xl border px-3 py-2.5 text-sm outline-none cursor-pointer focus:ring-2 focus:ring-blue-500/30 ${darkMode ? 'bg-[#0F172A] border-slate-700/80 text-white' : 'bg-white border-slate-200 text-slate-900'}`;
@@ -116,13 +294,11 @@ export function Classes() {
       const readCachedProfile = () => {
         const classProfile = readStore<Record<string, any> | null>(PROFILE_CACHE, null);
         const sharedProfile = readStore<Record<string, any> | null>(SHARED_PROFILE_CACHE, null);
-        // Prefer a profile which already contains a normalized/cached role.
         return [sharedProfile, classProfile].find((item) => item && (
           item.role_name || item.role?.name || typeof item.role === 'string' || item.user_role || item.role_key
         )) || sharedProfile || classProfile;
       };
 
-      // getSession reads the persisted Supabase session from local storage while offline.
       const { data: sessionData } = await supabase.auth.getSession();
       let authUser = sessionData?.session?.user ?? null;
       const cachedProfile = readCachedProfile();
@@ -132,7 +308,6 @@ export function Classes() {
         if (!userError) authUser = userData?.user ?? null;
       }
 
-      // Reuse the same cached identity as Teachers.tsx when the browser is offline.
       if (!authUser && typeof navigator !== 'undefined' && !navigator.onLine && cachedProfile?.authUserId) {
         authUser = { id: cachedProfile.authUserId } as any;
       }
@@ -151,7 +326,6 @@ export function Classes() {
 
       if (typeof navigator === 'undefined' || navigator.onLine) {
         try {
-          // Match Teachers.tsx: some installations have profiles, others use users.
           const [profileResult, userResult] = await Promise.all([
             supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
             supabase.from('users').select('*').eq('id', authUser.id).maybeSingle(),
@@ -180,7 +354,6 @@ export function Classes() {
         mergedProfile.role_key || mergedProfile.user_role || '';
       let resolved = canonicalRole(roleValue);
 
-      // Resolve role_id online, then persist the resolved role so offline visits work.
       if (!resolved && mergedProfile.role_id && typeof navigator !== 'undefined' && navigator.onLine) {
         try {
           const { data: roleRow, error: roleError } = await supabase
@@ -194,7 +367,6 @@ export function Classes() {
         }
       }
 
-      // Keep all role fields plus the canonical role in both caches.
       if (resolved) mergedProfile = { ...mergedProfile, role_name: resolved, authUserId: authUser.id };
       setSessionProfile(mergedProfile);
       writeStore(PROFILE_CACHE, mergedProfile);
@@ -225,17 +397,48 @@ export function Classes() {
     if (branchScoped && !branchId) { setClassesList([]); setLoading(false); setNotice({text:t.missingBranch,kind:'error'}); return; }
     const cachedBranches = readStore<SchoolBranch[]>(`${BRANCH_CACHE}_${schoolId}`, []);
     if (cachedBranches.length) setBranches(cachedBranches);
+    const cachedSubjects = readStore<SubjectItem[]>(`${SUBJECTS_CACHE}_${schoolId}`, []);
+    if (cachedSubjects.length) setSubjectsList(cachedSubjects);
+    const cachedGradeSubjects = readStore<GradeSubjectRow[]>(`${GRADE_SUBJECTS_CACHE}_${schoolId}`, []);
+    if (cachedGradeSubjects.length) setGradeSubjects(cachedGradeSubjects);
+
     const cachedFirst = readStore<SchoolClass[]>(cacheKey, []).filter(inScope);
     if (cachedFirst.length) setClassesList(cachedFirst);
     setLoading(cachedFirst.length === 0);
     try {
-      {
-        const branchResult = await supabase.from('school_branches').select('id,branch_name,branch_code').eq('school_id', schoolId).order('branch_name');
-        if (branchResult.error && branchResult.error.code !== '42P01') throw branchResult.error;
-        const branchRows = (branchResult.data || []) as SchoolBranch[];
-        setBranches(branchRows);
-        writeStore(`${BRANCH_CACHE}_${schoolId}`, branchRows);
-      }
+      const [branchResult, subjectResult, gradeSubjectResult, teachersResult, teacherAssignmentsResult] = await Promise.all([
+        supabase.from('school_branches').select('id,branch_name,branch_code').eq('school_id', schoolId).order('branch_name'),
+        supabase.from('subjects').select('id,subject_name,subject_code').eq('school_id', schoolId).order('subject_name'),
+        supabase.from('grade_subjects').select('id,school_id,grade,subject_id').eq('school_id', schoolId),
+        supabase.from('teachers').select('id,first_name,last_name').eq('school_id', schoolId),
+        supabase.from('teacher_assignments').select('teacher_id,subject_id,class_id').eq('school_id', schoolId),
+      ]);
+
+      if (branchResult.error && branchResult.error.code !== '42P01') throw branchResult.error;
+      if (subjectResult.error && subjectResult.error.code !== '42P01') throw subjectResult.error;
+      if (gradeSubjectResult.error && gradeSubjectResult.error.code !== '42P01') throw gradeSubjectResult.error;
+      // Teacher/assignment tables may not exist in older school installations;
+      // in that case the subject checklist still loads and shows no teacher assigned.
+      if (teachersResult.error && teachersResult.error.code !== '42P01') console.warn('Classes teachers lookup failed:', teachersResult.error);
+      if (teacherAssignmentsResult.error && teacherAssignmentsResult.error.code !== '42P01') console.warn('Classes teacher assignments lookup failed:', teacherAssignmentsResult.error);
+
+      const branchRows = (branchResult.data || []) as SchoolBranch[];
+      const subjectRows = (subjectResult.data || []) as SubjectItem[];
+      const gsRows = (gradeSubjectResult.data || []) as GradeSubjectRow[];
+      const teacherRows = (teachersResult.data || []) as TeacherItem[];
+      const assignmentRows = (teacherAssignmentsResult.data || []) as TeacherAssignmentItem[];
+
+      setBranches(branchRows);
+      setSubjectsList(subjectRows);
+      setGradeSubjects(gsRows);
+      setTeachersList(teacherRows);
+      setTeacherAssignmentsList(assignmentRows);
+      writeStore(`maamulx_classes_teachers_${schoolId}`, teacherRows);
+      writeStore(`maamulx_classes_teacher_assignments_${schoolId}`, assignmentRows);
+      writeStore(`${BRANCH_CACHE}_${schoolId}`, branchRows);
+      writeStore(`${SUBJECTS_CACHE}_${schoolId}`, subjectRows);
+      writeStore(`${GRADE_SUBJECTS_CACHE}_${schoolId}`, gsRows);
+
       let query = supabase.from('classes').select('*').eq('school_id', schoolId).order('created_at', {ascending:false});
       if (branchScoped) query = query.eq('school_branch_id', branchId);
       else if (role === 'owner' && selectedBranchId !== 'all') query = query.eq('school_branch_id', selectedBranchId);
@@ -326,7 +529,6 @@ export function Classes() {
     if (isOnline && !roleLoading && allowed && schoolId) void syncPendingChanges();
   }, [isOnline, roleLoading, allowed, schoolId, syncPendingChanges]);
 
-  // Extract unique grade options dynamically from loaded classes
   const gradeOptions = useMemo(() => {
     const uniqueGrades = new Set<string>();
     classesList.forEach(cls => {
@@ -335,13 +537,77 @@ export function Classes() {
     return Array.from(uniqueGrades).sort();
   }, [classesList]);
 
-  // Filter logic including search term, status, branch, and Grade
+  useEffect(() => {
+    if (!gradeOptions.length) {
+      setSelectedMatchGrade('');
+      setDraftGradeSubjectIds([]);
+      return;
+    }
+    if (!selectedMatchGrade || !gradeOptions.some(g => normGrade(g) === normGrade(selectedMatchGrade))) {
+      setSelectedMatchGrade(gradeOptions[0]);
+    }
+  }, [gradeOptions, selectedMatchGrade]);
+
+  useEffect(() => {
+    if (!selectedMatchGrade) {
+      setDraftGradeSubjectIds([]);
+      return;
+    }
+    const existingIds = gradeSubjects
+      .filter(r => normGrade(r.grade) === normGrade(selectedMatchGrade))
+      .map(r => r.subject_id);
+    setDraftGradeSubjectIds(Array.from(new Set(existingIds)));
+  }, [selectedMatchGrade, gradeSubjects]);
+
+  const subjectCountByGrade = useMemo(() => {
+    const map = new Map<string, number>();
+    gradeSubjects.forEach(row => {
+      const key = normGrade(row.grade);
+      if (!key) return;
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return map;
+  }, [gradeSubjects]);
+
+  const classesInSelectedMatchGrade = useMemo(() => {
+    if (!selectedMatchGrade) return [];
+    return classesList.filter(c => normGrade(c.grade) === normGrade(selectedMatchGrade));
+  }, [classesList, selectedMatchGrade]);
+
+  const teacherNamesBySubject = useMemo(() => {
+    const selectedClassIds = new Set(classesInSelectedMatchGrade.map(cls => cls.id));
+    const teacherById = new Map(teachersList.map(teacher => {
+      const name = String(teacher.full_name || teacher.teacher_name || `${teacher.first_name || ''} ${teacher.last_name || ''}`).trim();
+      return [teacher.id, name || 'Macallin aan magaciisa la helin'] as const;
+    }));
+    const namesBySubject = new Map<string, Set<string>>();
+    teacherAssignmentsList.forEach(assignment => {
+      if (!selectedClassIds.has(assignment.class_id)) return;
+      const teacherName = teacherById.get(assignment.teacher_id);
+      if (!teacherName) return;
+      const names = namesBySubject.get(assignment.subject_id) || new Set<string>();
+      names.add(teacherName);
+      namesBySubject.set(assignment.subject_id, names);
+    });
+    return new Map(Array.from(namesBySubject.entries()).map(([subjectId, names]) => [subjectId, Array.from(names).sort().join(', ')]));
+  }, [classesInSelectedMatchGrade, teachersList, teacherAssignmentsList]);
+
+  const filteredMatchSubjects = useMemo(() => {
+    const q = gradeSubjectSearch.trim().toLowerCase();
+    if (!q) return subjectsList;
+    return subjectsList.filter(
+      s =>
+        String(s.subject_name || '').toLowerCase().includes(q) ||
+        String(s.subject_code || '').toLowerCase().includes(q)
+    );
+  }, [subjectsList, gradeSubjectSearch]);
+
   const filteredClasses = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     return classesList.filter(item => {
       const matchesSearch = String(item.class_name || '').toLowerCase().includes(term) || String(item.grade || '').toLowerCase().includes(term);
       const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
-      const matchesGrade = selectedGradeFilter === 'all' || String(item.grade || '').trim().toLowerCase() === selectedGradeFilter.toLowerCase();
+      const matchesGrade = selectedGradeFilter === 'all' || normGrade(item.grade) === normGrade(selectedGradeFilter);
       const matchesBranch = selectedBranchId === 'all' || item.school_branch_id === selectedBranchId;
       return matchesSearch && matchesStatus && matchesGrade && matchesBranch;
     });
@@ -355,6 +621,62 @@ export function Classes() {
     setFormBranchId(item.school_branch_id || '');
     setFormData({class_name:item.class_name || '',grade:item.grade || '',capacity:String(item.capacity ?? ''),status:item.status || 'active'});
     setIsModalOpen(true);
+  };
+
+  const openGradeSubjectsForGrade = (gradeVal: string) => {
+    setSelectedMatchGrade(gradeVal);
+    setActiveTab('grade_subjects');
+  };
+
+  const toggleDraftGradeSubject = (subjectId: string) => {
+    setDraftGradeSubjectIds(prev =>
+      prev.includes(subjectId) ? prev.filter(id => id !== subjectId) : [...prev, subjectId]
+    );
+  };
+
+  const handleSaveGradeSubjects = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedMatchGrade || !schoolId) return;
+
+    setSavingGradeSubjects(true);
+    try {
+      const nextRowsForGrade: GradeSubjectRow[] = draftGradeSubjectIds.map(subId => ({
+        school_id: schoolId,
+        grade: selectedMatchGrade,
+        subject_id: subId,
+      }));
+
+      const updatedAll = [
+        ...gradeSubjects.filter(r => normGrade(r.grade) !== normGrade(selectedMatchGrade)),
+        ...nextRowsForGrade,
+      ];
+
+      if (isOnline) {
+        const { error: delError } = await supabase
+          .from('grade_subjects')
+          .delete()
+          .eq('school_id', schoolId)
+          .ilike('grade', selectedMatchGrade);
+        if (delError) throw delError;
+
+        if (nextRowsForGrade.length > 0) {
+          const { error: insError } = await supabase
+            .from('grade_subjects')
+            .insert(nextRowsForGrade);
+          if (insError) throw insError;
+        }
+      }
+
+      setGradeSubjects(updatedAll);
+      writeStore(`${GRADE_SUBJECTS_CACHE}_${schoolId}`, updatedAll);
+      setNotice({ text: t.gradeSubjectsSaved, kind: 'success' });
+      if (isOnline) await fetchClasses();
+    } catch (err) {
+      console.error('Saving grade subjects failed:', err);
+      setNotice({ text: t.gradeSubjectsError, kind: 'error' });
+    } finally {
+      setSavingGradeSubjects(false);
+    }
   };
 
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -480,45 +802,41 @@ export function Classes() {
         <svg className="w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none"><defs><linearGradient id="waveRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2"/><stop offset="35%" stopColor="#60A5FA" stopOpacity="1"/><stop offset="70%" stopColor="#3B82F6" stopOpacity="0.8"/><stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.2"/></linearGradient><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation={darkMode ? '6' : '2'} result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter></defs><g filter="url(#glow)" style={{stroke:'url(#waveRibbonGrad)',strokeWidth:darkMode?'2px':'1.2px',fill:'none',opacity:darkMode?0.95:0.65}}><path d="M-50 820 C 300 820, 550 880, 850 840 C 1150 800, 1350 550, 1500 380"/><path d="M-50 805 C 300 805, 550 870, 850 825 C 1150 780, 1350 535, 1500 365" opacity="0.7"/><path d="M-50 790 C 300 790, 550 860, 850 810 C 1150 760, 1350 520, 1500 350" opacity="0.4"/></g></svg>
       </div>
 
-      <div className={`w-full max-w-none p-4 sm:p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
+      <div className={`w-full max-w-none px-3 pt-1 pb-3 sm:px-5 sm:pt-2 sm:pb-5 lg:px-6 lg:pb-6 rounded-2xl sm:rounded-3xl border shadow-sm relative overflow-hidden ${
         darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
       }`}>
         <div className="relative z-10 space-y-5">
           
-          {/* Header Section: Title + Online Status + Refresh Button + Add Class Button */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`h-12 w-12 flex shrink-0 items-center justify-center rounded-2xl ${darkMode ? 'bg-blue-500/15 text-blue-300 border border-blue-400/20' : 'bg-blue-100 text-blue-700 border border-blue-200'}`}>
-                <Presentation size={24}/>
+          {/* Header Section */}
+          <div className="mt-1 sm:mt-2 flex min-w-0 flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className={`h-10 w-10 sm:h-12 sm:w-12 flex shrink-0 items-center justify-center rounded-2xl ${darkMode ? 'bg-blue-500/15 text-blue-300 border border-blue-400/20' : 'bg-blue-100 text-blue-700 border border-blue-200'}`}>
+                <Presentation size={21}/>
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{t.title}</h1>
-                <p className={`text-xs sm:text-sm mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>{t.subtitle}</p>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight break-words">{t.title}</h1>
+                <p className={`text-[11px] sm:text-sm mt-0.5 leading-relaxed ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>{t.subtitle}</p>
               </div>
             </div>
             
-            {/* Top Right Buttons Row */}
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-              {/* Online / Offline Status Badge placed at top right */}
-              <div className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold border ${isOnline ? (darkMode ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')}`}>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:flex-wrap lg:flex-nowrap">
+              <div className={`col-span-2 sm:col-span-1 inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl px-3 py-2 text-xs font-bold border ${isOnline ? (darkMode ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700')}`}>
                 <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                 {isOnline ? t.online : 'Offline'}
               </div>
 
-              {/* Refresh Button */}
               <button 
                 onClick={handleRefresh} 
                 disabled={refreshing}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold border cursor-pointer transition ${darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+                className={`inline-flex min-w-0 items-center justify-center gap-2 rounded-xl px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border cursor-pointer transition ${darkMode ? 'border-slate-700 bg-[#1E293B] text-slate-200 hover:bg-slate-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
               >
                 <RefreshCw size={16} className={refreshing ? 'animate-spin text-blue-400' : ''}/>
                 <span>{refreshing ? t.refreshing : t.refresh}</span>
               </button>
 
-              {/* Add Class Button */}
               <button 
                 onClick={openNew} 
-                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/25 transition cursor-pointer"
+                className="flex min-w-0 items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-blue-600/25 transition cursor-pointer"
               >
                 <PlusCircle size={18}/>
                 <span>{t.add}</span>
@@ -527,7 +845,7 @@ export function Classes() {
           </div>
 
           {/* Scope Info Banner */}
-          <div className={`flex items-center justify-between gap-3 p-3 rounded-2xl border ${darkMode ? 'border-slate-800 bg-[#0F172A]/70 text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
+          <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 p-3 rounded-2xl border ${darkMode ? 'border-slate-800 bg-[#0F172A]/70 text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
             <div className="flex items-center gap-2 text-xs font-medium">
               <ShieldCheck size={16} className="text-blue-500" />
               <span>{branchScoped ? `${t.branchScope} (${branches.find(b=>b.id===branchId)?.branch_name || 'Assigned Branch'})` : t.schoolScope}</span>
@@ -538,6 +856,34 @@ export function Classes() {
                 <span>{branches.find(b=>b.id===branchId)?.branch_name || 'Assigned Branch'}</span>
               </div>
             )}
+          </div>
+
+          {/* Main Page Tabs: Classes vs Grade Subjects */}
+          <div className={`flex flex-wrap gap-2 border-b pb-2 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('classes')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                activeTab === 'classes'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : (darkMode ? 'bg-slate-900/70 text-slate-300 hover:bg-slate-800' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200')
+              }`}
+            >
+              <Layers size={16} />
+              <span>{t.tabClasses}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('grade_subjects')}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                activeTab === 'grade_subjects'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : (darkMode ? 'bg-slate-900/70 text-slate-300 hover:bg-slate-800' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200')
+              }`}
+            >
+              <BookMarked size={16} />
+              <span>{t.tabGradeSubjects}</span>
+            </button>
           </div>
 
           {!isOnline && (
@@ -555,163 +901,364 @@ export function Classes() {
           )}
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className={`${cardClass} flex items-center justify-between`}>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+            <div className={`${cardClass} flex min-w-0 items-center justify-between gap-2 !p-3 sm:!p-4 lg:!p-5`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${darkMode?'text-slate-400':'text-slate-500'}`}>{t.total}</p>
-                <h3 className="text-2xl font-black mt-1">{classesList.length}</h3>
+                <h3 className="text-xl sm:text-2xl font-black mt-1">{classesList.length}</h3>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode?'bg-blue-500/10 border-blue-500/20 text-blue-300':'bg-blue-50 border-blue-100 text-blue-600'}`}>
+              <div className={`shrink-0 p-2 sm:p-3 rounded-xl border ${darkMode?'bg-blue-500/10 border-blue-500/20 text-blue-300':'bg-blue-50 border-blue-100 text-blue-600'}`}>
                 <BookOpen size={22}/>
               </div>
             </div>
 
-            <div className={`${cardClass} flex items-center justify-between`}>
+            <div className={`${cardClass} flex min-w-0 items-center justify-between gap-2 !p-3 sm:!p-4 lg:!p-5`}>
               <div>
                 <p className={`text-xs uppercase tracking-wider font-semibold ${darkMode?'text-slate-400':'text-slate-500'}`}>{t.activeTotal}</p>
-                <h3 className="text-2xl font-black mt-1">{activeCount}</h3>
+                <h3 className="text-xl sm:text-2xl font-black mt-1">{activeCount}</h3>
               </div>
-              <div className={`p-3 rounded-xl border ${darkMode?'bg-emerald-500/10 border-emerald-500/20 text-emerald-300':'bg-emerald-50 border-emerald-100 text-emerald-600'}`}>
+              <div className={`shrink-0 p-2 sm:p-3 rounded-xl border ${darkMode?'bg-emerald-500/10 border-emerald-500/20 text-emerald-300':'bg-emerald-50 border-emerald-100 text-emerald-600'}`}>
                 <ShieldCheck size={22}/>
               </div>
             </div>
           </div>
 
-          {/* Filters Bar Section matching the design in reference screenshot */}
-          <div className={cardClass}>
-            <div className="flex items-center gap-2 mb-3 font-bold text-xs uppercase tracking-wider text-blue-400">
-              <Filter size={15} />
-              <span>Filters</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
-              {/* Search Bar */}
-              <div className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border ${darkMode ? 'bg-[#0F172A] border-slate-700/80 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
-                <Search size={18} className="text-slate-400 shrink-0" />
-                <input 
-                  value={searchTerm} 
-                  onChange={e => setSearchTerm(e.target.value)} 
-                  placeholder={t.search} 
-                  className="w-full bg-transparent outline-none text-xs sm:text-sm placeholder:text-slate-500"
-                />
-              </div>
-
-              {/* Branch Selector Filter next to search */}
-              {role === 'owner' ? (
-                <select 
-                  value={selectedBranchId} 
-                  onChange={e => setSelectedBranchId(e.target.value)} 
-                  className={filterSelectClass}
-                >
-                  <option value="all">{t.allBranches}</option>
-                  {branches.map(b => (
-                    <option key={b.id} value={b.id}>{b.branch_name || b.branch_code || b.id}</option>
-                  ))}
-                </select>
-              ) : (
-                <div className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold ${darkMode ? 'border-slate-800 bg-[#0F172A] text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
-                  <Building2 size={16} className="text-blue-500 shrink-0" />
-                  <span className="truncate">{branches.find(b=>b.id===branchId)?.branch_name || 'Assigned Branch'}</span>
+          {activeTab === 'classes' ? (
+            <>
+              {/* Filters Bar Section */}
+              <div className={cardClass}>
+                <div className="flex items-center gap-2 mb-3 font-bold text-xs uppercase tracking-wider text-blue-400">
+                  <Filter size={15} />
+                  <span>Filters</span>
                 </div>
-              )}
 
-              {/* Grade Level Selector Filter */}
-              <select 
-                value={selectedGradeFilter} 
-                onChange={e => setSelectedGradeFilter(e.target.value)} 
-                className={filterSelectClass}
-              >
-                <option value="all">{t.allGrades}</option>
-                {gradeOptions.map((g, idx) => (
-                  <option key={idx} value={g}>{g}</option>
-                ))}
-              </select>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
+                  <div className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border ${darkMode ? 'bg-[#0F172A] border-slate-700/80 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
+                    <Search size={18} className="text-slate-400 shrink-0" />
+                    <input 
+                      value={searchTerm} 
+                      onChange={e => setSearchTerm(e.target.value)} 
+                      placeholder={t.search} 
+                      className="w-full bg-transparent outline-none text-xs sm:text-sm placeholder:text-slate-500"
+                    />
+                  </div>
 
-              {/* Status Filter */}
-              <select 
-                value={statusFilter} 
-                onChange={e => setStatusFilter(e.target.value)} 
-                className={filterSelectClass}
-              >
-                <option value="all">{t.all}</option>
-                <option value="active">{t.active}</option>
-                <option value="inactive">{t.inactive}</option>
-              </select>
-            </div>
-          </div>
-          
-          {/* Main Classes Data Table */}
-          <div className={cardClass}>
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2">
-                <Layers size={19} className="text-blue-500"/>
-                <h2 className="font-bold">{t.title}</h2>
-              </div>
-              <span className={`text-xs ${darkMode?'text-slate-400':'text-slate-500'}`}>{filteredClasses.length} / {classesList.length}</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left border-collapse">
-                <thead>
-                  <tr className={`border-b text-xs uppercase tracking-wider ${darkMode?'border-slate-800 text-slate-400':'border-slate-200 text-slate-500'}`}>
-                    <th className="py-3 px-4">{t.name}</th>
-                    <th className="py-3 px-4">{t.grade}</th>
-                    <th className="py-3 px-4">{t.capacity}</th>
-                    <th className="py-3 px-4">{t.status}</th>
-                    <th className="py-3 px-4 text-right">{t.actions}</th>
-                  </tr>
-                </thead>
-                <tbody className={`divide-y text-sm ${darkMode?'divide-slate-800/70':'divide-slate-100'}`}>
-                  {filteredClasses.length ? filteredClasses.map(item => (
-                    <tr key={item.id} className={darkMode ? 'hover:bg-blue-500/5' : 'hover:bg-blue-50/70'}>
-                      <td className={`py-3 px-4 font-bold ${darkMode?'text-slate-100':'text-slate-800'}`}>{item.class_name}</td>
-                      <td className={`py-3 px-4 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.grade || '—'}</td>
-                      <td className={`py-3 px-4 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.capacity ?? '—'}</td>
-                      <td className="py-3 px-4">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border ${item.status==='active'?(darkMode?'bg-emerald-500/10 text-emerald-300 border-emerald-500/20':'bg-emerald-50 text-emerald-700 border-emerald-200'):(darkMode?'bg-rose-500/10 text-rose-300 border-rose-500/20':'bg-rose-50 text-rose-700 border-rose-200')}`}>
-                          {item.status==='active'?t.active:t.inactive}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button onClick={()=>handleEdit(item)} title="Edit" className={`p-2 rounded-lg mr-1 cursor-pointer transition ${darkMode?'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20':'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}>
-                          <Edit3 size={16}/>
-                        </button>
-                        <button onClick={()=>setDeleteTarget(item)} title="Delete" className={`p-2 rounded-lg cursor-pointer transition ${darkMode?'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20':'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
-                          <Trash2 size={16}/>
-                        </button>
-                      </td>
-                    </tr>
-                  )) : (
-                    <tr>
-                      <td colSpan={5} className={`py-12 text-center ${darkMode?'text-slate-400':'text-slate-500'}`}>
-                        <Users size={28} className="mx-auto mb-2 opacity-50"/>
-                        {t.noClasses}
-                      </td>
-                    </tr>
+                  {role === 'owner' ? (
+                    <select 
+                      value={selectedBranchId} 
+                      onChange={e => setSelectedBranchId(e.target.value)} 
+                      className={filterSelectClass}
+                    >
+                      <option value="all">{t.allBranches}</option>
+                      {branches.map(b => (
+                        <option key={b.id} value={b.id}>{b.branch_name || b.branch_code || b.id}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold ${darkMode ? 'border-slate-800 bg-[#0F172A] text-slate-300' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
+                      <Building2 size={16} className="text-blue-500 shrink-0" />
+                      <span className="truncate">{branches.find(b=>b.id===branchId)?.branch_name || 'Assigned Branch'}</span>
+                    </div>
                   )}
-                </tbody>
-              </table>
+
+                  <select 
+                    value={selectedGradeFilter} 
+                    onChange={e => setSelectedGradeFilter(e.target.value)} 
+                    className={filterSelectClass}
+                  >
+                    <option value="all">{t.allGrades}</option>
+                    {gradeOptions.map((g, idx) => (
+                      <option key={idx} value={g}>{g}</option>
+                    ))}
+                  </select>
+
+                  <select 
+                    value={statusFilter} 
+                    onChange={e => setStatusFilter(e.target.value)} 
+                    className={filterSelectClass}
+                  >
+                    <option value="all">{t.all}</option>
+                    <option value="active">{t.active}</option>
+                    <option value="inactive">{t.inactive}</option>
+                  </select>
+                </div>
+              </div>
+              
+              {/* Main Classes Data Table */}
+              <div className={cardClass}>
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-2">
+                    <Layers size={19} className="text-blue-500"/>
+                    <h2 className="font-bold">{t.title}</h2>
+                  </div>
+                  <span className={`text-xs ${darkMode?'text-slate-400':'text-slate-500'}`}>{filteredClasses.length} / {classesList.length}</span>
+                </div>
+
+                {/* Mobile-friendly class cards */}
+                <div className="grid grid-cols-1 gap-3 sm:hidden">
+                  {filteredClasses.length ? filteredClasses.map(item => {
+                    const gradeKey = normGrade(item.grade);
+                    const subCount = gradeKey ? (subjectCountByGrade.get(gradeKey) || 0) : 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`min-w-0 rounded-xl border p-3 ${darkMode ? 'border-slate-700/80 bg-slate-900/60' : 'border-slate-200 bg-slate-50/80'}`}
+                      >
+                        <div className="flex min-w-0 items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className={`break-words text-sm font-bold ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>{item.class_name}</p>
+                            <p className={`mt-1 text-xs ${muted}`}>{t.grade}: <span className="font-semibold">{item.grade || '—'}</span></p>
+                          </div>
+                          <span className={`inline-flex shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold ${item.status === 'active' ? (darkMode ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700') : (darkMode ? 'border-rose-500/20 bg-rose-500/10 text-rose-300' : 'border-rose-200 bg-rose-50 text-rose-700')}`}>
+                            {item.status === 'active' ? t.active : t.inactive}
+                          </span>
+                        </div>
+                        <div className={`mt-3 grid grid-cols-2 gap-2 border-t pt-3 text-xs ${darkMode ? 'border-slate-700' : 'border-slate-200'}`}>
+                          <div className="min-w-0">
+                            <p className={muted}>{t.capacity}</p>
+                            <p className={`mt-0.5 font-semibold ${darkMode ? 'text-slate-200' : 'text-slate-700'}`}>{item.capacity ?? '—'}</p>
+                          </div>
+                          <div className="min-w-0">
+                            <p className={muted}>{t.tabGradeSubjects}</p>
+                            {item.grade ? (
+                              <button
+                                type="button"
+                                onClick={() => openGradeSubjectsForGrade(String(item.grade).trim())}
+                                className={`mt-0.5 inline-flex max-w-full items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${subCount > 0 ? (darkMode ? 'border-blue-500/30 bg-blue-500/10 text-blue-300' : 'border-blue-200 bg-blue-50 text-blue-700') : (darkMode ? 'border-slate-700 bg-slate-800/60 text-slate-300' : 'border-slate-200 bg-white text-slate-700')}`}
+                              >
+                                <BookMarked size={12} />
+                                <span>{subCount}</span>
+                              </button>
+                            ) : <span className={`mt-0.5 block ${muted}`}>—</span>}
+                          </div>
+                        </div>
+                        <div className="mt-3 flex justify-end gap-2">
+                          <button type="button" onClick={() => handleEdit(item)} title="Edit" aria-label="Edit class" className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${darkMode ? 'bg-blue-500/10 text-blue-300' : 'bg-blue-50 text-blue-700'}`}>
+                            <Edit3 size={16} />
+                          </button>
+                          <button type="button" onClick={() => setDeleteTarget(item)} title="Delete" aria-label="Delete class" className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${darkMode ? 'bg-rose-500/10 text-rose-300' : 'bg-rose-50 text-rose-700'}`}>
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }) : (
+                    <div className={`rounded-xl border px-4 py-10 text-center text-sm ${darkMode ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
+                      <Users size={26} className="mx-auto mb-2 opacity-50" />
+                      {t.noClasses}
+                    </div>
+                  )}
+                </div>
+
+                {/* Full data table on tablet and desktop */}
+                <div className="hidden overflow-x-auto sm:block">
+                  <table className="w-full min-w-[780px] text-left border-collapse">
+                    <thead>
+                      <tr className={`border-b text-xs uppercase tracking-wider ${darkMode?'border-slate-800 text-slate-400':'border-slate-200 text-slate-500'}`}>
+                        <th className="py-3 px-4">{t.name}</th>
+                        <th className="py-3 px-4">{t.grade}</th>
+                        <th className="py-3 px-4">{t.tabGradeSubjects}</th>
+                        <th className="py-3 px-4">{t.capacity}</th>
+                        <th className="py-3 px-4">{t.status}</th>
+                        <th className="py-3 px-4 text-right">{t.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody className={`divide-y text-sm ${darkMode?'divide-slate-800/70':'divide-slate-100'}`}>
+                      {filteredClasses.length ? filteredClasses.map(item => {
+                        const gradeKey = normGrade(item.grade);
+                        const subCount = gradeKey ? (subjectCountByGrade.get(gradeKey) || 0) : 0;
+                        return (
+                          <tr key={item.id} className={darkMode ? 'hover:bg-blue-500/5' : 'hover:bg-blue-50/70'}>
+                            <td className={`py-3 px-4 font-bold ${darkMode?'text-slate-100':'text-slate-800'}`}>{item.class_name}</td>
+                            <td className={`py-3 px-4 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.grade || '—'}</td>
+                            <td className="py-3 px-4">
+                              {item.grade ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openGradeSubjectsForGrade(String(item.grade).trim())}
+                                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer transition ${
+                                    subCount > 0
+                                      ? (darkMode ? 'border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20' : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100')
+                                      : (darkMode ? 'border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100')
+                                  }`}
+                                >
+                                  <BookMarked size={13} />
+                                  <span>{subCount} {t.tabGradeSubjects}</span>
+                                </button>
+                              ) : (
+                                <span className={`text-xs ${muted}`}>—</span>
+                              )}
+                            </td>
+                            <td className={`py-3 px-4 ${darkMode?'text-slate-300':'text-slate-600'}`}>{item.capacity ?? '—'}</td>
+                            <td className="py-3 px-4">
+                              <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border ${item.status==='active'?(darkMode?'bg-emerald-500/10 text-emerald-300 border-emerald-500/20':'bg-emerald-50 text-emerald-700 border-emerald-200'):(darkMode?'bg-rose-500/10 text-rose-300 border-rose-500/20':'bg-rose-50 text-rose-700 border-rose-200')}`}>
+                                {item.status==='active'?t.active:t.inactive}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <button onClick={()=>handleEdit(item)} title="Edit" className={`p-2 rounded-lg mr-1 cursor-pointer transition ${darkMode?'bg-blue-500/10 text-blue-300 hover:bg-blue-500/20':'bg-blue-50 text-blue-700 hover:bg-blue-100'}`}>
+                                <Edit3 size={16}/>
+                              </button>
+                              <button onClick={()=>setDeleteTarget(item)} title="Delete" className={`p-2 rounded-lg cursor-pointer transition ${darkMode?'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20':'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}>
+                                <Trash2 size={16}/>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      }) : (
+                        <tr>
+                          <td colSpan={6} className={`py-12 text-center ${darkMode?'text-slate-400':'text-slate-500'}`}>
+                            <Users size={28} className="mx-auto mb-2 opacity-50"/>
+                            {t.noClasses}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* GRADE SUBJECTS TAB */
+            <div className={cardClass}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-inherit pb-4 mb-5">
+                <div>
+                  <h2 className="text-lg font-bold flex items-center gap-2">
+                    <BookMarked size={20} className="text-blue-500" />
+                    <span>{t.tabGradeSubjects}</span>
+                  </h2>
+                  <p className={`text-xs mt-1 ${muted}`}>{t.noSubjectsHint}</p>
+                </div>
+              </div>
+
+              {gradeOptions.length === 0 ? (
+                <div className={`rounded-xl border border-dashed p-8 text-center ${darkMode ? 'border-slate-700' : 'border-slate-200'}`}>
+                  <Layers className={`mx-auto mb-2 h-8 w-8 ${muted}`} />
+                  <p className={`text-sm ${muted}`}>{t.noGrades}</p>
+                </div>
+              ) : (
+                <form onSubmit={handleSaveGradeSubjects} className="space-y-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">{t.selectGrade}</label>
+                      <select
+                        value={selectedMatchGrade}
+                        onChange={e => setSelectedMatchGrade(e.target.value)}
+                        className={inputClass}
+                      >
+                        {gradeOptions.map(g => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
+                      <p className={`text-xs mt-1.5 ${muted}`}>
+                        {t.classesInGrade}: <span className="font-semibold">{classesInSelectedMatchGrade.map(c => c.class_name).join(', ') || '—'}</span>
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">{t.searchSubject}</label>
+                      <div className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border ${darkMode ? 'bg-[#1F2937] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
+                        <Search size={16} className="text-slate-400 shrink-0" />
+                        <input
+                          value={gradeSubjectSearch}
+                          onChange={e => setGradeSubjectSearch(e.target.value)}
+                          placeholder={t.searchSubject}
+                          className="w-full bg-transparent outline-none text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {subjectsList.length === 0 ? (
+                    <div className={`rounded-xl border p-6 text-center space-y-2 ${darkMode ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+                      <BookOpen className="mx-auto h-7 w-7 text-amber-500" />
+                      <h3 className="text-sm font-bold">{t.noSubjectsTitle}</h3>
+                      <p className="text-xs max-w-xl mx-auto">{t.noSubjectsHint}</p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className={`rounded-xl border px-4 py-3 text-xs ${darkMode ? 'border-blue-500/20 bg-blue-500/10 text-blue-200' : 'border-blue-200 bg-blue-50 text-blue-800'}`}>
+                        {t.noSubjectsHint}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {filteredMatchSubjects.map(sub => {
+                          const checked = draftGradeSubjectIds.includes(sub.id);
+                          return (
+                            <label
+                              key={sub.id}
+                              onClick={() => toggleDraftGradeSubject(sub.id)}
+                              className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                                checked
+                                  ? (darkMode ? 'border-blue-500/50 bg-blue-500/15' : 'border-blue-400 bg-blue-50')
+                                  : (darkMode ? 'border-slate-800 bg-[#0F172A]/60 hover:bg-slate-800/60' : 'border-slate-200 bg-white hover:bg-slate-50')
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${checked ? 'border-blue-600 bg-blue-600 text-white' : (darkMode ? 'border-slate-600' : 'border-slate-300')}`}>
+                                  {checked && <Check size={13} />}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold truncate">{sub.subject_name}</p>
+                                  {sub.subject_code && <p className={`text-xs ${muted}`}>{sub.subject_code}</p>}
+                                  <p className={`text-xs mt-1 ${teacherNamesBySubject.get(sub.id) ? 'text-blue-500' : muted}`}>
+                                    {teacherNamesBySubject.get(sub.id) || (lang === 'so' ? 'Macallin lama qoondeyn' : lang === 'am' ? 'መምህር አልተመደበም' : 'No teacher assigned')}
+                                  </p>
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+
+                  <div className={`flex flex-wrap items-center justify-between gap-3 pt-4 border-t ${darkMode ? 'border-slate-800' : 'border-slate-100'}`}>
+                    <span className={`text-xs font-semibold ${muted}`}>
+                      {t.matchedSubjects}: <strong className="text-blue-500">{draftGradeSubjectIds.length}</strong> / {subjectsList.length}
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={savingGradeSubjects || !selectedMatchGrade}
+                      className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60 cursor-pointer"
+                    >
+                      {savingGradeSubjects && <Loader2 size={16} className="animate-spin" />}
+                      <span>{t.saveGradeSubjects}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
-          </div>
+          )}
 
         </div>
       </div>
 
       {/* Class Modal (Create / Edit) */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
-          <div className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl p-5 sm:p-6 border shadow-2xl ${darkMode?'bg-[#111827] border-blue-500/30 text-white shadow-[0_0_35px_rgba(37,99,235,.15)]':'bg-white border-slate-200 text-slate-900 shadow-[0_20px_60px_rgba(15,23,42,.18)]'}`}>
-            <div className="flex items-center justify-between mb-5">
+      {isModalOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[40] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-2 backdrop-blur-md sm:p-4"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget && !saving) setIsModalOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="class-modal-title"
+            className={`flex w-full max-w-2xl max-h-[calc(100dvh-1rem)] min-h-0 flex-col overflow-hidden rounded-2xl border shadow-2xl sm:max-h-[calc(100dvh-2rem)] ${darkMode?'bg-[#111827] border-blue-500/30 text-white shadow-[0_0_35px_rgba(37,99,235,.15)]':'bg-white border-slate-200 text-slate-900 shadow-[0_20px_60px_rgba(15,23,42,.18)]'}`}
+          >
+            <div className={`sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3 sm:px-6 sm:py-4 ${darkMode ? 'border-slate-800 bg-[#111827]' : 'border-slate-100 bg-white'}`}>
               <div>
                 <div className="text-xs font-bold tracking-widest uppercase text-blue-500">MaamulX</div>
-                <h3 className="text-lg font-bold mt-1">{editingClass?t.edit:t.create}</h3>
+                <h3 id="class-modal-title" className="mt-1 text-base font-bold sm:text-lg">{editingClass?t.edit:t.create}</h3>
               </div>
-              <button type="button" onClick={()=>setIsModalOpen(false)} className={`p-2 rounded-xl ${darkMode?'text-slate-400 hover:bg-slate-800':'text-slate-500 hover:bg-slate-100'}`}>
+              <button type="button" onClick={()=>setIsModalOpen(false)} className={`shrink-0 rounded-xl p-2 ${darkMode?'text-slate-400 hover:bg-slate-800':'text-slate-500 hover:bg-slate-100'}`}>
                 <X size={20}/>
               </button>
             </div>
             
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               {role === 'owner' && (
                 <div>
                   <label className="block text-xs font-semibold mb-1.5">{t.branch}</label>
@@ -723,7 +1270,14 @@ export function Classes() {
               )}
               <div>
                 <label className="block text-xs font-semibold mb-1.5">{t.name}</label>
-                <input required value={formData.class_name} onChange={e=>setFormData(p=>({...p,class_name:e.target.value}))} className={inputClass} placeholder="Ex: 7A or 8A"/>
+                <input
+                  required
+                  value={formData.class_name}
+                  onChange={e=>setFormData(p=>({...p,class_name:e.target.value.replace(/(^|[\s-]|\d)([a-z])/gi, (_match, prefix, letter) => prefix + letter.toUpperCase())}))}
+                  className={inputClass}
+                  placeholder="Ex: 7A or 8A"
+                  autoComplete="off"
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1.5">{t.grade}</label>
@@ -745,7 +1299,7 @@ export function Classes() {
                 {branchScoped?t.branchScope:t.schoolScope}
               </div>
 
-              <div className={`flex justify-end gap-3 pt-3 border-t ${darkMode?'border-slate-800':'border-slate-100'}`}>
+              <div className={`sticky bottom-0 -mx-4 -mb-4 mt-2 flex shrink-0 flex-col-reverse gap-2 border-t px-4 py-3 sm:-mx-6 sm:-mb-5 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:py-4 ${darkMode?'border-slate-800 bg-[#111827]':'border-slate-100 bg-white'}`}>
                 <button type="button" onClick={()=>setIsModalOpen(false)} className={`px-4 py-2.5 rounded-xl text-sm font-semibold ${darkMode?'bg-slate-800 text-slate-300 hover:bg-slate-700':'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
                   {t.cancel}
                 </button>
@@ -755,14 +1309,15 @@ export function Classes() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </section>
+        </div>,
+        document.body
       )}
 
       {/* Delete Confirmation Portal Modal */}
       {deleteTarget && createPortal(
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setDeleteTarget(null);}}>
-          <section role="dialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}>
+        <div className="fixed inset-0 z-[40] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-2 backdrop-blur-md sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget&&!deleting)setDeleteTarget(null);}}>
+          <section role="dialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-4 shadow-2xl sm:p-5 ${dark?'border-rose-500/30 bg-[#101827] text-slate-100':'border-slate-200 bg-white text-slate-900'}`}>
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500">
               <Trash2 size={22}/>
             </div>

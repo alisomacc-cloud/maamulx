@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+
 import {
   useEffect,
   useMemo,
@@ -12,6 +14,7 @@ import {
   WalletCards,
   UserRound,
   X,
+  Wallet,
   Building2,
   BookOpen,
   Phone,
@@ -35,7 +38,6 @@ import { useAuthStore } from "../../lib/authStore";
 import { db } from "../../offline/db";
 import { getOfflineStudents } from "../../offline/offlineData";
 import { syncNowWithRetry } from "../../offline";
-import { CustomLoader } from "../common/CustomLoader";
 
 /* =========================================================
    TYPES
@@ -248,6 +250,7 @@ const translations = {
 
     offline: "Offline",
     online: "Online",
+    CashierView: "Aragtida Cashier",
 
     refresh: "Cusboonaysii",
 
@@ -345,6 +348,7 @@ const translations = {
 
     offline: "Offline",
     online: "Online",
+    CashierView: "Cashier View",
 
     refresh: "Refresh",
 
@@ -442,6 +446,7 @@ const translations = {
 
     offline: "ከመስመር ውጭ",
     online: "በመስመር",
+    CashierView: "የካሸር እይታ",
 
     refresh: "አድስ",
 
@@ -699,13 +704,6 @@ export default function CashierStudents() {
     setLoading(true);
     setOfflineNotice("");
 
-    /*
-     * Cashier MUST have a school branch.
-     *
-     * We intentionally do NOT load all students
-     * when school_branch_id is missing.
-     */
-
     if (!profile.school_branch_id) {
       setStudents([]);
       setClassesList([]);
@@ -732,12 +730,8 @@ export default function CashierStudents() {
 
       setIsOnline(true);
 
-      // Students are the primary source. Only if the primary
-      // student query fails should we fall back to cached data.
       await fetchStudents();
 
-      // Supporting queries must never make an online page look
-      // offline. Each helper handles its own non-critical errors.
       await Promise.all([
         fetchClasses(),
         fetchBranch(),
@@ -751,11 +745,6 @@ export default function CashierStudents() {
         "CashierStudents load error:",
         error
       );
-
-      /*
-       * If online request fails, try existing
-       * offline cache instead of leaving the page empty.
-       */
 
       await loadOffline();
     } finally {
@@ -923,11 +912,6 @@ export default function CashierStudents() {
       return;
     }
 
-    /*
-     * We first collect parent IDs from the students
-     * that belong to this branch.
-     */
-
     const { data: studentRows, error: studentError } =
       await supabase
         .from("students")
@@ -1014,9 +998,6 @@ export default function CashierStudents() {
       return;
     }
 
-    // First get the branch students. The student itself is the
-    // authoritative branch scope; do not depend on a possibly
-    // stale/null branch value on student_classes.
     const { data: branchStudents, error: studentsError } =
       await supabase
         .from("students")
@@ -1104,10 +1085,6 @@ export default function CashierStudents() {
       );
 
     if (error) {
-      /*
-       * Finance information should not prevent
-       * the student list from loading.
-       */
       console.warn(
         "Cashier Students: school_fees error:",
         error
@@ -1187,12 +1164,6 @@ export default function CashierStudents() {
       return;
     }
 
-    /*
-     * Very important:
-     * Cashier without school_branch_id must NEVER
-     * fall back to all students.
-     */
-
     if (!profile.school_branch_id) {
       setStudents([]);
       setClassesList([]);
@@ -1234,15 +1205,6 @@ export default function CashierStudents() {
           );
 
       setStudents(normalized);
-
-      /*
-       * Existing offline DB already contains
-       * studentClasses/classes/parents in the
-       * MaamulX offline foundation.
-       *
-       * We read them here without creating another
-       * offline architecture.
-       */
 
       try {
         const cachedClasses =
@@ -1411,15 +1373,6 @@ export default function CashierStudents() {
         setStudentParentsMap({});
       }
 
-      /*
-       * There is no need to invent an offline
-       * student_payments table here.
-       *
-       * The existing offline foundation does not
-       * provide the payment cache required for
-       * reliable payment history.
-       */
-
       setFeesList([]);
       setPayments([]);
 
@@ -1474,24 +1427,6 @@ export default function CashierStudents() {
   }
 
   /* =======================================================
-     MANUAL REFRESH
-  ======================================================= */
-
-  async function handleRefresh() {
-    setLoading(true);
-
-    try {
-      if (navigator.onLine) {
-        await loadData();
-      } else {
-        await loadOffline();
-      }
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  /* =======================================================
      CLASS
   ======================================================= */
 
@@ -1503,8 +1438,6 @@ export default function CashierStudents() {
 
     if (!classIds.length) return null;
 
-    // Same lookup pattern as Owner/Manager:
-    // student_classes.student_id -> class_id -> classes.id
     return (
       classesList.find((cls) =>
         classIds.includes(cls.id)
@@ -1567,13 +1500,6 @@ export default function CashierStudents() {
         student.id
       ] || [];
 
-    /*
-     * Fees are either:
-     *
-     * 1. General branch fees
-     * 2. Class-specific fees
-     */
-
     const applicableFees =
       feesList.filter((fee) => {
         const active =
@@ -1583,18 +1509,12 @@ export default function CashierStudents() {
           return false;
         }
 
-        /*
-         * Class-specific fee
-         */
         if (fee.class_id) {
           return classIds.includes(
             fee.class_id
           );
         }
 
-        /*
-         * General branch fee
-         */
         return true;
       });
 
@@ -1870,7 +1790,7 @@ export default function CashierStudents() {
   return (
     <div
       className={`
-        p-6
+        p-3 sm:p-6
         rounded-3xl
         border
         shadow-sm
@@ -1878,15 +1798,12 @@ export default function CashierStudents() {
         overflow-hidden
         ${
           darkMode
-            ? "bg-gradient-to-r from-blue-950/30 via-[#0B1120] to-[#0B1120] border-blue-500/30"
-            : "bg-blue-50/70 border-blue-200"
+             ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30"
+            : "bg-blue-10 border-blue-200"
         }
       `}
     >
-      {/* ===================================================
-          BACKGROUND
-      =================================================== */}
-
+      {/* BACKGROUND */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         {darkMode ? (
           <>
@@ -1950,541 +1867,492 @@ export default function CashierStudents() {
         />
       </div>
 
-      {/* ===================================================
-          MAIN
-      =================================================== */}
-
+      {/* MAIN */}
       <div className="relative z-10 max-w-7xl mx-auto space-y-6">
-        {/* =================================================
-            HEADER
-        ================================================= */}
+        {loading ? (
+          <CashierPageSkeleton darkMode={darkMode} cardClass={cardClass} />
+        ) : (
+          <>
+            {/* HEADER */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
+                      darkMode
+                        ? "border-transparent bg-slate-800/50"
+                        : "border-slate-200 bg-white shadow-sm"
+                    }`}
+                  >
+                    <GraduationCap className="h-7 w-7 text-blue-500" />
+                  </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-             <div
-  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
-    darkMode
-      ? "border-transparent bg-slate-800/50"
-      : "border-slate-200 bg-white shadow-sm"
-  }`}
->
-  <GraduationCap className="h-7 w-7 text-blue-500" />
-</div>
+                  <h1 className="text-2xl md:text-3xl font-black">
+                    {t.title}
+                  </h1>
+                </div>
 
-              <h1 className="text-2xl md:text-3xl font-black">
-                {t.title}
-              </h1>
+                <p
+                  className={`
+                    text-sm
+                    mt-2
+                    ${
+                      darkMode
+                        ? "text-slate-400"
+                        : "text-slate-600"
+                    }
+                  `}
+                >
+                  {t.subtitle}
+                </p>
+              </div>
+
+              {/* HEADER ACTIONS */}
+              <div className="flex items-center gap-2">
+                <div
+                  className={`
+                    inline-flex
+                    items-center
+                    gap-2
+                    px-3
+                    py-2
+                    rounded-xl
+                    border
+                    text-xs
+                    font-semibold
+                    ${
+                      isOnline
+                        ? darkMode
+                          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-600"
+                        : darkMode
+                        ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
+                        : "bg-amber-50 border-amber-200 text-amber-600"
+                    }
+                  `}
+                >
+                  <Dot
+                    size={22}
+                    strokeWidth={4}
+                    className={isOnline ? "text-emerald-500" : "text-amber-500"}
+                    aria-hidden="true"
+                  />
+
+                  {isOnline
+                    ? t.online
+                    : t.offline}
+                  {syncing && (
+                    <span className="text-[10px] opacity-80">...</span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void loadData()}
+                  disabled={loading}
+                  className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition disabled:opacity-50 ${
+                    darkMode
+                      ? "bg-white/5 border-slate-700 hover:bg-white/10"
+                      : "bg-white border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+                  {t.refresh}
+                </button>
+
+                <div
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold ${
+                    darkMode
+                      ? "bg-blue-500/10 border-blue-500/20 text-blue-300"
+                      : "bg-blue-50 border-blue-200 text-blue-700"
+                  }`}
+                >
+                  <Wallet size={15} />
+                  {t.CashierView}
+                </div>
+              </div>
             </div>
 
-            <p
-              className={`
-                text-sm
-                mt-2
-                ${
-                  darkMode
-                    ? "text-slate-400"
-                    : "text-slate-600"
-                }
-              `}
-            >
-              {t.subtitle}
-            </p>
-          </div>
-
-          {/* HEADER ACTIONS */}
-
-          <div className="flex items-center gap-2">
-            {/* ONLINE / OFFLINE */}
-
+            {/* READ ONLY NOTICE */}
             <div
               className={`
-                inline-flex
-                items-center
-                gap-2
-                px-3
-                py-2
+                flex
+                items-start
+                gap-3
+                p-3.5
                 rounded-xl
                 border
-                text-xs
-                font-semibold
-                ${
-                  isOnline
-                    ? darkMode
-                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                      : "bg-emerald-50 border-emerald-200 text-emerald-600"
-                    : darkMode
-                      ? "bg-amber-500/10 border-amber-500/20 text-amber-400"
-                      : "bg-amber-50 border-amber-200 text-amber-600"
-                }
-              `}
-            >
-              <Dot
-                size={22}
-                strokeWidth={4}
-                className={isOnline ? "text-emerald-500" : "text-amber-500"}
-                aria-hidden="true"
-              />
-
-              {isOnline
-                ? t.online
-                : t.offline}
-            </div>
-
-            {/* REFRESH */}
-
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={
-                loading || syncing
-              }
-              title={t.refresh}
-              className="
-                inline-flex
-                h-12
-                w-12
-                shrink-0
-                items-center
-                justify-center
-                rounded-2xl
-                bg-blue-500/10
-                border
-                border-blue-500/25
-                text-blue-500
-                shadow-sm
-                hover:bg-blue-500/20
-                hover:border-blue-500/40
-                hover:shadow-md
-                active:scale-95
-                transition-all
-                duration-200
-                disabled:opacity-50
-                disabled:cursor-not-allowed
-              "
-            >
-              <RefreshCw
-                size={21}
-                strokeWidth={2.4}
-                className={
-                  loading ||
-                  syncing
-                    ? "animate-spin"
-                    : ""
-                }
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* =================================================
-            READ ONLY NOTICE
-        ================================================= */}
-
-        <div
-          className={`
-            flex
-            items-start
-            gap-3
-            p-3.5
-            rounded-xl
-            border
-            ${
-              darkMode
-                ? "bg-blue-500/5 border-blue-500/20"
-                : "bg-blue-50 border-blue-200"
-            }
-          `}
-        >
-          <AlertCircle
-            size={18}
-            className="text-blue-500 mt-0.5 shrink-0"
-          />
-
-          <p className="text-xs text-slate-400">
-            {t.readOnly}
-          </p>
-        </div>
-
-        {/* =================================================
-            OFFLINE NOTICE
-        ================================================= */}
-
-        {offlineNotice && (
-          <div
-            className={`
-              flex
-              items-center
-              gap-3
-              p-3.5
-              rounded-xl
-              border
-              ${
-                darkMode
-                  ? "bg-amber-500/5 border-amber-500/20 text-amber-300"
-                  : "bg-amber-50 border-amber-200 text-amber-700"
-              }
-            `}
-          >
-            {!isOnline ? (
-              <WifiOff
-                size={17}
-                className="shrink-0"
-              />
-            ) : (
-              <DatabaseIcon />
-            )}
-
-            <p className="text-xs">
-              {offlineNotice}
-            </p>
-          </div>
-        )}
-
-        {/* =================================================
-            STATS
-        ================================================= */}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
-          <StatCard
-            darkMode={darkMode}
-            label={t.totalStudents}
-            value={String(students.length)}
-            icon={<Users size={22} />}
-            iconClass="bg-blue-500/10 text-blue-400"
-            loading={loading}
-          />
-
-          <StatCard
-            darkMode={darkMode}
-            label={t.activeStudents}
-            value={String(activeCount)}
-            icon={<CheckCircle2 size={22} />}
-            iconClass="bg-emerald-500/10 text-emerald-400"
-            loading={loading}
-          />
-
-          <GenderDistributionCard
-            darkMode={darkMode}
-            male={genderCounts.male}
-            female={genderCounts.female}
-            other={genderCounts.other}
-            total={students.length}
-            t={t}
-          />
-        </div>
-
-        {/* =================================================
-            FILTERS
-        ================================================= */}
-
-        <div
-          className={`${cardClass} p-4 flex flex-col lg:flex-row gap-3`}
-        >
-          {/* SEARCH */}
-
-          <div className="flex items-center gap-3 flex-1">
-            <Search
-              size={18}
-              className="text-slate-400"
-            />
-
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) =>
-                setSearchTerm(
-                  e.target.value
-                )
-              }
-              placeholder={t.search}
-              className={`
-                w-full
-                bg-transparent
-                outline-none
-                text-sm
                 ${
                   darkMode
-                    ? "text-white placeholder-slate-500"
-                    : "text-slate-800 placeholder-slate-400"
+                    ? "bg-blue-500/5 border-blue-500/20"
+                    : "bg-blue-50 border-blue-200"
                 }
               `}
-            />
-          </div>
+            >
+              <AlertCircle
+                size={18}
+                className="text-blue-500 mt-0.5 shrink-0"
+              />
 
-          {/* CLASS */}
+              <p className="text-xs text-slate-400">
+                {t.readOnly}
+              </p>
+            </div>
 
-          <select
-            value={
-              selectedClassFilter
-            }
-            onChange={(e) =>
-              setSelectedClassFilter(
-                e.target.value
-              )
-            }
-            className={`
-              px-3
-              py-2.5
-              rounded-xl
-              border
-              text-sm
-              outline-none
-              ${
-                darkMode
-                  ? "bg-[#1F2937] border-slate-700 text-white"
-                  : "bg-slate-50 border-slate-300 text-slate-800"
-              }
-            `}
-          >
-            <option value="all">
-              {t.allClasses}
-            </option>
-
-            {classesList.map(
-              (cls) => (
-                <option
-                  key={cls.id}
-                  value={cls.id}
-                >
-                  {getClassDisplay(
-                    cls
-                  )}
-                </option>
-              )
-            )}
-          </select>
-
-          {/* STATUS */}
-
-          <select
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(
-                e.target.value
-              )
-            }
-            className={`
-              px-3
-              py-2.5
-              rounded-xl
-              border
-              text-sm
-              outline-none
-              ${
-                darkMode
-                  ? "bg-[#1F2937] border-slate-700 text-white"
-                  : "bg-slate-50 border-slate-300 text-slate-800"
-              }
-            `}
-          >
-            <option value="all">
-              {t.allStatus}
-            </option>
-
-            <option value="active">
-              {t.active}
-            </option>
-
-            <option value="inactive">
-              {t.inactive}
-            </option>
-          </select>
-        </div>
-
-        {/* =================================================
-            RESPONSIVE STUDENT DATA
-        ================================================= */}
-
-        <div className={`${cardClass} hidden md:block overflow-hidden`}>
-          <div className="w-full overflow-x-auto">
-            <table className="w-full table-fixed">
-              <colgroup>
-                <col className="w-[13%]" />
-                <col className="w-[22%]" />
-                <col className="w-[14%]" />
-                <col className="w-[18%]" />
-                <col className="w-[13%]" />
-                <col className="w-[10%]" />
-                <col className="w-[10%]" />
-              </colgroup>
-              <thead>
-                <tr className={`border-b text-[10px] lg:text-xs uppercase tracking-wider ${darkMode ? "border-slate-800 text-slate-400" : "border-slate-200 text-slate-500"}`}>
-                  <th className="px-3 lg:px-4 py-4 text-left">{t.admissionId}</th>
-                  <th className="px-3 lg:px-4 py-4 text-left">{t.student}</th>
-                  <th className="px-3 lg:px-4 py-4 text-left">{t.class}</th>
-                  <th className="px-3 lg:px-4 py-4 text-left">{t.parent}</th>
-                  <th className="px-3 lg:px-4 py-4 text-left">{t.balance}</th>
-                  <th className="px-3 lg:px-4 py-4 text-left">{t.status}</th>
-                  <th className="px-3 lg:px-4 py-4 text-right">{t.actions}</th>
-                </tr>
-              </thead>
-              <tbody className={`divide-y text-xs lg:text-sm ${darkMode ? "divide-slate-800/50" : "divide-slate-200"}`}>
-                {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-16 text-center text-slate-400">
-                      <div className="py-4 flex items-center justify-center"><CustomLoader /></div>
-                      <span className="sr-only">{t.loading}</span>
-                    </td>
-                  </tr>
-                ) : filteredStudents.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-16 text-center">
-                      <div className="flex flex-col items-center gap-3 text-slate-400">
-                        <Users size={38} /><span>{t.noStudents}</span>
-                      </div>
-                    </td>
-                  </tr>
+            {/* OFFLINE NOTICE */}
+            {offlineNotice && (
+              <div
+                className={`
+                  flex
+                  items-center
+                  gap-3
+                  p-3.5
+                  rounded-xl
+                  border
+                  ${
+                    darkMode
+                      ? "bg-amber-500/5 border-amber-500/20 text-amber-300"
+                      : "bg-amber-50 border-amber-200 text-amber-700"
+                  }
+                `}
+              >
+                {!isOnline ? (
+                  <WifiOff
+                    size={17}
+                    className="shrink-0"
+                  />
                 ) : (
-                  filteredStudents.map((student) => {
-                    const cls = getStudentClass(student.id);
-                    const parent = getStudentParent(student.id);
-                    const finance = getStudentFinance(student);
-                    return (
-                      <tr key={student.id} className={`transition ${darkMode ? "hover:bg-blue-500/5" : "hover:bg-slate-50"}`}>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          <span className="font-mono font-bold text-blue-500 truncate block">{student.admission_number || "N/A"}</span>
-                        </td>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0 overflow-hidden">
-                              {student.photo_url ? (
-                                <img src={student.photo_url} alt={getFullName(student)} className="w-full h-full object-cover" />
-                              ) : (
-                                <UserRound size={17} className="text-blue-500" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className={`font-bold truncate ${darkMode ? "text-slate-200" : "text-slate-800"}`} title={getFullName(student)}>
-                                {getFullName(student) || "N/A"}
-                              </p>
-                              <p className="text-[11px] text-slate-400 truncate">{student.phone || "—"}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          {cls ? (
-                            <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-[11px] font-semibold" title={getClassDisplay(cls)}>
-                              <BookOpen size={12} className="shrink-0" />
-                              <span className="truncate">{getClassDisplay(cls)}</span>
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 text-xs">{t.classNotAvailable}</span>
-                          )}
-                        </td>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          {parent ? (
-                            <div className="min-w-0">
-                              <p className="font-semibold truncate" title={parent.full_name || ""}>{parent.full_name || "—"}</p>
-                              {parent.phone && <p className="text-[11px] text-slate-400 mt-0.5 truncate">{parent.phone}</p>}
-                            </div>
-                          ) : <span className="text-slate-400 text-xs">—</span>}
-                        </td>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          {!isOnline && feesList.length === 0 ? (
-                            <span className="text-xs text-slate-500">—</span>
-                          ) : (
-                            <span className={`font-bold whitespace-nowrap ${finance.balance > 0 ? "text-amber-500" : "text-emerald-500"}`}>
-                              {formatMoney(finance.balance)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap ${student.status === "active" ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"}`}>
-                            {student.status === "active" ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
-                            {student.status === "active" ? t.activeStatus : t.inactiveStatus}
-                          </span>
-                        </td>
-                        <td className="px-3 lg:px-4 py-3.5 align-middle">
-                          <div className="flex justify-end">
-                            <button type="button" onClick={() => setViewingStudent(student)} title={t.view} className="p-2 rounded-lg bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 transition">
-                              <UserRound size={16} />
-                            </button>
+                  <DatabaseIcon />
+                )}
+
+                <p className="text-xs">
+                  {offlineNotice}
+                </p>
+              </div>
+            )}
+
+            {/* STATS */}
+            <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+              <StatCard
+                darkMode={darkMode}
+                label={t.totalStudents}
+                value={String(students.length)}
+                icon={<Users size={22} />}
+                iconClass="bg-blue-500/10 text-blue-400"
+                loading={false}
+              />
+
+              <StatCard
+                darkMode={darkMode}
+                label={t.activeStudents}
+                value={String(activeCount)}
+                icon={<CheckCircle2 size={22} />}
+                iconClass="bg-emerald-500/10 text-emerald-400"
+                loading={false}
+              />
+
+              <div className="col-span-2 xl:col-span-1">
+                <GenderDistributionCard
+                  darkMode={darkMode}
+                  male={genderCounts.male}
+                  female={genderCounts.female}
+                  other={genderCounts.other}
+                  total={students.length}
+                  t={t}
+                />
+              </div>
+            </div>
+
+            {/* FILTERS */}
+            <div
+              className={`${cardClass} p-4 flex flex-col lg:flex-row gap-3`}
+            >
+              <div className="flex items-center gap-3 flex-1">
+                <Search
+                  size={18}
+                  className="text-slate-400"
+                />
+
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) =>
+                    setSearchTerm(
+                      e.target.value
+                    )
+                  }
+                  placeholder={t.search}
+                  className={`
+                    w-full
+                    bg-transparent
+                    outline-none
+                    text-sm
+                    ${
+                      darkMode
+                        ? "text-white placeholder-slate-500"
+                        : "text-slate-800 placeholder-slate-400"
+                    }
+                  `}
+                />
+              </div>
+
+              <select
+                value={
+                  selectedClassFilter
+                }
+                onChange={(e) =>
+                  setSelectedClassFilter(
+                    e.target.value
+                  )
+                }
+                className={`
+                  px-3
+                  py-2.5
+                  rounded-xl
+                  border
+                  text-sm
+                  outline-none
+                  ${
+                    darkMode
+                      ? "bg-[#1F2937] border-slate-700 text-white"
+                      : "bg-slate-50 border-slate-300 text-slate-800"
+                  }
+                `}
+              >
+                <option value="all">
+                  {t.allClasses}
+                </option>
+
+                {classesList.map(
+                  (cls) => (
+                    <option
+                      key={cls.id}
+                      value={cls.id}
+                    >
+                      {getClassDisplay(
+                        cls
+                      )}
+                    </option>
+                  )
+                )}
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value
+                  )
+                }
+                className={`
+                  px-3
+                  py-2.5
+                  rounded-xl
+                  border
+                  text-sm
+                  outline-none
+                  ${
+                    darkMode
+                      ? "bg-[#1F2937] border-slate-700 text-white"
+                      : "bg-slate-50 border-slate-300 text-slate-800"
+                  }
+                `}
+              >
+                <option value="all">
+                  {t.allStatus}
+                </option>
+
+                <option value="active">
+                  {t.active}
+                </option>
+
+                <option value="inactive">
+                  {t.inactive}
+                </option>
+              </select>
+            </div>
+
+            {/* DESKTOP TABLE */}
+            <div className={`${cardClass} hidden md:block overflow-hidden`}>
+              <div className="w-full overflow-x-auto">
+                <table className="w-full table-fixed">
+                  <colgroup>
+                    <col className="w-[13%]" />
+                    <col className="w-[22%]" />
+                    <col className="w-[14%]" />
+                    <col className="w-[18%]" />
+                    <col className="w-[13%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[10%]" />
+                  </colgroup>
+                  <thead>
+                    <tr className={`border-b text-[10px] lg:text-xs uppercase tracking-wider ${darkMode ? "border-slate-800 text-slate-400" : "border-slate-200 text-slate-500"}`}>
+                      <th className="px-3 lg:px-4 py-4 text-left">{t.admissionId}</th>
+                      <th className="px-3 lg:px-4 py-4 text-left">{t.student}</th>
+                      <th className="px-3 lg:px-4 py-4 text-left">{t.class}</th>
+                      <th className="px-3 lg:px-4 py-4 text-left">{t.parent}</th>
+                      <th className="px-3 lg:px-4 py-4 text-left">{t.balance}</th>
+                      <th className="px-3 lg:px-4 py-4 text-left">{t.status}</th>
+                      <th className="px-3 lg:px-4 py-4 text-right">{t.actions}</th>
+                    </tr>
+                  </thead>
+                  <tbody className={`divide-y text-xs lg:text-sm ${darkMode ? "divide-slate-800/50" : "divide-slate-200"}`}>
+                    {filteredStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-16 text-center">
+                          <div className="flex flex-col items-center gap-3 text-slate-400">
+                            <Users size={38} /><span>{t.noStudents}</span>
                           </div>
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                    ) : (
+                      filteredStudents.map((student) => {
+                        const cls = getStudentClass(student.id);
+                        const parent = getStudentParent(student.id);
+                        const finance = getStudentFinance(student);
+                        return (
+                          <tr key={student.id} className={`transition ${darkMode ? "hover:bg-blue-500/5" : "hover:bg-slate-50"}`}>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              <span className="font-mono font-bold text-blue-500 truncate block">{student.admission_number || "N/A"}</span>
+                            </td>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0 overflow-hidden">
+                                  {student.photo_url ? (
+                                    <img src={student.photo_url} alt={getFullName(student)} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <UserRound size={17} className="text-blue-500" />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className={`font-bold truncate ${darkMode ? "text-slate-200" : "text-slate-800"}`} title={getFullName(student)}>
+                                    {getFullName(student) || "N/A"}
+                                  </p>
+                                  <p className="text-[11px] text-slate-400 truncate">{student.phone || "—"}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              {cls ? (
+                                <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 text-[11px] font-semibold" title={getClassDisplay(cls)}>
+                                  <BookOpen size={12} className="shrink-0" />
+                                  <span className="truncate">{getClassDisplay(cls)}</span>
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 text-xs">{t.classNotAvailable}</span>
+                              )}
+                            </td>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              {parent ? (
+                                <div className="min-w-0">
+                                  <p className="font-semibold truncate" title={parent.full_name || ""}>{parent.full_name || "—"}</p>
+                                  {parent.phone && <p className="text-[11px] text-slate-400 mt-0.5 truncate">{parent.phone}</p>}
+                                </div>
+                              ) : <span className="text-slate-400 text-xs">—</span>}
+                            </td>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              {!isOnline && feesList.length === 0 ? (
+                                <span className="text-xs text-slate-500">—</span>
+                              ) : (
+                                <span className={`font-bold whitespace-nowrap ${finance.balance > 0 ? "text-amber-500" : "text-emerald-500"}`}>
+                                  {formatMoney(finance.balance)}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap ${student.status === "active" ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"}`}>
+                                {student.status === "active" ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
+                                {student.status === "active" ? t.activeStatus : t.inactiveStatus}
+                              </span>
+                            </td>
+                            <td className="px-3 lg:px-4 py-3.5 align-middle">
+                              <div className="flex justify-end">
+                                <button type="button" onClick={() => setViewingStudent(student)} title={t.view} className="p-2 rounded-lg bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 transition">
+                                  <UserRound size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
-        <div className="md:hidden space-y-3">
-          {loading ? (
-            <div className={`${cardClass} py-16 flex flex-col items-center justify-center text-slate-400`}>
-              <CustomLoader />
-              <span className="sr-only">{t.loading}</span>
-            </div>
-          ) : filteredStudents.length === 0 ? (
-            <div className={`${cardClass} py-16 flex flex-col items-center gap-3 text-slate-400`}>
-              <Users size={38} /><span>{t.noStudents}</span>
-            </div>
-          ) : (
-            filteredStudents.map((student) => {
-              const cls = getStudentClass(student.id);
-              const parent = getStudentParent(student.id);
-              const finance = getStudentFinance(student);
-              return (
-                <div key={student.id} className={`${cardClass} p-4 overflow-hidden`}>
-                  <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0 overflow-hidden">
-                      {student.photo_url ? (
-                        <img src={student.photo_url} alt={getFullName(student)} className="w-full h-full object-cover" />
-                      ) : <UserRound size={20} className="text-blue-500" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="font-bold truncate" title={getFullName(student)}>{getFullName(student) || "N/A"}</h3>
-                          <p className="text-[11px] text-blue-500 font-mono font-bold mt-0.5 truncate">{student.admission_number || "N/A"}</p>
-                        </div>
-                        <button type="button" onClick={() => setViewingStudent(student)} title={t.view} className="p-2 rounded-xl bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 transition shrink-0">
-                          <UserRound size={16} />
-                        </button>
-                      </div>
-                      <div className="mt-3">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold ${student.status === "active" ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"}`}>
-                          {student.status === "active" ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
-                          {student.status === "active" ? t.activeStatus : t.inactiveStatus}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mt-4">
-                    <MobileInfo icon={<BookOpen size={14} />} label={t.class} value={getClassDisplay(cls)} darkMode={darkMode} />
-                    <MobileInfo icon={<UserRoundCheck size={14} />} label={t.parent} value={parent?.full_name || "—"} darkMode={darkMode} />
-                    <MobileInfo icon={<Phone size={14} />} label={t.phone} value={student.phone || "—"} darkMode={darkMode} />
-                    <MobileInfo
-                      icon={<WalletCards size={14} />}
-                      label={t.balance}
-                      value={!isOnline && feesList.length === 0 ? "—" : formatMoney(finance.balance)}
-                      darkMode={darkMode}
-                      valueClassName={finance.balance > 0 ? "text-amber-500" : "text-emerald-500"}
-                    />
-                  </div>
+            {/* MOBILE CARDS */}
+            <div className="md:hidden space-y-3">
+              {filteredStudents.length === 0 ? (
+                <div className={`${cardClass} py-16 flex flex-col items-center gap-3 text-slate-400`}>
+                  <Users size={38} /><span>{t.noStudents}</span>
                 </div>
-              );
-            })
-          )}
-        </div>
+              ) : (
+                filteredStudents.map((student) => {
+                  const cls = getStudentClass(student.id);
+                  const parent = getStudentParent(student.id);
+                  const finance = getStudentFinance(student);
+                  return (
+                    <div key={student.id} className={`${cardClass} p-4 overflow-hidden`}>
+                      <div className="flex items-start gap-3">
+                        <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0 overflow-hidden">
+                          {student.photo_url ? (
+                            <img src={student.photo_url} alt={getFullName(student)} className="w-full h-full object-cover" />
+                          ) : <UserRound size={20} className="text-blue-500" />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="font-bold truncate" title={getFullName(student)}>{getFullName(student) || "N/A"}</h3>
+                              <p className="text-[11px] text-blue-500 font-mono font-bold mt-0.5 truncate">{student.admission_number || "N/A"}</p>
+                            </div>
+                            <button type="button" onClick={() => setViewingStudent(student)} title={t.view} className="p-2 rounded-xl bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 transition shrink-0">
+                              <UserRound size={16} />
+                            </button>
+                          </div>
+                          <div className="mt-3">
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold ${student.status === "active" ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"}`}>
+                              {student.status === "active" ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
+                              {student.status === "active" ? t.activeStatus : t.inactiveStatus}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 mt-4">
+                        <MobileInfo icon={<BookOpen size={14} />} label={t.class} value={getClassDisplay(cls)} darkMode={darkMode} />
+                        <MobileInfo icon={<UserRoundCheck size={14} />} label={t.parent} value={parent?.full_name || "—"} darkMode={darkMode} />
+                        <MobileInfo icon={<Phone size={14} />} label={t.phone} value={student.phone || "—"} darkMode={darkMode} />
+                        <MobileInfo
+                          icon={<WalletCards size={14} />}
+                          label={t.balance}
+                          value={!isOnline && feesList.length === 0 ? "—" : formatMoney(finance.balance)}
+                          darkMode={darkMode}
+                          valueClassName={finance.balance > 0 ? "text-amber-500" : "text-emerald-500"}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* ===================================================
           STUDENT DETAILS MODAL
       =================================================== */}
 
-      {viewingStudent && (
-        <div className="fixed inset-0 z-[110] flex items-start justify-center pt-14 sm:pt-20 p-4 sm:p-6 lg:pl-64 overflow-y-auto">
+      {viewingStudent && createPortal(
+        <div className="fixed inset-0 z-[40] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={() => setViewingStudent(null)}
           />
 
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full max-w-3xl max-h-[85vh] flex flex-col rounded-3xl border overflow-hidden z-10 transition-all duration-300 ${
+            className={`relative w-full max-w-3xl lg:translate-x-24 max-h-[85vh] flex flex-col rounded-3xl border overflow-hidden z-10 transition-all duration-300 ${
               darkMode
                 ? "border-blue-500/30 bg-[#0b1728] shadow-[0_0_40px_rgba(59,130,246,0.3)] text-white"
                 : "border-slate-200 bg-white shadow-2xl text-slate-900"
@@ -2513,7 +2381,6 @@ export default function CashierStudents() {
             <div className="overflow-y-auto flex-1 p-6 space-y-6 scrollbar-thin">
 
             {/* STUDENT PROFILE */}
-
             <div className="flex items-center gap-4 mb-6">
               <div
                 className="
@@ -2608,7 +2475,6 @@ export default function CashierStudents() {
             </div>
 
             {/* BASIC DETAILS */}
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <DetailItem
                 icon={
@@ -2748,7 +2614,6 @@ export default function CashierStudents() {
             </div>
 
             {/* PARENT CARD */}
-
             <div
               className={`
                 mt-5
@@ -2826,10 +2691,7 @@ export default function CashierStudents() {
               )}
             </div>
 
-            {/* =================================================
-                FINANCIAL SUMMARY
-            ================================================= */}
-
+            {/* FINANCIAL SUMMARY */}
             <div
               className={`
                 mt-5
@@ -2899,10 +2761,7 @@ export default function CashierStudents() {
               )}
             </div>
 
-            {/* =================================================
-                PAYMENT HISTORY
-            ================================================= */}
-
+            {/* PAYMENT HISTORY */}
             <div
               className={`
                 mt-5
@@ -3030,10 +2889,7 @@ export default function CashierStudents() {
 
             </div>
 
-            {/* =================================================
-                CLOSE
-            ================================================= */}
-
+            {/* CLOSE */}
             <div className={`flex justify-end p-4 border-t shrink-0 ${darkMode ? "border-slate-800 bg-[#111827]" : "border-slate-200 bg-white"}`}>
               <button
                 type="button"
@@ -3058,8 +2914,157 @@ export default function CashierStudents() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
+    </div>
+  );
+}
+
+/* =========================================================
+   SKELETON LOADING
+========================================================= */
+
+function SkeletonPulse({
+  className = "",
+  darkMode,
+}: {
+  className?: string;
+  darkMode: boolean;
+}) {
+  return (
+    <div
+      className={`animate-pulse rounded-xl ${
+        darkMode ? "bg-slate-800/85" : "bg-slate-200/85"
+      } ${className}`}
+    />
+  );
+}
+
+function CashierPageSkeleton({
+  darkMode,
+  cardClass,
+}: {
+  darkMode: boolean;
+  cardClass: string;
+}) {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading students">
+      {/* HEADER SKELETON */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <SkeletonPulse className="h-12 w-12 rounded-2xl shrink-0" darkMode={darkMode} />
+            <SkeletonPulse className="h-8 w-44" darkMode={darkMode} />
+          </div>
+          <SkeletonPulse className="h-4 w-64 sm:w-80" darkMode={darkMode} />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <SkeletonPulse className="h-10 w-24 rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-10 w-28 rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-10 w-32 rounded-xl" darkMode={darkMode} />
+        </div>
+      </div>
+
+      {/* READ ONLY NOTICE SKELETON */}
+      <SkeletonPulse className="h-12 w-full rounded-xl" darkMode={darkMode} />
+
+      {/* 3-CARD STATS SKELETON */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+        <div className={`${cardClass} p-4 sm:p-6 flex items-center justify-between gap-3`}>
+          <div className="space-y-2.5 flex-1">
+            <SkeletonPulse className="h-3 w-24" darkMode={darkMode} />
+            <SkeletonPulse className="h-7 w-14" darkMode={darkMode} />
+          </div>
+          <SkeletonPulse className="h-12 w-12 rounded-xl shrink-0" darkMode={darkMode} />
+        </div>
+
+        <div className={`${cardClass} p-4 sm:p-6 flex items-center justify-between gap-3`}>
+          <div className="space-y-2.5 flex-1">
+            <SkeletonPulse className="h-3 w-28" darkMode={darkMode} />
+            <SkeletonPulse className="h-7 w-14" darkMode={darkMode} />
+          </div>
+          <SkeletonPulse className="h-12 w-12 rounded-xl shrink-0" darkMode={darkMode} />
+        </div>
+
+        <div className={`${cardClass} col-span-2 xl:col-span-1 p-4 flex items-center gap-3`}>
+          <SkeletonPulse className="h-16 w-16 rounded-full shrink-0" darkMode={darkMode} />
+          <div className="flex-1 space-y-2">
+            <SkeletonPulse className="h-4 w-28" darkMode={darkMode} />
+            <SkeletonPulse className="h-3 w-full" darkMode={darkMode} />
+            <SkeletonPulse className="h-3 w-4/5" darkMode={darkMode} />
+          </div>
+        </div>
+      </div>
+
+      {/* FILTER BAR SKELETON */}
+      <div className={`${cardClass} p-4 flex flex-col lg:flex-row gap-3`}>
+        <SkeletonPulse className="h-10 flex-1" darkMode={darkMode} />
+        <SkeletonPulse className="h-10 lg:w-44" darkMode={darkMode} />
+        <SkeletonPulse className="h-10 lg:w-44" darkMode={darkMode} />
+      </div>
+
+      {/* DESKTOP TABLE SKELETON */}
+      <div className={`${cardClass} hidden md:block overflow-hidden p-4`}>
+        <div className="pb-3.5 border-b border-slate-500/10 grid grid-cols-7 gap-4">
+          {Array.from({ length: 7 }).map((_, idx) => (
+            <SkeletonPulse key={`cth-${idx}`} className="h-3.5 w-full" darkMode={darkMode} />
+          ))}
+        </div>
+        <div className="divide-y divide-slate-500/10">
+          {Array.from({ length: 6 }).map((_, rowIdx) => (
+            <div key={`ctr-${rowIdx}`} className="py-4 grid grid-cols-7 gap-4 items-center">
+              <SkeletonPulse className="h-4 w-24" darkMode={darkMode} />
+              <div className="flex items-center gap-2.5">
+                <SkeletonPulse className="h-9 w-9 rounded-xl shrink-0" darkMode={darkMode} />
+                <div className="space-y-1.5 flex-1">
+                  <SkeletonPulse className="h-4 w-28" darkMode={darkMode} />
+                  <SkeletonPulse className="h-3 w-20" darkMode={darkMode} />
+                </div>
+              </div>
+              <SkeletonPulse className="h-6 w-20 rounded-lg" darkMode={darkMode} />
+              <div className="space-y-1.5">
+                <SkeletonPulse className="h-4 w-24" darkMode={darkMode} />
+                <SkeletonPulse className="h-3 w-20" darkMode={darkMode} />
+              </div>
+              <SkeletonPulse className="h-4 w-20" darkMode={darkMode} />
+              <SkeletonPulse className="h-6 w-16 rounded-full" darkMode={darkMode} />
+              <div className="flex justify-end">
+                <SkeletonPulse className="h-8 w-8 rounded-lg" darkMode={darkMode} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* MOBILE CARDS SKELETON */}
+      <div className="md:hidden space-y-3">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={`cmcard-${idx}`} className={`${cardClass} p-4 space-y-4`}>
+            <div className="flex items-start gap-3">
+              <SkeletonPulse className="h-12 w-12 rounded-2xl shrink-0" darkMode={darkMode} />
+              <div className="flex-1 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1.5 flex-1">
+                    <SkeletonPulse className="h-4 w-32" darkMode={darkMode} />
+                    <SkeletonPulse className="h-3 w-24" darkMode={darkMode} />
+                  </div>
+                  <SkeletonPulse className="h-9 w-9 rounded-xl shrink-0" darkMode={darkMode} />
+                </div>
+                <SkeletonPulse className="h-6 w-16 rounded-full" darkMode={darkMode} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <SkeletonPulse className="h-14 rounded-xl" darkMode={darkMode} />
+              <SkeletonPulse className="h-14 rounded-xl" darkMode={darkMode} />
+              <SkeletonPulse className="h-14 rounded-xl" darkMode={darkMode} />
+              <SkeletonPulse className="h-14 rounded-xl" darkMode={darkMode} />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

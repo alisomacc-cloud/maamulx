@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   Plus,
@@ -14,12 +15,8 @@ import {
   Building2,
   BookOpen,
   Phone,
-  Mail,
-  MapPin,
-  CalendarDays,
   X,
   Save,
-  ChevronDown,
   Filter,
   ShieldCheck,
   AlertCircle,
@@ -33,7 +30,6 @@ import {
 import { supabase } from "../../lib/supabase";
 import { useApp } from "../../contexts/appContext";
 import { useAuthStore } from "../../lib/authStore";
-import { CustomLoader } from "../../components/common/CustomLoader";
 import { useToast } from "../../components/common/Toast";
 import { db } from "../../offline/db";
 import { addToSyncQueue, getPendingSyncItems } from "../../offline/syncQueue";
@@ -43,7 +39,6 @@ import { syncNowWithRetry } from "../../offline";
    CENTRAL OFFLINE FOUNDATION
    This page uses the shared MaamulX offline DB + sync queue.
 ========================================================= */
-
 
 function isBrowserOnline() {
   return typeof navigator === "undefined" ? true : navigator.onLine;
@@ -215,7 +210,6 @@ const translations = {
     genderDistribution: "Qaybinta Jinsiga",
     maleStudents: "Ardayda Lab",
     femaleStudents: "Ardayda Dheddig",
-    otherStudents: "Aan la cayimin",
 
     branch: "Laanta",
     allBranches: "Dhammaan Laamaha",
@@ -235,7 +229,6 @@ const translations = {
 
     male: "Lab",
     female: "Dheddig",
-    other: "Kale",
 
     activeStatus: "Firfircoon",
     inactiveStatus: "Aan Firfircoonayn",
@@ -356,7 +349,6 @@ const translations = {
     genderDistribution: "Gender Distribution",
     maleStudents: "Male Students",
     femaleStudents: "Female Students",
-    otherStudents: "Not specified",
 
     branch: "Branch",
     allBranches: "All Branches",
@@ -376,7 +368,6 @@ const translations = {
 
     male: "Male",
     female: "Female",
-    other: "Other",
 
     activeStatus: "Active",
     inactiveStatus: "Inactive",
@@ -497,7 +488,6 @@ const translations = {
     choosePhoto: "ፎቶ ይምረጡ",
     maleStudents: "ወንድ ተማሪዎች",
     femaleStudents: "ሴት ተማሪዎች",
-    otherStudents: "ያልተገለጸ",
 
     branch: "ቅርንጫፍ",
     allBranches: "ሁሉም ቅርንጫፎች",
@@ -517,7 +507,6 @@ const translations = {
 
     male: "ወንድ",
     female: "ሴት",
-    other: "ሌላ",
 
     activeStatus: "ንቁ",
     inactiveStatus: "ንቁ ያልሆነ",
@@ -620,6 +609,10 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function toTitleCaseWords(value: string) {
+  return value.toLocaleLowerCase().replace(/(^|\s)(\p{L})/gu, (_match, space, letter) => `${space}${letter.toLocaleUpperCase()}`);
+}
+
 function fullStudentName(student: Student) {
   return [
     student.first_name,
@@ -656,8 +649,6 @@ function normalizeCalendarType(value: unknown): CalendarType {
     .trim()
     .toLowerCase();
 
-  // School Settings may store Gregorian as "gregorian", "gre", or "gr".
-  // Anything else falls back to Ethiopian.
   return ["gregorian", "gre", "gr"].includes(normalized)
     ? "gregorian"
     : "ethiopian";
@@ -668,9 +659,6 @@ function getCurrentIdYear(calendarType: CalendarType, dateValue = new Date()) {
     return String(dateValue.getFullYear()).slice(-2);
   }
 
-  // Ethiopian calendar year currently in progress.
-  // Ethiopian New Year is Sep 11, or Sep 12 when the following Gregorian
-  // year is a leap year.
   const gregorianYear = dateValue.getFullYear();
   const nextGregorianYear = gregorianYear + 1;
   const newYearDay = isGregorianLeapYear(nextGregorianYear) ? 12 : 11;
@@ -702,14 +690,6 @@ function makePrefix(value?: string | null, fallback = "SC") {
   return clean.slice(0, 2) || fallback;
 }
 
-/**
- * Student ID format:
- *   One branch:       SCHOOL-GRADESECTION/001/YY
- *   Multiple branches: SCHOOL-BRANCH-GRADESECTION/001/YY
- *
- * The branch prefix comes from branch_code when available. We only fall back
- * to branch_name when the database has no branch code.
- */
 function buildStudentIdPrefix(
   schoolNameValue: string,
   branchesValue: SchoolBranch[],
@@ -720,49 +700,40 @@ function buildStudentIdPrefix(
   const branchCode = cleanIdPart(branch?.branch_code);
   const branchPrefix = branchCode || makePrefix(branch?.branch_name, "BR");
 
-  const grade = cleanIdPart(
-    selectedClass?.grade || selectedClass?.class_name || "ST"
-  ) || "ST";
-  const section = cleanIdPart(selectedClass?.section) || "A";
+  const rawGrade = cleanIdPart(selectedClass?.grade);
+  const rawSection = cleanIdPart(selectedClass?.section);
+  const rawClassName = cleanIdPart(selectedClass?.class_name);
+
+  const nameMatch = rawClassName.match(/^(\d+)([A-Z]+)$/);
+
+  const gradeDigits =
+    (rawGrade ? rawGrade.replace(/\D/g, "") : "") ||
+    (nameMatch ? nameMatch[1] : rawClassName.replace(/\D/g, "")) ||
+    "01";
+
+  const paddedGrade = gradeDigits.padStart(2, "0");
+
+  const sectionPart =
+    rawSection ||
+    (nameMatch ? nameMatch[2] : rawClassName.replace(/\d/g, "")) ||
+    "A";
+
+  const gradeSection = `${paddedGrade}${sectionPart}`;
 
   const hasMultipleBranches = branchesValue.length > 1;
   return hasMultipleBranches && branchPrefix
-    ? `${schoolPrefix}-${branchPrefix}-${grade}${section}`
-    : `${schoolPrefix}-${grade}${section}`;
-}
-
-function escapeLikePattern(value: string) {
-  return value.replace(/[\\%_]/g, "\\$&");
+    ? `${schoolPrefix}-${branchPrefix}-${gradeSection}`
+    : `${schoolPrefix}-${gradeSection}`;
 }
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function parseSequenceFromAdmissionNumber(
-  admissionNumber: unknown,
-  prefix: string,
-  year: string
-) {
-  const value = String(admissionNumber || "").trim();
-  const match = value.match(
-    new RegExp(`^${escapeRegExp(prefix)}/(\\d{3})/${escapeRegExp(year)}$`)
-  );
-  return match ? Number(match[1]) : 0;
-}
-
 function parseAnyPrefixSequence(admissionNumber: unknown) {
   const value = String(admissionNumber || "").trim();
-  // Sequence is independent of the calendar year: PREFIX/001/19, PREFIX/002/26, etc.
   const match = value.match(/\/(\d{3})\/\d{2}$/);
   return match ? Number(match[1]) : 0;
-}
-
-function parseAnyPrefixSequenceFromAdmissionNumber(
-  admissionNumber: unknown,
-  _year?: string
-) {
-  return parseAnyPrefixSequence(admissionNumber);
 }
 
 function formatStudentAdmissionNumber(prefix: string, sequence: number, year: string) {
@@ -908,17 +879,12 @@ export default function OwnerManagerStudents({
     createEmptyParentForm()
   );
 
-  // Confirmation Popup States
-const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
 
   /* =========================================================
      THEME
   ========================================================= */
-
-  const pageBg = darkMode
-    ? "bg-[#07111f] text-white"
-    : "bg-slate-50 text-slate-900";
 
   const cardBg = darkMode
     ? "bg-[#0b1728] border-white/10"
@@ -1161,8 +1127,6 @@ const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
     }
 
     try {
-      // Sync queued local writes BEFORE fetching Supabase so a fresh server
-      // response cannot overwrite a newer offline change in the UI/cache.
       setSyncing(true);
       try {
         await syncNowWithRetry();
@@ -1170,8 +1134,6 @@ const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
         setSyncing(false);
       }
 
-      // If anything is still queued (for example a failed sync), keep the
-      // optimistic local cache instead of replacing it with stale server data.
       const pendingAfterSync = (await getPendingSyncItems()).some(
         (item) => item.schoolId === profile.school_id && item.entity === "students"
       );
@@ -1271,112 +1233,112 @@ const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
      BRANCHES
   ========================================================= */
 
-async function fetchBranches() {
-  if (!profile?.school_id) return;
+  async function fetchBranches() {
+    if (!profile?.school_id) return;
 
-  const { data, error } = await supabase
-    .from("school_branches")
-    .select(
-      `
-      id,
-      school_id,
-      branch_name,
-      branch_code,
-      phone,
-      email,
-      status,
-      city
-      `
-    )
-    .eq("school_id", profile.school_id)
-    .order("branch_name", {
-      ascending: true,
-    });
-
-  if (error) throw error;
-
-  // Owner → arag dhammaan branches-ka
-  // Manager → arag kaliya branch-ka loo assigned gareeyay
-  const scopedBranches = manager
-    ? (data || []).filter(
-        (branch) => branch.id === profile.school_branch_id
+    const { data, error } = await supabase
+      .from("school_branches")
+      .select(
+        `
+        id,
+        school_id,
+        branch_name,
+        branch_code,
+        phone,
+        email,
+        status,
+        city
+        `
       )
-    : (data || []);
+      .eq("school_id", profile.school_id)
+      .order("branch_name", {
+        ascending: true,
+      });
 
-  setBranches(scopedBranches);
+    if (error) throw error;
 
-  return scopedBranches as SchoolBranch[];
-}
+    const scopedBranches = manager
+      ? (data || []).filter(
+          (branch) => branch.id === profile.school_branch_id
+        )
+      : (data || []);
+
+    setBranches(scopedBranches);
+
+    return scopedBranches as SchoolBranch[];
+  }
+
   /* =========================================================
      CLASSES
   ========================================================= */
 
- async function fetchClasses() {
-  if (!profile?.school_id) {
-    setClasses([]);
-    return;
+  async function fetchClasses() {
+    if (!profile?.school_id) {
+      setClasses([]);
+      return;
+    }
+
+    if (
+      manager &&
+      !profile.school_branch_id
+    ) {
+      setClasses([]);
+      return;
+    }
+
+    let query = supabase
+      .from("classes")
+      .select(`
+        id,
+        school_id,
+        class_name,
+        grade,
+        section,
+        room,
+        capacity,
+        class_teacher,
+        school_branch_id,
+        status
+      `)
+      .eq(
+        "school_id",
+        profile.school_id
+      )
+      .eq(
+        "status",
+        "active"
+      )
+      .order(
+        "class_name",
+        {
+          ascending: true,
+        }
+      );
+
+    if (manager) {
+      query = query.eq(
+        "school_branch_id",
+        profile.school_branch_id
+      );
+    }
+
+    const {
+      data,
+      error,
+    } = await query;
+
+    if (error) {
+      console.error(
+        "FETCH CLASSES ERROR:",
+        error
+      );
+      throw error;
+    }
+
+    setClasses(data || []);
+    return (data || []) as SchoolClass[];
   }
 
-  if (
-    manager &&
-    !profile.school_branch_id
-  ) {
-    setClasses([]);
-    return;
-  }
-
-  let query = supabase
-    .from("classes")
-    .select(`
-      id,
-      school_id,
-      class_name,
-      grade,
-      section,
-      room,
-      capacity,
-      class_teacher,
-      school_branch_id,
-      status
-    `)
-    .eq(
-      "school_id",
-      profile.school_id
-    )
-    .eq(
-      "status",
-      "active"
-    )
-    .order(
-      "class_name",
-      {
-        ascending: true,
-      }
-    );
-
-  if (manager) {
-    query = query.eq(
-      "school_branch_id",
-      profile.school_branch_id
-    );
-  }
-
-  const {
-    data,
-    error,
-  } = await query;
-
-  if (error) {
-    console.error(
-      "FETCH CLASSES ERROR:",
-      error
-    );
-    throw error;
-  }
-
-  setClasses(data || []);
-  return (data || []) as SchoolClass[];
-}
   /* =========================================================
      PARENTS / GUARDIANS
   ========================================================= */
@@ -1387,15 +1349,13 @@ async function fetchBranches() {
       return;
     }
 
-    let query = supabase
+    const { data, error } = await supabase
       .from("parents")
       .select("id, full_name, phone, email")
       .eq("school_id", profile.school_id)
       .order("full_name", { ascending: true });
 
-    const { data, error } = await query;
     if (error) {
-      // Parent management is optional for student creation.
       console.warn("FETCH PARENTS WARNING:", error);
       setParents([]);
       return;
@@ -1411,59 +1371,51 @@ async function fetchBranches() {
   ========================================================= */
 
   async function fetchStudents() {
-  if (!profile?.school_id) {
-    setStudents([]);
-    return;
+    if (!profile?.school_id) {
+      setStudents([]);
+      return;
+    }
+
+    if (
+      manager &&
+      !profile.school_branch_id
+    ) {
+      setStudents([]);
+      return;
+    }
+
+    let query = supabase
+      .from("students")
+      .select("*")
+      .eq(
+        "school_id",
+        profile.school_id
+      );
+
+    if (manager) {
+      query = query.eq(
+        "school_branch_id",
+        profile.school_branch_id
+      );
+    }
+
+    const {
+      data,
+      error,
+    } = await query;
+
+    if (error) {
+      console.error(
+        "FETCH STUDENTS ERROR:",
+        error
+      );
+      throw error;
+    }
+
+    const result = (data || []) as Student[];
+    setStudents(result);
+    return result;
   }
-
-  // -------------------------------------------------
-  // MANAGER SECURITY
-  // Manager MUST have an assigned branch
-  // -------------------------------------------------
-  if (
-    manager &&
-    !profile.school_branch_id
-  ) {
-    setStudents([]);
-    return;
-  }
-
-  let query = supabase
-    .from("students")
-    .select("*")
-    .eq(
-      "school_id",
-      profile.school_id
-    );
-
-  // -------------------------------------------------
-  // MANAGER → OWN BRANCH ONLY
-  // OWNER → ALL SCHOOL BRANCHES
-  // -------------------------------------------------
-  if (manager) {
-    query = query.eq(
-      "school_branch_id",
-      profile.school_branch_id
-    );
-  }
-
-  const {
-    data,
-    error,
-  } = await query;
-
-  if (error) {
-    console.error(
-      "FETCH STUDENTS ERROR:",
-      error
-    );
-    throw error;
-  }
-
-  const result = (data || []) as Student[];
-  setStudents(result);
-  return result;
-}
 
   /* =========================================================
      STUDENT CLASS RELATIONS
@@ -1471,11 +1423,6 @@ async function fetchBranches() {
 
   async function fetchStudentClassRelations() {
     if (!profile?.school_id) return;
-
-    /*
-     * Fetch only relations belonging to this school's
-     * students instead of blindly loading every relation.
-     */
 
     const { data: schoolStudents, error: studentError } =
       await supabase
@@ -1644,11 +1591,9 @@ async function fetchBranches() {
     };
   }, [students]);
 
-  // Gender totals use the same student list as the existing Owner/Manager stats.
   const genderCounts = useMemo(() => {
     let male = 0;
     let female = 0;
-    let other = 0;
 
     students.forEach((student) => {
       const gender = String(student.gender || "").trim().toLowerCase();
@@ -1656,12 +1601,10 @@ async function fetchBranches() {
         male += 1;
       } else if (["female", "f", "ሴት", "dheddig"].includes(gender)) {
         female += 1;
-      } else {
-        other += 1;
       }
     });
 
-    return { male, female, other };
+    return { male, female };
   }, [students]);
 
   /* =========================================================
@@ -1676,20 +1619,12 @@ async function fetchBranches() {
         : "");
 
     setEditingStudent(null);
-
     setPhotoFile(null);
     setPhotoPreview("");
-
     setSelectedClassId("");
-    setPhotoFile(null);
-    setPhotoPreview("");
-
-    setFormData(
-      createEmptyForm(defaultBranch)
-    );
+    setFormData(createEmptyForm(defaultBranch));
     setAddNewParent(false);
     setParentForm(createEmptyParentForm());
-
     setModalOpen(true);
   }
 
@@ -1704,46 +1639,21 @@ async function fetchBranches() {
     );
 
     setFormData({
-      first_name:
-        student.first_name || "",
-
-      second_name:
-        student.second_name || "",
-
-      last_name:
-        student.last_name || "",
-
-      gender:
-        student.gender || "",
-
-      date_of_birth:
-        student.date_of_birth || "",
-
-      email:
-        student.email || "",
-
-      phone:
-        student.phone || "",
-
-      address:
-        student.address || "",
-
-      blood_group:
-        student.blood_group || "",
-
-      admission_date:
-        student.admission_date ||
-        todayISO(),
-
+      first_name: toTitleCaseWords(student.first_name || ""),
+      second_name: toTitleCaseWords(student.second_name || ""),
+      last_name: toTitleCaseWords(student.last_name || ""),
+      gender: student.gender || "",
+      date_of_birth: student.date_of_birth || "",
+      email: student.email || "",
+      phone: student.phone || "",
+      address: toTitleCaseWords(student.address || ""),
+      blood_group: student.blood_group || "",
+      admission_date: student.admission_date || todayISO(),
       issue_date:
         student.issue_date ||
         student.admission_date ||
         todayISO(),
-
-      status:
-        (student.status as StudentStatus) ||
-        "active",
-
+      status: (student.status as StudentStatus) || "active",
       school_branch_id:
         student.school_branch_id ||
         profile?.school_branch_id ||
@@ -1812,7 +1722,7 @@ async function fetchBranches() {
      ADMISSION NUMBER
   ========================================================= */
 
-async function getAuthoritativeCalendarType(): Promise<CalendarType> {
+  async function getAuthoritativeCalendarType(): Promise<CalendarType> {
     if (!profile?.school_id) {
       throw new Error(t.missingSchool);
     }
@@ -1854,11 +1764,9 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
       selectedClass
     );
 
-      if (!isBrowserOnline()) {
+    if (!isBrowserOnline()) {
       let maxSequence = 0;
 
-      // Offline: only students actually assigned to THIS class/section
-      // are allowed to influence the sequence.
       for (const student of students) {
         if (excludeStudentId && student.id === excludeStudentId) continue;
         if (student.school_branch_id !== branchId) continue;
@@ -1867,7 +1775,6 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
         if (!classIds.includes(classId)) continue;
 
         const sequence = parseAnyPrefixSequence(student.admission_number);
-
         maxSequence = Math.max(maxSequence, sequence);
       }
 
@@ -1879,13 +1786,6 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
       };
     }
 
-    /*
-     * IMPORTANT:
-     * Sequence belongs to the exact branch + class/section, NOT to the
-     * calendar year. If the school changes Ethiopian -> Gregorian, old IDs
-     * may end in /19 while the new ID ends in /26. Existing students in this
-     * section must still advance the sequence.
-     */
     const { data: classRelations, error: relationError } = await supabase
       .from("student_classes")
       .select("student_id")
@@ -1975,7 +1875,6 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
       if (!classIds.includes(classId)) continue;
 
       const sequence = parseAnyPrefixSequence(student.admission_number);
-
       maxSequence = Math.max(maxSequence, sequence);
     }
 
@@ -2157,7 +2056,6 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
     });
   }
 
-
   async function createParentForStudent() {
     if (!profile?.school_id || !addNewParent) {
       return { id: formData.parent_id || null, option: null as ParentOption | null };
@@ -2254,73 +2152,303 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
   ========================================================= */
 
   async function handleSave(
-  event: React.FormEvent
-) {
-  event.preventDefault();
-
-  if (saving) return;
-
-  // -------------------------------------------------
-  // SCHOOL SECURITY
-  // -------------------------------------------------
-  if (!profile?.school_id) {
-    setError(t.missingSchool);
-    return;
-  }
-
-  if (!validateForm()) {
-    setError(t.required);
-    return;
-  }
-
-  // -------------------------------------------------
-  // MANAGER SECURITY
-  // Manager MUST have an assigned branch
-  // -------------------------------------------------
-  if (
-    manager &&
-    !profile.school_branch_id
+    event: React.FormEvent
   ) {
-    setError(
-      "Manager is not assigned to a school branch."
-    );
-    return;
-  }
+    event.preventDefault();
 
-  // -------------------------------------------------
-  // EFFECTIVE BRANCH
-  //
-  // Owner:
-  //   → selected branch from form
-  //
-  // Manager:
-  //   → ALWAYS his assigned branch
-  // -------------------------------------------------
-  const effectiveBranchId = manager
-    ? profile.school_branch_id
-    : formData.school_branch_id;
+    if (saving) return;
 
-  if (!effectiveBranchId) {
-    setError(t.selectBranch);
-    return;
-  }
+    if (!profile?.school_id) {
+      setError(t.missingSchool);
+      return;
+    }
 
-  setSaving(true);
-  setError("");
+    if (!validateForm()) {
+      setError(t.required);
+      return;
+    }
 
-  let effectiveParentId = formData.parent_id || null;
-  let parentSnapshot = parents;
+    if (
+      manager &&
+      !profile.school_branch_id
+    ) {
+      setError(
+        "Manager is not assigned to a school branch."
+      );
+      return;
+    }
 
-  /* =========================================================
-     OFFLINE SAVE
-     The UI is updated immediately, then the mutation is stored
-     in IndexedDB. It will be sent to Supabase automatically
-     when the browser reconnects.
-  ========================================================= */
+    const effectiveBranchId = manager
+      ? profile.school_branch_id
+      : formData.school_branch_id;
 
-  if (!isBrowserOnline()) {
+    if (!effectiveBranchId) {
+      setError(t.selectBranch);
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
+    let effectiveParentId = formData.parent_id || null;
+    let parentSnapshot = parents;
+
+    if (!isBrowserOnline()) {
+      try {
+        const academicYear = schoolAcademicYear;
+        if (addNewParent) {
+          const createdParent = await createParentForStudent();
+          effectiveParentId = createdParent.id;
+          if (createdParent.option) {
+            parentSnapshot = [...parents, createdParent.option].sort((a, b) =>
+              a.full_name.localeCompare(b.full_name)
+            );
+          }
+        }
+
+        if (editingStudent) {
+          if (
+            manager &&
+            editingStudent.school_branch_id !== profile.school_branch_id
+          ) {
+            setError(
+              "Manager cannot edit a student from another branch."
+            );
+            return;
+          }
+
+          const originalBranchId = editingStudent.school_branch_id || null;
+          const branchChanged = originalBranchId !== effectiveBranchId;
+          const currentClassIds = studentClassMap[editingStudent.id] || [];
+          const currentClassId = currentClassIds[0] || null;
+          const classChanged = currentClassId !== selectedClassId;
+
+          const shouldRegenerateAdmissionNumber =
+            branchChanged || classChanged;
+          const offlineAdmissionNumber = shouldRegenerateAdmissionNumber
+            ? generateOfflineAdmissionNumber(
+                effectiveBranchId,
+                selectedClassId,
+                schoolAcademicYear,
+                editingStudent.id
+              )
+            : editingStudent.admission_number || null;
+
+          const nextStudent: Student = {
+            ...editingStudent,
+            admission_number: offlineAdmissionNumber,
+            first_name: formData.first_name.trim(),
+            second_name: formData.second_name.trim() || null,
+            last_name: formData.last_name.trim(),
+            gender: formData.gender || null,
+            date_of_birth: formData.date_of_birth || null,
+            email: formData.email.trim() || null,
+            phone: formData.phone.trim() || null,
+            address: formData.address.trim() || null,
+            blood_group: formData.blood_group || null,
+            admission_date: formData.admission_date || null,
+            issue_date:
+              formData.issue_date ||
+              formData.admission_date ||
+              null,
+            parent_id: effectiveParentId,
+            status: formData.status,
+            school_branch_id: effectiveBranchId,
+            photo_url: photoFile
+              ? editingStudent.photo_url || null
+              : formData.photo_url || null,
+          };
+
+          const studentPayload: Record<string, any> = {
+            first_name: nextStudent.first_name,
+            second_name: nextStudent.second_name,
+            last_name: nextStudent.last_name,
+            gender: nextStudent.gender,
+            date_of_birth: nextStudent.date_of_birth,
+            email: nextStudent.email,
+            phone: nextStudent.phone,
+            address: nextStudent.address,
+            blood_group: nextStudent.blood_group,
+            admission_date: nextStudent.admission_date,
+            issue_date: nextStudent.issue_date,
+            parent_id: nextStudent.parent_id,
+            status: nextStudent.status,
+            admission_number: nextStudent.admission_number,
+            school_branch_id: nextStudent.school_branch_id,
+          };
+
+          if (
+            !photoFile &&
+            formData.photo_url !== editingStudent.photo_url
+          ) {
+            studentPayload.photo_url = nextStudent.photo_url;
+          }
+
+          const nextMap = {
+            ...studentClassMap,
+            [editingStudent.id]: [selectedClassId],
+          };
+
+          const nextStudents = students.map((student) =>
+            student.id === editingStudent.id
+              ? nextStudent
+              : student
+          );
+
+          await queueStudentMutation({
+            school_id: profile.school_id,
+            type: "update",
+            studentId: editingStudent.id,
+            studentPayload,
+            classId: selectedClassId,
+            academicYear,
+            branchId: effectiveBranchId,
+            relationId: null,
+            photoBlob: photoFile || null,
+            photoName: photoFile?.name || null,
+            photoType: photoFile?.type || null,
+            createdAt: Date.now(),
+          });
+
+          const nextCounts = recalculateCounts(
+            nextMap,
+            nextStudents
+          );
+
+          setStudents(nextStudents);
+          setStudentClassMap(nextMap);
+          setClassEnrollmentCounts(nextCounts);
+
+          await persistLocalSnapshot(
+            nextStudents,
+            nextMap,
+            nextCounts,
+            parentSnapshot
+          );
+
+          toast.success(
+            language === "so"
+              ? "Ardayga waa la keydiyey offline. Marka internet-ku soo noqdo si automatic ah ayaa loo sync-gareyn doonaa."
+              : language === "am"
+              ? "ተማሪው ከመስመር ውጭ ተቀምጧል፤ ኢንተርኔት ሲመለስ በራስ-ሰር ይሰማራል።"
+              : "Student saved offline. It will sync automatically when internet returns."
+          );
+        } else {
+          const admissionNumber = generateOfflineAdmissionNumber(
+            effectiveBranchId,
+            selectedClassId,
+            schoolAcademicYear
+          );
+
+          const newStudentId = crypto.randomUUID();
+
+          const nextStudent: Student = {
+            id: newStudentId,
+            school_id: profile.school_id,
+            user_id: null,
+            parent_id: effectiveParentId,
+            admission_number: admissionNumber,
+            first_name: formData.first_name.trim(),
+            second_name: formData.second_name.trim() || null,
+            last_name: formData.last_name.trim(),
+            gender: formData.gender || null,
+            date_of_birth: formData.date_of_birth || null,
+            email: formData.email.trim() || null,
+            phone: formData.phone.trim() || null,
+            address: formData.address.trim() || null,
+            blood_group: formData.blood_group || null,
+            photo_url: null,
+            admission_date: formData.admission_date || todayISO(),
+            issue_date:
+              formData.issue_date ||
+              formData.admission_date ||
+              todayISO(),
+            status: formData.status,
+            created_at: new Date().toISOString(),
+            school_branch_id: effectiveBranchId,
+          };
+
+          const studentPayload: Record<string, any> = {
+            id: newStudentId,
+            school_id: profile.school_id,
+            school_branch_id: effectiveBranchId,
+            first_name: nextStudent.first_name,
+            second_name: nextStudent.second_name,
+            last_name: nextStudent.last_name,
+            gender: nextStudent.gender,
+            date_of_birth: nextStudent.date_of_birth,
+            email: nextStudent.email,
+            phone: nextStudent.phone,
+            address: nextStudent.address,
+            blood_group: nextStudent.blood_group,
+            admission_date: nextStudent.admission_date,
+            issue_date: nextStudent.issue_date,
+            parent_id: nextStudent.parent_id,
+            photo_url: null,
+            status: nextStudent.status,
+            admission_number: admissionNumber,
+          };
+
+          const nextStudents = [...students, nextStudent];
+          const nextMap = {
+            ...studentClassMap,
+            [newStudentId]: [selectedClassId],
+          };
+          const nextCounts = recalculateCounts(
+            nextMap,
+            nextStudents
+          );
+
+          await queueStudentMutation({
+            school_id: profile.school_id,
+            type: "create",
+            studentId: newStudentId,
+            studentPayload,
+            classId: selectedClassId,
+            academicYear,
+            branchId: effectiveBranchId,
+            relationId: null,
+            photoBlob: photoFile || null,
+            photoName: photoFile?.name || null,
+            photoType: photoFile?.type || null,
+            createdAt: Date.now(),
+          });
+
+          setStudents(nextStudents);
+          setStudentClassMap(nextMap);
+          setClassEnrollmentCounts(nextCounts);
+
+          await persistLocalSnapshot(
+            nextStudents,
+            nextMap,
+            nextCounts,
+            parentSnapshot
+          );
+
+          toast.success(
+            language === "so"
+              ? "Ardayga waa la keydiyey offline. Marka internet-ku soo noqdo si automatic ah ayaa loo sync-gareyn doonaa."
+              : language === "am"
+              ? "ተማሪው ከመስመር ውጭ ተቀምጧል፤ ኢንተርኔት ሲመለስ በራስ-ሰር ይሰማራል።"
+              : "Student saved offline. It will sync automatically when internet returns."
+          );
+        }
+
+        closeModal();
+        return;
+      } catch (offlineError: any) {
+        console.error("OFFLINE STUDENT SAVE ERROR:", offlineError);
+        setError(
+          offlineError?.message ||
+            t.errorSaving
+        );
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+
     try {
-      const academicYear = schoolAcademicYear;
       if (addNewParent) {
         const createdParent = await createParentForStudent();
         effectiveParentId = createdParent.id;
@@ -2334,7 +2462,8 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
       if (editingStudent) {
         if (
           manager &&
-          editingStudent.school_branch_id !== profile.school_branch_id
+          editingStudent.school_branch_id !==
+            profile.school_branch_id
         ) {
           setError(
             "Manager cannot edit a student from another branch."
@@ -2348,13 +2477,11 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
         const currentClassId = currentClassIds[0] || null;
         const classChanged = currentClassId !== selectedClassId;
 
-        // Keep the existing ID for ordinary edits. If branch/class changes,
-        // generate a new ID from the destination branch/class and school
-        // academic year configured in school_settings.
         const shouldRegenerateAdmissionNumber =
           branchChanged || classChanged;
-        const offlineAdmissionNumber = shouldRegenerateAdmissionNumber
-          ? generateOfflineAdmissionNumber(
+
+        const admissionNumber = shouldRegenerateAdmissionNumber
+          ? await generateAdmissionNumber(
               effectiveBranchId,
               selectedClassId,
               schoolAcademicYear,
@@ -2362,10 +2489,11 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
             )
           : editingStudent.admission_number || null;
 
-        const nextStudent: Student = {
-          ...editingStudent,
-          admission_number: offlineAdmissionNumber,
+        if (!admissionNumber) {
+          throw new Error("Student admission number could not be determined.");
+        }
 
+        const studentPayload = {
           first_name: formData.first_name.trim(),
           second_name: formData.second_name.trim() || null,
           last_name: formData.last_name.trim(),
@@ -2377,106 +2505,124 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
           blood_group: formData.blood_group || null,
           admission_date: formData.admission_date || null,
           issue_date:
-            formData.issue_date ||
-            formData.admission_date ||
-            null,
+            formData.issue_date || formData.admission_date || null,
           parent_id: effectiveParentId,
           status: formData.status,
+          admission_number: admissionNumber,
           school_branch_id: effectiveBranchId,
-          photo_url: photoFile
-            ? editingStudent.photo_url || null
-            : formData.photo_url || null,
         };
 
-        const studentPayload: Record<string, any> = {
-          first_name: nextStudent.first_name,
-          second_name: nextStudent.second_name,
-          last_name: nextStudent.last_name,
-          gender: nextStudent.gender,
-          date_of_birth: nextStudent.date_of_birth,
-          email: nextStudent.email,
-          phone: nextStudent.phone,
-          address: nextStudent.address,
-          blood_group: nextStudent.blood_group,
-          admission_date: nextStudent.admission_date,
-          issue_date: nextStudent.issue_date,
-          parent_id: nextStudent.parent_id,
-          status: nextStudent.status,
-          admission_number: nextStudent.admission_number,
-          school_branch_id: nextStudent.school_branch_id,
-            };
+        let updateQuery = supabase
+          .from("students")
+          .update(studentPayload)
+          .eq(
+            "id",
+            editingStudent.id
+          )
+          .eq(
+            "school_id",
+            profile.school_id
+          );
 
-        if (
-          !photoFile &&
-          formData.photo_url !== editingStudent.photo_url
-        ) {
-          studentPayload.photo_url = nextStudent.photo_url;
+        if (manager) {
+          updateQuery = updateQuery.eq(
+            "school_branch_id",
+            profile.school_branch_id
+          );
         }
 
-        const nextMap = {
-          ...studentClassMap,
-          [editingStudent.id]: [selectedClassId],
-        };
+        const {
+          error: studentUpdateError,
+        } = await updateQuery;
 
-        const nextStudents = students.map((student) =>
-          student.id === editingStudent.id
-            ? nextStudent
-            : student
-        );
+        if (studentUpdateError) {
+          throw studentUpdateError;
+        }
 
-        await queueStudentMutation({
-          school_id: profile.school_id,
-          type: "update",
-          studentId: editingStudent.id,
-          studentPayload,
-          classId: selectedClassId,
-          academicYear,
-          branchId: effectiveBranchId,
-          relationId: null,
-          photoBlob: photoFile || null,
-          photoName: photoFile?.name || null,
-          photoType: photoFile?.type || null,
-          createdAt: Date.now(),
-        });
+        let activeRelationQuery = supabase
+          .from("student_classes")
+          .select("id")
+          .eq("student_id", editingStudent.id)
+          .eq("status", "active")
+          .limit(1);
 
-        const nextCounts = recalculateCounts(
-          nextMap,
-          nextStudents
-        );
+        if (manager) {
+          activeRelationQuery = activeRelationQuery.eq(
+            "school_branch_id",
+            profile.school_branch_id
+          );
+        }
 
-        setStudents(nextStudents);
-        setStudentClassMap(nextMap);
-        setClassEnrollmentCounts(nextCounts);
+        const { data: activeRelation, error: activeRelationError } =
+          await activeRelationQuery.maybeSingle();
 
-        await persistLocalSnapshot(
-          nextStudents,
-          nextMap,
-          nextCounts,
-          parentSnapshot
-        );
+        if (activeRelationError) throw activeRelationError;
 
-        toast.success(
-          language === "so"
-            ? "Ardayga waa la keydiyey offline. Marka internet-ku soo noqdo si automatic ah ayaa loo sync-gareyn doonaa."
-            : language === "am"
-            ? "ተማሪው ከመስመር ውጭ ተቀምጧል፤ ኢንተርኔት ሲመለስ በራስ-ሰር ይሰማራል።"
-            : "Student saved offline. It will sync automatically when internet returns."
-        );
+        const academicYear = schoolAcademicYear;
+
+        if (activeRelation?.id) {
+          const { error: classUpdateError } = await supabase
+            .from("student_classes")
+            .update({
+              class_id: selectedClassId,
+              academic_year: academicYear,
+              school_branch_id: effectiveBranchId,
+              status: "active",
+            })
+            .eq("id", activeRelation.id);
+
+          if (classUpdateError) throw classUpdateError;
+        } else {
+          const { error: classInsertError } = await supabase
+            .from("student_classes")
+            .insert({
+              student_id: editingStudent.id,
+              class_id: selectedClassId,
+              academic_year: academicYear,
+              school_branch_id: effectiveBranchId,
+              status: "active",
+            });
+
+          if (classInsertError) throw classInsertError;
+        }
+
+        if (photoFile) {
+          const photoUrl = await uploadStudentPhoto(photoFile, editingStudent.id);
+          const { error: photoUpdateError } = await supabase
+            .from("students")
+            .update({ photo_url: photoUrl })
+            .eq("id", editingStudent.id)
+            .eq("school_id", profile.school_id);
+          if (photoUpdateError) throw photoUpdateError;
+        } else if (formData.photo_url !== editingStudent.photo_url) {
+          const { error: photoUpdateError } = await supabase
+            .from("students")
+            .update({ photo_url: formData.photo_url || null })
+            .eq("id", editingStudent.id)
+            .eq("school_id", profile.school_id);
+          if (photoUpdateError) throw photoUpdateError;
+        }
+
+        toast.success(t.updated);
       } else {
-        const admissionNumber = generateOfflineAdmissionNumber(
-          effectiveBranchId,
-          selectedClassId,
-          schoolAcademicYear
-        );
+        const admissionNumber =
+          await generateAdmissionNumber(
+            effectiveBranchId,
+            selectedClassId,
+            schoolAcademicYear
+          );
 
         const newStudentId = crypto.randomUUID();
 
-        const nextStudent: Student = {
+        let uploadedPhotoUrl: string | null = formData.photo_url || null;
+        if (photoFile) {
+          uploadedPhotoUrl = await uploadStudentPhoto(photoFile, newStudentId);
+        }
+
+        const studentPayload = {
           id: newStudentId,
           school_id: profile.school_id,
-          user_id: null,
-          parent_id: effectiveParentId,
-          admission_number: admissionNumber,
+          school_branch_id: effectiveBranchId,
           first_name: formData.first_name.trim(),
           second_name: formData.second_name.trim() || null,
           last_name: formData.last_name.trim(),
@@ -2486,561 +2632,171 @@ async function getAuthoritativeCalendarType(): Promise<CalendarType> {
           phone: formData.phone.trim() || null,
           address: formData.address.trim() || null,
           blood_group: formData.blood_group || null,
-          photo_url: null,
           admission_date: formData.admission_date || todayISO(),
           issue_date:
             formData.issue_date ||
             formData.admission_date ||
             todayISO(),
+          parent_id: effectiveParentId,
+          photo_url: uploadedPhotoUrl,
           status: formData.status,
-          created_at: new Date().toISOString(),
-          school_branch_id: effectiveBranchId,
-        };
-
-        const studentPayload: Record<string, any> = {
-          id: newStudentId,
-          school_id: profile.school_id,
-          school_branch_id: effectiveBranchId,
-          first_name: nextStudent.first_name,
-          second_name: nextStudent.second_name,
-          last_name: nextStudent.last_name,
-          gender: nextStudent.gender,
-          date_of_birth: nextStudent.date_of_birth,
-          email: nextStudent.email,
-          phone: nextStudent.phone,
-          address: nextStudent.address,
-          blood_group: nextStudent.blood_group,
-          admission_date: nextStudent.admission_date,
-          issue_date: nextStudent.issue_date,
-          parent_id: nextStudent.parent_id,
-          photo_url: null,
-          status: nextStudent.status,
           admission_number: admissionNumber,
-            };
-
-        const nextStudents = [...students, nextStudent];
-        const nextMap = {
-          ...studentClassMap,
-          [newStudentId]: [selectedClassId],
         };
-        const nextCounts = recalculateCounts(
-          nextMap,
-          nextStudents
+
+        const {
+          data: newStudent,
+          error: studentError,
+        } = await supabase
+          .from("students")
+          .insert(studentPayload)
+          .select()
+          .single();
+
+        if (studentError) {
+          throw studentError;
+        }
+
+        if (!newStudent) {
+          throw new Error(
+            "Student was not created."
+          );
+        }
+
+        const {
+          error: classError,
+        } = await supabase
+          .from("student_classes")
+          .insert({
+            student_id: newStudent.id,
+            class_id: selectedClassId,
+            academic_year: schoolAcademicYear,
+            school_branch_id: effectiveBranchId,
+            status: "active",
+          });
+
+        if (classError) {
+          throw classError;
+        }
+
+        toast.success(t.created);
+      }
+
+      closeModal();
+      await loadAll();
+    } catch (err: any) {
+      console.error(
+        "STUDENT SAVE ERROR:",
+        err
+      );
+
+      const message = err?.message || t.errorSaving;
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /* =========================================================
+     DELETE LOGIC (Modal Confirmation)
+  ========================================================= */
+
+  function promptDelete(student: Student) {
+    setStudentToDelete(student);
+    setDeleteModalOpen(true);
+  }
+
+  async function confirmDelete() {
+    if (!studentToDelete || deleting) return;
+
+    if (!profile?.school_id) {
+      setError(t.missingSchool);
+      return;
+    }
+
+    if (
+      manager &&
+      studentToDelete.school_branch_id !== profile.school_branch_id
+    ) {
+      setError("Manager cannot delete a student from another branch.");
+      return;
+    }
+
+    setDeleting(true);
+    setError("");
+
+    try {
+      if (!isBrowserOnline()) {
+        const nextStudents = students.filter(
+          (student) => student.id !== studentToDelete.id
         );
+        const nextMap = { ...studentClassMap };
+        delete nextMap[studentToDelete.id];
+        const nextCounts = recalculateCounts(nextMap, nextStudents);
 
         await queueStudentMutation({
           school_id: profile.school_id,
-          type: "create",
-          studentId: newStudentId,
-          studentPayload,
-          classId: selectedClassId,
-          academicYear,
-          branchId: effectiveBranchId,
+          type: "archive",
+          studentId: studentToDelete.id,
+          studentPayload: { status: "inactive" },
+          classId: null,
+          academicYear: schoolAcademicYear,
+          branchId: studentToDelete.school_branch_id || null,
           relationId: null,
-          photoBlob: photoFile || null,
-          photoName: photoFile?.name || null,
-          photoType: photoFile?.type || null,
+          photoBlob: null,
+          photoName: null,
+          photoType: null,
           createdAt: Date.now(),
         });
 
         setStudents(nextStudents);
         setStudentClassMap(nextMap);
         setClassEnrollmentCounts(nextCounts);
-
-        await persistLocalSnapshot(
-          nextStudents,
-          nextMap,
-          nextCounts,
-          parentSnapshot
-        );
+        await persistLocalSnapshot(nextStudents, nextMap, nextCounts);
 
         toast.success(
           language === "so"
-            ? "Ardayga waa la keydiyey offline. Marka internet-ku soo noqdo si automatic ah ayaa loo sync-gareyn doonaa."
-            : language === "am"
-            ? "ተማሪው ከመስመር ውጭ ተቀምጧል፤ ኢንተርኔት ሲመለስ በራስ-ሰር ይሰማራል።"
-            : "Student saved offline. It will sync automatically when internet returns."
+            ? "Ardayga offline ayaa loo archive-gareeyey; internet-ka marka uu soo noqdo ayaa la sync-gareyn doonaa."
+            : "Student archived offline and queued for synchronization."
         );
-      }
 
-      closeModal();
-      return;
-    } catch (offlineError: any) {
-      console.error("OFFLINE STUDENT SAVE ERROR:", offlineError);
-      setError(
-        offlineError?.message ||
-          t.errorSaving
-      );
-      return;
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  try {
-    if (addNewParent) {
-      const createdParent = await createParentForStudent();
-      effectiveParentId = createdParent.id;
-      if (createdParent.option) {
-        parentSnapshot = [...parents, createdParent.option].sort((a, b) =>
-          a.full_name.localeCompare(b.full_name)
-        );
-      }
-    }
-
-    /* ============================================
-       EDIT
-    ============================================ */
-
-    if (editingStudent) {
-      /*
-       * Manager cannot edit a student
-       * outside his assigned branch.
-       */
-      if (
-        manager &&
-        editingStudent.school_branch_id !==
-          profile.school_branch_id
-      ) {
-        setError(
-          "Manager cannot edit a student from another branch."
-        );
+        setDeleteModalOpen(false);
+        setStudentToDelete(null);
         return;
       }
 
-      const originalBranchId = editingStudent.school_branch_id || null;
-      const branchChanged = originalBranchId !== effectiveBranchId;
-      const currentClassIds = studentClassMap[editingStudent.id] || [];
-      const currentClassId = currentClassIds[0] || null;
-      const classChanged = currentClassId !== selectedClassId;
-
-      // Admission number is identity data. Keep it unchanged during ordinary
-      // edits, but regenerate it whenever the student moves to another
-      // branch or class so the prefix/sequence remains correct.
-      const shouldRegenerateAdmissionNumber =
-        branchChanged || classChanged;
-
-      const admissionNumber = shouldRegenerateAdmissionNumber
-        ? await generateAdmissionNumber(
-            effectiveBranchId,
-            selectedClassId,
-            schoolAcademicYear,
-            editingStudent.id
-          )
-        : editingStudent.admission_number || null;
-
-      if (!admissionNumber) {
-        throw new Error("Student admission number could not be determined.");
-      }
-
-      const studentPayload = {
-        first_name:
-          formData.first_name.trim(),
-
-        second_name:
-          formData.second_name.trim() ||
-          null,
-
-        last_name:
-          formData.last_name.trim(),
-
-        gender:
-          formData.gender || null,
-
-        date_of_birth:
-          formData.date_of_birth || null,
-
-        email:
-          formData.email.trim() || null,
-
-        phone:
-          formData.phone.trim() || null,
-
-        address:
-          formData.address.trim() || null,
-
-        blood_group:
-          formData.blood_group || null,
-
-        admission_date:
-          formData.admission_date || null,
-
-        issue_date:
-          formData.issue_date || formData.admission_date || null,
-
-        parent_id:
-          effectiveParentId,
-
-        status:
-          formData.status,
-
-        admission_number: admissionNumber,
-
-  
-        // Manager cannot change this
-        // to another branch.
-        school_branch_id:
-          effectiveBranchId,
-      };
-
-      // -------------------------------------------------
-      // UPDATE STUDENT
-      // -------------------------------------------------
-      let updateQuery = supabase
+      let studentQuery = supabase
         .from("students")
-        .update(studentPayload)
-        .eq(
-          "id",
-          editingStudent.id
-        )
-        .eq(
-          "school_id",
-          profile.school_id
-        );
+        .update({ status: "inactive" })
+        .eq("id", studentToDelete.id)
+        .eq("school_id", profile.school_id);
 
-      // Manager → own branch only
       if (manager) {
-        updateQuery = updateQuery.eq(
+        studentQuery = studentQuery.eq(
           "school_branch_id",
           profile.school_branch_id
         );
       }
 
-      const {
-        error: studentUpdateError,
-      } = await updateQuery;
-
-      if (studentUpdateError) {
-        throw studentUpdateError;
-      }
-
-      // -------------------------------------------------
-      // UPDATE ONLY THE CURRENT ACTIVE CLASS ASSIGNMENT
-      // Do NOT delete historical assignments.
-      // -------------------------------------------------
-      let activeRelationQuery = supabase
-        .from("student_classes")
-        .select("id")
-        .eq("student_id", editingStudent.id)
-        .eq("status", "active")
-        .limit(1);
-
-      if (manager) {
-        activeRelationQuery = activeRelationQuery.eq(
-          "school_branch_id",
-          profile.school_branch_id
-        );
-      }
-
-      const { data: activeRelation, error: activeRelationError } =
-        await activeRelationQuery.maybeSingle();
-
-      if (activeRelationError) throw activeRelationError;
-
-      const academicYear = schoolAcademicYear;
-
-      if (activeRelation?.id) {
-        const { error: classUpdateError } = await supabase
-          .from("student_classes")
-          .update({
-            class_id: selectedClassId,
-            academic_year: academicYear,
-            school_branch_id: effectiveBranchId,
-            status: "active",
-          })
-          .eq("id", activeRelation.id);
-
-        if (classUpdateError) throw classUpdateError;
-      } else {
-        const { error: classInsertError } = await supabase
-          .from("student_classes")
-          .insert({
-            student_id: editingStudent.id,
-            class_id: selectedClassId,
-            academic_year: academicYear,
-            school_branch_id: effectiveBranchId,
-            status: "active",
-          });
-
-        if (classInsertError) throw classInsertError;
-      }
-
-      if (photoFile) {
-        const photoUrl = await uploadStudentPhoto(photoFile, editingStudent.id);
-        const { error: photoUpdateError } = await supabase
-          .from("students")
-          .update({ photo_url: photoUrl })
-          .eq("id", editingStudent.id)
-          .eq("school_id", profile.school_id);
-        if (photoUpdateError) throw photoUpdateError;
-      } else if (formData.photo_url !== editingStudent.photo_url) {
-        const { error: photoUpdateError } = await supabase
-          .from("students")
-          .update({ photo_url: formData.photo_url || null })
-          .eq("id", editingStudent.id)
-          .eq("school_id", profile.school_id);
-        if (photoUpdateError) throw photoUpdateError;
-      }
-
-      toast.success(t.updated);
-    }
-
-    /* ============================================
-       CREATE
-    ============================================ */
-
-    else {
-      // -------------------------------------------------
-      // GENERATE ADMISSION NUMBER
-      // -------------------------------------------------
-      const admissionNumber =
-        await generateAdmissionNumber(
-          effectiveBranchId,
-          selectedClassId,
-          schoolAcademicYear
-        );
-
-      // -------------------------------------------------
-      // CREATE STUDENT
-      // -------------------------------------------------
-      const newStudentId = crypto.randomUUID();
-
-      let uploadedPhotoUrl: string | null = formData.photo_url || null;
-      if (photoFile) {
-        uploadedPhotoUrl = await uploadStudentPhoto(photoFile, newStudentId);
-      }
-
-      const studentPayload = {
-        id: newStudentId,
-
-        school_id:
-          profile.school_id,
-
-        // IMPORTANT:
-        // Manager → assigned branch
-        // Owner → selected branch
-        school_branch_id:
-          effectiveBranchId,
-
-        first_name:
-          formData.first_name.trim(),
-
-        second_name:
-          formData.second_name.trim() ||
-          null,
-
-        last_name:
-          formData.last_name.trim(),
-
-        gender:
-          formData.gender || null,
-
-        date_of_birth:
-          formData.date_of_birth || null,
-
-        email:
-          formData.email.trim() || null,
-
-        phone:
-          formData.phone.trim() || null,
-
-        address:
-          formData.address.trim() || null,
-
-        blood_group:
-          formData.blood_group || null,
-
-        admission_date:
-          formData.admission_date ||
-          todayISO(),
-
-        issue_date:
-          formData.issue_date ||
-          formData.admission_date ||
-          todayISO(),
-
-        parent_id:
-          effectiveParentId,
-
-        photo_url:
-          uploadedPhotoUrl,
-
-        status:
-          formData.status,
-
-        admission_number:
-          admissionNumber,
-      };
-
-      const {
-        data: newStudent,
-        error: studentError,
-      } = await supabase
-        .from("students")
-        .insert(studentPayload)
-        .select()
-        .single();
-
-      if (studentError) {
-        throw studentError;
-      }
-
-      if (!newStudent) {
-        throw new Error(
-          "Student was not created."
-        );
-      }
-
-      // -------------------------------------------------
-      // CREATE CLASS ASSIGNMENT
-      // -------------------------------------------------
-      const {
-        error: classError,
-      } = await supabase
-        .from("student_classes")
-        .insert({
-          student_id:
-            newStudent.id,
-
-          class_id:
-            selectedClassId,
-
-          academic_year:
-            schoolAcademicYear,
-
-          school_branch_id:
-            effectiveBranchId,
-
-          status: "active",
-        });
-
-      if (classError) {
-        throw classError;
-      }
-
-      toast.success(t.created);
-    }
-
-    closeModal();
-
-    await loadAll();
-  } catch (err: any) {
-    console.error(
-      "STUDENT SAVE ERROR:",
-      err
-    );
-
-    const message = err?.message || t.errorSaving;
-    setError(message);
-    toast.error(message);
-  } finally {
-    setSaving(false);
-  }
-}
-/* =========================================================
-   DELETE LOGIC (Modal Confirmation)
-========================================================= */
-
-// 1. Marka loo baahdo in la tirtiro arday (Marka ActionButton-ka la rixo)
-function promptDelete(student: Student) {
-  setStudentToDelete(student);
-  setDeleteModalOpen(true);
-}
-
-// 2. Function-ka dhabta ah ee tirtiraya xogta marka Modal-ka lagu dhufto confirm
-async function confirmDelete() {
-  if (!studentToDelete || deleting) return;
-
-  if (!profile?.school_id) {
-    setError(t.missingSchool);
-    return;
-  }
-
-  if (
-    manager &&
-    studentToDelete.school_branch_id !== profile.school_branch_id
-  ) {
-    setError("Manager cannot delete a student from another branch.");
-    return;
-  }
-
-  setDeleting(true);
-  setError("");
-
-  try {
-    if (!isBrowserOnline()) {
-      const nextStudents = students.filter(
-        (student) => student.id !== studentToDelete.id
-      );
-      const nextMap = { ...studentClassMap };
-      delete nextMap[studentToDelete.id];
-      const nextCounts = recalculateCounts(nextMap, nextStudents);
-
-      await queueStudentMutation({
-        school_id: profile.school_id,
-        type: "archive",
-        studentId: studentToDelete.id,
-        studentPayload: { status: "inactive" },
-        classId: null,
-        academicYear: schoolAcademicYear,
-        branchId: studentToDelete.school_branch_id || null,
-        relationId: null,
-        photoBlob: null,
-        photoName: null,
-        photoType: null,
-        createdAt: Date.now(),
-      });
-
-      setStudents(nextStudents);
-      setStudentClassMap(nextMap);
-      setClassEnrollmentCounts(nextCounts);
-      await persistLocalSnapshot(nextStudents, nextMap, nextCounts);
+      const { error: updateError } = await studentQuery;
+      if (updateError) throw updateError;
 
       toast.success(
         language === "so"
-          ? "Ardayga offline ayaa loo archive-gareeyey; internet-ka marka uu soo noqdo ayaa la sync-gareyn doonaa."
-          : "Student archived offline and queued for synchronization."
+          ? "Ardayga waa la archive-gareeyey."
+          : "Student archived successfully."
       );
 
       setDeleteModalOpen(false);
       setStudentToDelete(null);
-      return;
+      await loadAll();
+    } catch (err: any) {
+      console.error("STUDENT ARCHIVE ERROR:", err);
+      setError(err?.message || t.errorDeleting);
+    } finally {
+      setDeleting(false);
     }
-
-    // Archive instead of hard-delete so student history remains available.
-    // This also matches the confirmation text shown to the user.
-    let studentQuery = supabase
-      .from("students")
-      .update({ status: "inactive" })
-      .eq("id", studentToDelete.id)
-      .eq("school_id", profile.school_id);
-
-    if (manager) {
-      studentQuery = studentQuery.eq(
-        "school_branch_id",
-        profile.school_branch_id
-      );
-    }
-
-    const { error: updateError } = await studentQuery;
-    if (updateError) throw updateError;
-
-    toast.success(
-      language === "so"
-        ? "Ardayga waa la archive-gareeyey."
-        : "Student archived successfully."
-    );
-
-    setDeleteModalOpen(false);
-    setStudentToDelete(null);
-    await loadAll();
-  } catch (err: any) {
-    console.error("STUDENT ARCHIVE ERROR:", err);
-    setError(err?.message || t.errorDeleting);
-  } finally {
-    setDeleting(false);
   }
-}
 
   /* =========================================================
      AVAILABLE CLASSES
@@ -3144,725 +2900,726 @@ async function confirmDelete() {
   ========================================================= */
 
   return (
-    <div className={`p-6 rounded-3xl border shadow-sm relative overflow-hidden  ${
+    <div className={`mt-0 p-3 sm:p-4 lg:p-5 rounded-3xl border shadow-sm relative overflow-hidden ${className} ${
           darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
         }`}>
 
-      <div className="p-4 md:p-6 lg:p-2 space-y-4 ">
-
-        {/* =================================================
-            HEADER
-        ================================================= */}
-
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-             
-           <div
-  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
-    darkMode
-      ? "border-transparent bg-slate-800/50"
-      : "border-slate-200 bg-white shadow-sm"
-  }`}
->
-  <GraduationCap className="h-6 w-6 text-blue-500" />
-</div>
-
+      <div className="p-0 space-y-4">
+        {loading ? (
+          <OwnerManagerPageSkeleton darkMode={darkMode} cardBg={cardBg} />
+        ) : (
+          <>
+            {/* HEADER */}
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-                  {t.title}
-                </h1>
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
+                      darkMode
+                        ? "border-transparent bg-slate-800/50"
+                        : "border-slate-200 bg-white shadow-sm"
+                    }`}
+                  >
+                    <GraduationCap className="h-6 w-6 text-blue-500" />
+                  </div>
 
-                <p
-                  className={`text-sm mt-1 ${muted}`}
-                >
-                  {t.subtitle}
-                </p>
-              </div>
-            </div>
-          </div>
+                  <div>
+                    <h1 className="text-2xl md:text-3xl font-black tracking-tight">
+                      {t.title}
+                    </h1>
 
-          <div className="flex items-center gap-2">
-            <div
-              className={`hidden md:flex items-center gap-2 h-11 px-3 rounded-xl border text-xs font-semibold ${
-                isOnline
-                  ? darkMode
-                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : darkMode
-                  ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
-                  : "border-amber-200 bg-amber-50 text-amber-700"
-              }`}
-              title={
-                isOnline
-                  ? "Online"
-                  : "Offline — cached data is available and changes are queued"
-              }
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isOnline ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              <span>
-                {isOnline ? "Online" : "Offline"}
-              </span>
-              {pendingMutations > 0 && (
-                <span className="rounded-full px-1.5 py-0.5 bg-blue-600 text-white">
-                  {syncing
-                    ? "Sync..."
-                    : `${pendingMutations} pending`}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={loadAll}
-              disabled={loading}
-              className={`h-11 px-4 rounded-xl border flex items-center gap-2 text-sm font-semibold transition ${
-                darkMode
-                  ? "border-white/10 hover:bg-white/5"
-                  : "border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <RefreshCw
-                size={17}
-                className={
-                  loading
-                    ? "animate-spin"
-                    : ""
-                }
-              />
-
-              <span className="hidden sm:inline">
-                {t.refresh}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 text-sm font-bold shadow-lg shadow-blue-600/20"
-            >
-              <Plus size={18} />
-
-              {t.addStudent}
-            </button>
-          </div>
-        </div>
-
-        {/* =================================================
-            SCOPE
-        ================================================= */}
-
-        <div
-          className={`rounded-2xl border p-4 ${cardBg}`}
-        >
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                <ShieldCheck
-                  size={19}
-                  className="text-blue-500"
-                />
-              </div>
-
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  {t.branchScope}
-                </div>
-
-                <div className="font-semibold mt-0.5">
-                  {owner
-                    ? t.allSchool
-                    : t.currentBranch}
+                    <p
+                      className={`text-sm mt-1 ${muted}`}
+                    >
+                      {t.subtitle}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500">
-                Role
-              </span>
-
-              <span className="rounded-full bg-blue-500/10 text-blue-500 px-3 py-1 text-xs font-bold">
-                {owner
-                  ? t.owner
-                  : t.manager}
-              </span>
-
-              {profile?.school_branch_id && (
-                <span className="rounded-full bg-emerald-500/10 text-emerald-500 px-3 py-1 text-xs font-semibold">
-                  {
-                    branchById[
-                      profile.school_branch_id
-                    ]?.branch_name
-                  }
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* =================================================
-            ERROR
-        ================================================= */}
-
-        {error && (
-          <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 flex items-start gap-3">
-            <AlertCircle
-              size={19}
-              className="text-red-500 mt-0.5 shrink-0"
-            />
-
-            <div className="flex-1">
-              <div className="font-semibold text-red-500">
-                Error
-              </div>
-
-              <div className="text-sm mt-1 text-red-400">
-                {error}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setError("")}
-              className="text-red-400 hover:text-red-300"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        )}
-
-        {/* =================================================
-            STATISTICS
-        ================================================= */}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-
-          <StatCard
-            icon={<Users size={20} />}
-            label={t.total}
-            value={statistics.total}
-            darkMode={darkMode}
-          />
-
-          <StatCard
-            icon={<UserCheck size={20} />}
-            label={t.active}
-            value={statistics.active}
-            darkMode={darkMode}
-            positive
-          />
-
-          <StatCard
-            icon={<UserX size={20} />}
-            label={t.inactive}
-            value={statistics.inactive}
-            darkMode={darkMode}
-          />
-
-          <StatCard
-            icon={<GraduationCap size={20} />}
-            label={t.graduated}
-            value={statistics.graduated}
-            darkMode={darkMode}
-          />
-
-          <GenderDistributionCard
-            darkMode={darkMode}
-            male={genderCounts.male}
-            female={genderCounts.female}
-            other={genderCounts.other}
-            total={students.length}
-            t={t}
-          />
-
-        </div>
-
-        {/* =================================================
-            FILTER BAR
-        ================================================= */}
-
-        <div
-          className={`rounded-2xl border p-4 ${cardBg}`}
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Filter
-              size={17}
-              className="text-blue-500"
-            />
-
-            <h3 className="font-bold">
-              Filters
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-
-            {/* SEARCH */}
-
-            <div className="relative">
-              <Search
-                size={18}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-
-              <input
-                value={searchTerm}
-                onChange={(e) =>
-                  setSearchTerm(
-                    e.target.value
-                  )
-                }
-                placeholder={t.search}
-                className={`w-full h-11 rounded-xl border pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
-              />
-            </div>
-
-            {/* BRANCH */}
-
-            <select
-              value={branchFilter}
-              onChange={(e) =>
-                setBranchFilter(
-                  e.target.value
-                )
-              }
-              className={`h-11 rounded-xl border px-3 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
-            >
-             {owner && (
-  <option value="all">{t.allBranches}</option>
-)}
-
-{branches.map((branch) => (
-  <option key={branch.id} value={branch.id}>
-    {branch.branch_name}
-  </option>
-))}
-            </select>
-
-            {/* CLASS */}
-
-            <select
-              value={classFilter}
-              onChange={(e) =>
-                setClassFilter(
-                  e.target.value
-                )
-              }
-              className={`h-11 rounded-xl border px-3 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
-            >
-              <option value="all">
-                {t.allClasses}
-              </option>
-
-              {classes.map((cls) => (
-                <option
-                  key={cls.id}
-                  value={cls.id}
-                >
-                  {cls.class_name}
-                  {cls.section
-                    ? ` - ${cls.section}`
-                    : ""}
-                </option>
-              ))}
-            </select>
-
-            {/* STATUS */}
-
-            <select
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(
-                  e.target.value
-                )
-              }
-              className={`h-11 rounded-xl border px-3 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
-            >
-              <option value="all">
-                {t.allStatuses}
-              </option>
-
-              <option value="active">
-                {t.activeStatus}
-              </option>
-
-              <option value="inactive">
-                {t.inactiveStatus}
-              </option>
-
-              <option value="graduated">
-                {t.graduatedStatus}
-              </option>
-            </select>
-
-          </div>
-        </div>
-
-        {/* =================================================
-            TABLE
-        ================================================= */}
-
-       <div
-          className={`rounded-2xl border overflow-hidden ${cardBg}`}
-        >
-          <div className="px-5 py-4 border-b border-inherit flex items-center justify-between">
-            <div>
-              <h2 className="font-bold">
-                {t.title}
-              </h2>
-
-              <p
-                className={`text-xs mt-1 ${muted}`}
-              >
-                {filteredStudents.length}{" "}
-                {t.total.toLowerCase()}
-              </p>
-            </div>
-
-            <div className="text-xs text-slate-500">
-              {loading
-                ? t.loading
-                : ""}
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="py-20 flex items-center justify-center">
-              <CustomLoader />
-            </div>
-          ) : filteredStudents.length === 0 ? (
-            <div className="py-20 flex flex-col items-center justify-center text-center px-5">
-              <div className="h-14 w-14 rounded-2xl bg-slate-500/10 flex items-center justify-center">
-                <Users
-                  size={25}
-                  className="text-slate-400"
-                />
-              </div>
-
-              <h3 className="font-bold mt-4">
-                {t.noStudents}
-              </h3>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1000px]">
-                <thead
-                  className={
-                    darkMode
-                      ? "bg-white/[0.03]"
-                      : "bg-slate-50"
-                  }
-                >
-                  <tr>
-                    <Th>
-                      {t.name}
-                    </Th>
-
-                    <Th>
-                      {t.admissionNumber}
-                    </Th>
-
-                    <Th>
-                      {t.branch}
-                    </Th>
-
-                    <Th>
-                      {t.className}
-                    </Th>
-
-                    <Th>
-                      {t.phone}
-                    </Th>
-
-                    <Th>
-                      {t.status}
-                    </Th>
-
-                    <Th>
-                      {t.actions}
-                    </Th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredStudents.map(
-                    (student) => {
-                      const studentClass =
-                        getStudentClass(
-                          student
-                        );
-
-                      const branch =
-                        student.school_branch_id
-                          ? branchById[
-                              student.school_branch_id
-                            ]
-                          : null;
-
-                      return (
-                        <tr
-                          key={student.id}
-                          className={`border-t ${
-                            darkMode
-                              ? "border-white/5 hover:bg-white/[0.02]"
-                              : "border-slate-100 hover:bg-slate-50"
-                          }`}
-                        >
-                          {/* NAME */}
-
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-3">
-                              {student.photo_url ? (
-                                <img
-                                  src={
-                                    student.photo_url
-                                  }
-                                  alt=""
-                                  className="h-10 w-10 rounded-xl object-cover"
-                                />
-                              ) : (
-                                <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-sm">
-                                  {getInitials(
-                                    student
-                                  )}
-                                </div>
-                              )}
-
-                              <div>
-                                <div className="font-semibold">
-                                  {fullStudentName(
-                                    student
-                                  )}
-                                </div>
-
-                                <div className="text-xs text-slate-500 mt-0.5">
-                                  {student.gender ||
-                                    "—"}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* ADMISSION */}
-
-                          <td className="px-5 py-4">
-                            <span className="font-mono text-xs font-semibold">
-                              {student.admission_number ||
-                                "—"}
-                            </span>
-                          </td>
-
-                          {/* BRANCH */}
-
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-2">
-                              <Building2
-                                size={15}
-                                className="text-slate-400"
-                              />
-
-                              <span className="text-sm">
-                                {branch?.branch_name ||
-                                  "—"}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* CLASS */}
-
-                          <td className="px-5 py-4">
-                            {studentClass ? (
-                              <div>
-                                <div className="font-medium text-sm">
-                                  {
-                                    studentClass.class_name
-                                  }
-                                </div>
-
-                                <div className="text-xs text-slate-500">
-                                  {studentClass.grade ||
-                                    ""}
-                                  {studentClass.section
-                                    ? ` • ${studentClass.section}`
-                                    : ""}
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-slate-500">
-                                {t.noClass}
-                              </span>
-                            )}
-                          </td>
-
-                          {/* PHONE */}
-
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-2">
-                              <Phone
-                                size={14}
-                                className="text-slate-400"
-                              />
-
-                              <span className="text-sm">
-                                {student.phone ||
-                                  "—"}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* STATUS */}
-
-                          <td className="px-5 py-4">
-                            <StatusBadge
-                              status={
-                                student.status
-                              }
-                            />
-                          </td>
-
-                          {/* ACTIONS */}
-
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-1">
-
-                              <ActionButton
-                                title={t.view}
-                                onClick={() =>
-                                  openDetails(
-                                    student
-                                  )
-                                }
-                              >
-                                <Eye size={16} />
-                              </ActionButton>
-
-                              <ActionButton
-                                title={t.edit}
-                                onClick={() =>
-                                  openEditModal(
-                                    student
-                                  )
-                                }
-                              >
-                                <Edit3 size={16} />
-                              </ActionButton>
-
-                              <ActionButton
-  title={t.delete}
-  danger
-  onClick={() => promptDelete(student)} // <-- Halkan beddel
->
-  <Trash2 size={16} />
-</ActionButton>
-
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    }
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-      {/* =====================================================
-    CONFIRMATION DELETE POPUP
-===================================================== */}
-{deleteModalOpen && studentToDelete && (
-  <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
-    {/* Backdrop */}
-    <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-      onClick={() => {
-        if (!deleting) {
-          setDeleteModalOpen(false);
-          setStudentToDelete(null);
-        }
-      }}
+              <div className="grid grid-cols-3 items-center gap-2 w-full lg:w-auto">
+  <div
+    className={`flex min-w-0 items-center justify-center sm:justify-start gap-1.5 h-11 px-2 sm:px-3 rounded-xl border text-[10px] sm:text-xs font-semibold ${
+      isOnline
+        ? darkMode
+          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : darkMode
+        ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
+        : "border-amber-200 bg-amber-50 text-amber-700"
+    }`}
+    title={
+      isOnline
+        ? "Online"
+        : "Offline — cached data is available and changes are queued"
+    }
+  >
+    <span
+      className={`h-2 w-2 shrink-0 rounded-full ${
+        isOnline ? "bg-emerald-500" : "bg-amber-500"
+      }`}
+    />
+    <span className="truncate">
+      {isOnline ? "Online" : "Offline"}
+    </span>
+    {pendingMutations > 0 && (
+      <span className="hidden sm:inline rounded-full px-1.5 py-0.5 bg-blue-600 text-white">
+        {syncing ? "Sync..." : `${pendingMutations} pending`}
+      </span>
+    )}
+  </div>
+
+  <button
+    type="button"
+    onClick={loadAll}
+    disabled={loading}
+    className={`h-11 min-w-0 w-full px-2 sm:px-4 rounded-xl border flex items-center justify-center gap-1.5 text-[11px] sm:text-sm font-semibold transition ${
+      darkMode
+        ? "border-white/10 hover:bg-white/5"
+        : "border-slate-200 hover:bg-slate-50"
+    }`}
+  >
+    <RefreshCw
+      size={16}
+      className={`shrink-0 ${loading ? "animate-spin" : ""}`}
     />
 
-    {/* Modal Box */}
-    <div
-      className={`relative w-full max-w-md rounded-3xl border p-6 shadow-2xl z-10 transition-all ${cardBg}`}
-    >
-      <div className="flex flex-col items-center text-center">
-        {/* Warning Icon */}
-        <div className="h-14 w-14 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-500 mb-4">
-          <AlertCircle size={32} />
-        </div>
+    <span className="truncate">
+      {t.refresh}
+    </span>
+  </button>
 
-        <h3 className="text-xl font-bold">Ma hubtaa inaad tirtirto?</h3>
+  <button
+    type="button"
+    onClick={openAddModal}
+    className="h-11 min-w-0 w-full px-2 sm:px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-1.5 text-[11px] sm:text-sm font-bold shadow-lg shadow-blue-600/20"
+  >
+    <Plus size={16} className="shrink-0" />
+    <span className="truncate">{t.addStudent}</span>
+  </button>
+</div>
+            </div>
 
-        <p className={`text-sm mt-2 ${muted}`}>
-          Ma hubtaa inaad si dhab ah u tirtirto ardayga{" "}
-          <span className="font-bold text-red-500">
-            {fullStudentName(studentToDelete)}
-          </span>
-          ? Tallaabadan dib looma soo celin karo.
-        </p>
+            {/* SCOPE */}
+            <div
+              className={`rounded-2xl border p-4 ${cardBg}`}
+            >
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                    <ShieldCheck
+                      size={19}
+                      className="text-blue-500"
+                    />
+                  </div>
 
-        {/* Buttons */}
-        <div className="flex items-center gap-3 w-full mt-6">
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={() => {
-              setDeleteModalOpen(false);
-              setStudentToDelete(null);
-            }}
-            className={`flex-1 h-11 rounded-xl border font-semibold transition ${
-              darkMode
-                ? "border-white/10 hover:bg-white/5"
-                : "border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            {t.cancel}
-          </button>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      {t.branchScope}
+                    </div>
 
-          <button
-            type="button"
-            disabled={deleting}
-            onClick={confirmDelete}
-            className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 transition"
-          >
-            {deleting ? (
-              <Loader2 size={18} className="animate-spin" />
-            ) : (
-              <Trash2 size={18} />
+                    <div className="font-semibold mt-0.5">
+                      {owner
+                        ? t.allSchool
+                        : t.currentBranch}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-slate-500">
+                    Role
+                  </span>
+
+                  <span className="rounded-full bg-blue-500/10 text-blue-500 px-3 py-1 text-xs font-bold">
+                    {owner
+                      ? t.owner
+                      : t.manager}
+                  </span>
+
+                  {profile?.school_branch_id && (
+                    <span className="rounded-full bg-emerald-500/10 text-emerald-500 px-3 py-1 text-xs font-semibold">
+                      {
+                        branchById[
+                          profile.school_branch_id
+                        ]?.branch_name
+                      }
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* ERROR */}
+            {error && (
+              <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 flex items-start gap-3">
+                <AlertCircle
+                  size={19}
+                  className="text-red-500 mt-0.5 shrink-0"
+                />
+
+                <div className="flex-1">
+                  <div className="font-semibold text-red-500">
+                    Error
+                  </div>
+
+                  <div className="text-sm mt-1 text-red-400">
+                    {error}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setError("")}
+                  className="text-red-400 hover:text-red-300"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             )}
-            {deleting ? "Waa la tirtirayaa..." : t.delete}
-          </button>
-        </div>
+
+            {/* STATISTICS */}
+            <div className="grid grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4">
+              <StatCard
+                icon={<Users size={20} />}
+                label={t.total}
+                value={statistics.total}
+                darkMode={darkMode}
+              />
+
+              <StatCard
+                icon={<UserCheck size={20} />}
+                label={t.active}
+                value={statistics.active}
+                darkMode={darkMode}
+                positive
+              />
+
+              <StatCard
+                icon={<UserX size={20} />}
+                label={t.inactive}
+                value={statistics.inactive}
+                darkMode={darkMode}
+              />
+
+              <StatCard
+                icon={<GraduationCap size={20} />}
+                label={t.graduated}
+                value={statistics.graduated}
+                darkMode={darkMode}
+              />
+
+              <div className="col-span-2 xl:col-span-1">
+                <GenderDistributionCard
+                  darkMode={darkMode}
+                  male={genderCounts.male}
+                  female={genderCounts.female}
+                  total={students.length}
+                  t={t}
+                />
+              </div>
+            </div>
+
+            {/* FILTER BAR */}
+            <div
+              className={`rounded-2xl border p-4 ${cardBg}`}
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <Filter
+                  size={17}
+                  className="text-blue-500"
+                />
+
+                <h3 className="font-bold">
+                  Filters
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                <div className="relative">
+                  <Search
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+
+                  <input
+                    value={searchTerm}
+                    onChange={(e) =>
+                      setSearchTerm(
+                        e.target.value
+                      )
+                    }
+                    placeholder={t.search}
+                    className={`w-full h-11 rounded-xl border pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
+                  />
+                </div>
+
+                <select
+                  value={branchFilter}
+                  onChange={(e) =>
+                    setBranchFilter(
+                      e.target.value
+                    )
+                  }
+                  className={`h-11 rounded-xl border px-3 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
+                >
+                  {owner && (
+                    <option value="all">{t.allBranches}</option>
+                  )}
+
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.branch_name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={classFilter}
+                  onChange={(e) =>
+                    setClassFilter(
+                      e.target.value
+                    )
+                  }
+                  className={`h-11 rounded-xl border px-3 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
+                >
+                  <option value="all">
+                    {t.allClasses}
+                  </option>
+
+                  {classes.map((cls) => (
+                    <option
+                      key={cls.id}
+                      value={cls.id}
+                    >
+                      {cls.class_name}
+                      {cls.section
+                        ? ` - ${cls.section}`
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(
+                      e.target.value
+                    )
+                  }
+                  className={`h-11 rounded-xl border px-3 outline-none focus:ring-2 focus:ring-blue-500/20 ${inputClass}`}
+                >
+                  <option value="all">
+                    {t.allStatuses}
+                  </option>
+
+                  <option value="active">
+                    {t.activeStatus}
+                  </option>
+
+                  <option value="inactive">
+                    {t.inactiveStatus}
+                  </option>
+
+                  <option value="graduated">
+                    {t.graduatedStatus}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            {/* TABLE */}
+            <div
+              className={`rounded-2xl border overflow-hidden ${cardBg}`}
+            >
+              <div className="px-5 py-4 border-b border-inherit flex items-center justify-between">
+                <div>
+                  <h2 className="font-bold">
+                    {t.title}
+                  </h2>
+
+                  <p
+                    className={`text-xs mt-1 ${muted}`}
+                  >
+                    {filteredStudents.length}{" "}
+                    {t.total.toLowerCase()}
+                  </p>
+                </div>
+              </div>
+
+              {filteredStudents.length === 0 ? (
+                <div className="py-20 flex flex-col items-center justify-center text-center px-5">
+                  <div className="h-14 w-14 rounded-2xl bg-slate-500/10 flex items-center justify-center">
+                    <Users
+                      size={25}
+                      className="text-slate-400"
+                    />
+                  </div>
+
+                  <h3 className="font-bold mt-4">
+                    {t.noStudents}
+                  </h3>
+                </div>
+              ) : (
+                <>
+                  <div className="md:hidden p-3 space-y-3">
+                    {filteredStudents.map((student) => {
+                      const studentClass = getStudentClass(student);
+                      const branch = student.school_branch_id
+                        ? branchById[student.school_branch_id]
+                        : null;
+
+                      return (
+                        <div
+                          key={student.id}
+                          className={`rounded-2xl border p-3 ${
+                            darkMode
+                              ? "border-white/10 bg-white/[0.02]"
+                              : "border-slate-200 bg-white"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {student.photo_url ? (
+                              <img
+                                src={student.photo_url}
+                                alt=""
+                                className="h-11 w-11 rounded-xl object-cover shrink-0"
+                              />
+                            ) : (
+                              <div className="h-11 w-11 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-sm shrink-0">
+                                {getInitials(student)}
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="font-semibold text-sm truncate">
+                                {fullStudentName(student)}
+                              </div>
+                              <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                                {student.admission_number || "—"}
+                              </div>
+                            </div>
+                            <StatusBadge status={student.status} />
+                          </div>
+
+                          <div className={`grid grid-cols-2 gap-x-3 gap-y-2 mt-3 pt-3 border-t text-xs ${
+                            darkMode ? "border-white/10" : "border-slate-100"
+                          }`}>
+                            <div className="min-w-0">
+                              <div className="text-slate-500 mb-0.5">{t.className}</div>
+                              <div className="font-medium truncate">
+                                {studentClass?.class_name || t.noClass}
+                              </div>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-slate-500 mb-0.5">{t.branch}</div>
+                              <div className="font-medium truncate">{branch?.branch_name || "—"}</div>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-slate-500 mb-0.5">{t.phone}</div>
+                              <div className="font-medium truncate">{student.phone || "—"}</div>
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-slate-500 mb-0.5">{t.gender}</div>
+                              <div className="font-medium truncate">{student.gender || "—"}</div>
+                            </div>
+                          </div>
+
+                          <div className={`flex items-center justify-end gap-1 mt-2 pt-2 border-t ${
+                            darkMode ? "border-white/10" : "border-slate-100"
+                          }`}>
+                            <ActionButton title={t.view} onClick={() => openDetails(student)}>
+                              <Eye size={16} />
+                            </ActionButton>
+                            <ActionButton title={t.edit} onClick={() => openEditModal(student)}>
+                              <Edit3 size={16} />
+                            </ActionButton>
+                            <ActionButton title={t.delete} danger onClick={() => promptDelete(student)}>
+                              <Trash2 size={16} />
+                            </ActionButton>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full min-w-[1000px]">
+                      <thead
+                        className={
+                          darkMode
+                            ? "bg-white/[0.03]"
+                            : "bg-slate-50"
+                        }
+                      >
+                        <tr>
+                          <Th>{t.name}</Th>
+                          <Th>{t.admissionNumber}</Th>
+                          <Th>{t.branch}</Th>
+                          <Th>{t.className}</Th>
+                          <Th>{t.phone}</Th>
+                          <Th>{t.status}</Th>
+                          <Th>{t.actions}</Th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {filteredStudents.map(
+                          (student) => {
+                            const studentClass =
+                              getStudentClass(
+                                student
+                              );
+
+                            const branch =
+                              student.school_branch_id
+                                ? branchById[
+                                    student.school_branch_id
+                                  ]
+                                : null;
+
+                            return (
+                              <tr
+                                key={student.id}
+                                className={`border-t ${
+                                  darkMode
+                                    ? "border-white/5 hover:bg-white/[0.02]"
+                                    : "border-slate-100 hover:bg-slate-50"
+                                }`}
+                              >
+                                <td className="px-5 py-4">
+                                  <div className="flex items-center gap-3">
+                                    {student.photo_url ? (
+                                      <img
+                                        src={
+                                          student.photo_url
+                                        }
+                                        alt=""
+                                        className="h-10 w-10 rounded-xl object-cover"
+                                      />
+                                    ) : (
+                                      <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-sm">
+                                        {getInitials(
+                                          student
+                                        )}
+                                      </div>
+                                    )}
+
+                                    <div>
+                                      <div className="font-semibold">
+                                        {fullStudentName(
+                                          student
+                                        )}
+                                      </div>
+
+                                      <div className="text-xs text-slate-500 mt-0.5">
+                                        {student.gender ||
+                                          "—"}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+
+                                <td className="px-5 py-4">
+                                  <span className="font-mono text-xs font-semibold">
+                                    {student.admission_number ||
+                                      "—"}
+                                  </span>
+                                </td>
+
+                                <td className="px-5 py-4">
+                                  <div className="flex items-center gap-2">
+                                    <Building2
+                                      size={15}
+                                      className="text-slate-400"
+                                    />
+
+                                    <span className="text-sm">
+                                      {branch?.branch_name ||
+                                        "—"}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                <td className="px-5 py-4">
+                                  {studentClass ? (
+                                    <div>
+                                      <div className="font-medium text-sm">
+                                        {
+                                          studentClass.class_name
+                                        }
+                                      </div>
+
+                                      <div className="text-xs text-slate-500">
+                                        {studentClass.grade ||
+                                          ""}
+                                        {studentClass.section
+                                          ? ` • ${studentClass.section}`
+                                          : ""}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs text-slate-500">
+                                      {t.noClass}
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td className="px-5 py-4">
+                                  <div className="flex items-center gap-2">
+                                    <Phone
+                                      size={14}
+                                      className="text-slate-400"
+                                    />
+
+                                    <span className="text-sm">
+                                      {student.phone ||
+                                        "—"}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                <td className="px-5 py-4">
+                                  <StatusBadge
+                                    status={
+                                      student.status
+                                    }
+                                  />
+                                </td>
+
+                                <td className="px-5 py-4">
+                                  <div className="flex items-center gap-1">
+                                    <ActionButton
+                                      title={t.view}
+                                      onClick={() =>
+                                        openDetails(
+                                          student
+                                        )
+                                      }
+                                    >
+                                      <Eye size={16} />
+                                    </ActionButton>
+
+                                    <ActionButton
+                                      title={t.edit}
+                                      onClick={() =>
+                                        openEditModal(
+                                          student
+                                        )
+                                      }
+                                    >
+                                      <Edit3 size={16} />
+                                    </ActionButton>
+
+                                    <ActionButton
+                                      title={t.delete}
+                                      danger
+                                      onClick={() => promptDelete(student)}
+                                    >
+                                      <Trash2 size={16} />
+                                    </ActionButton>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          }
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
-    </div>
-  </div>
-)}
-{/* =====================================================
+
+      {/* =====================================================
+          CONFIRMATION DELETE POPUP
+      ===================================================== */}
+      {deleteModalOpen && studentToDelete && createPortal(
+        <div className="fixed inset-0 z-[40] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            onClick={() => {
+              if (!deleting) {
+                setDeleteModalOpen(false);
+                setStudentToDelete(null);
+              }
+            }}
+          />
+
+          <div
+            className={`relative w-full max-w-md lg:translate-x-24 rounded-3xl border p-6 shadow-2xl z-10 transition-all ${cardBg}`}
+          >
+            <div className="flex flex-col items-center text-center">
+              <div className="h-14 w-14 rounded-2xl bg-red-500/10 flex items-center justify-center text-red-500 mb-4">
+                <AlertCircle size={32} />
+              </div>
+
+              <h3 className="text-xl font-bold">Ma hubtaa inaad tirtirto?</h3>
+
+              <p className={`text-sm mt-2 ${muted}`}>
+                Ma hubtaa inaad si dhab ah u tirtirto ardayga{" "}
+                <span className="font-bold text-red-500">
+                  {fullStudentName(studentToDelete)}
+                </span>
+                ? Tallaabadan dib looma soo celin karo.
+              </p>
+
+              <div className="flex items-center gap-3 w-full mt-6">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => {
+                    setDeleteModalOpen(false);
+                    setStudentToDelete(null);
+                  }}
+                  className={`flex-1 h-11 rounded-xl border font-semibold transition ${
+                    darkMode
+                      ? "border-white/10 hover:bg-white/5"
+                      : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {t.cancel}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={confirmDelete}
+                  className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-red-600/20 transition"
+                >
+                  {deleting ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <Trash2 size={18} />
+                  )}
+                  {deleting ? "Waa la tirtirayaa..." : t.delete}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* =====================================================
           ADD / EDIT MODAL
       ===================================================== */}
-
-      {modalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-10 sm:pt-24 p-4 sm:p-6 lg:pl-64 overflow-y-auto">
+      {modalOpen && createPortal(
+        <div className="fixed inset-0 z-[40] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={closeModal}
           />
 
-        <div
-            className={`relative w-full max-w-4xl max-h-[85vh] flex flex-col rounded-3xl border overflow-hidden z-10 transition-all duration-300 ${
+          <div
+            className={`relative w-full max-w-4xl lg:translate-x-24 max-h-[85vh] flex flex-col rounded-3xl border overflow-hidden z-10 transition-all duration-300 ${
               darkMode
                 ? "border-blue-500/30 bg-[#0b1728] shadow-[0_0_40px_rgba(59,130,246,0.3)] text-white"
                 : "border-slate-200 bg-white shadow-2xl text-slate-900"
             }`}
           >
-            {/* MODAL HEADER */}
             <div className="sticky top-0 z-20 px-6 py-5 border-b border-inherit bg-inherit flex items-center justify-between shrink-0">
               <div>
                 <h2 className="text-xl font-black">
@@ -3886,14 +3643,12 @@ async function confirmDelete() {
               </button>
             </div>
 
-            {/* FORM CONTAINER */}
             <div className="overflow-y-auto flex-1 p-6">
               <form
                 onSubmit={handleSave}
                 id="student-form"
                 className="space-y-7"
               >
-                {/* PHOTO */}
                 <FormSection
                   icon={<UserRound size={18} />}
                   title="Student Photo"
@@ -3945,7 +3700,6 @@ async function confirmDelete() {
                   </div>
                 </FormSection>
 
-                {/* BASIC */}
                 <FormSection
                   icon={<UserRound size={18} />}
                   title={t.studentInfo}
@@ -3961,7 +3715,7 @@ async function confirmDelete() {
                         onChange={(e) =>
                           setFormData((prev) => ({
                             ...prev,
-                            first_name: e.target.value,
+                            first_name: toTitleCaseWords(e.target.value),
                           }))
                         }
                         className={`w-full h-11 rounded-xl border px-3 outline-none ${inputClass}`}
@@ -3977,7 +3731,7 @@ async function confirmDelete() {
                         onChange={(e) =>
                           setFormData((prev) => ({
                             ...prev,
-                            second_name: e.target.value,
+                            second_name: toTitleCaseWords(e.target.value),
                           }))
                         }
                         className={`w-full h-11 rounded-xl border px-3 outline-none ${inputClass}`}
@@ -3994,7 +3748,7 @@ async function confirmDelete() {
                         onChange={(e) =>
                           setFormData((prev) => ({
                             ...prev,
-                            last_name: e.target.value,
+                            last_name: toTitleCaseWords(e.target.value),
                           }))
                         }
                         className={`w-full h-11 rounded-xl border px-3 outline-none ${inputClass}`}
@@ -4018,7 +3772,6 @@ async function confirmDelete() {
                         <option value="">—</option>
                         <option value="Male">{t.male}</option>
                         <option value="Female">{t.female}</option>
-                        <option value="Other">{t.other}</option>
                       </select>
                     </Field>
 
@@ -4073,7 +3826,6 @@ async function confirmDelete() {
                   </div>
                 </FormSection>
 
-                {/* CONTACT */}
                 <FormSection
                   icon={<Phone size={18} />}
                   title={t.contactInfo}
@@ -4198,7 +3950,7 @@ async function confirmDelete() {
                             <Field label="Full Name" required darkMode={darkMode}>
                               <input
                                 value={parentForm.full_name}
-                                onChange={(e) => setParentForm((prev) => ({ ...prev, full_name: e.target.value }))}
+                                onChange={(e) => setParentForm((prev) => ({ ...prev, full_name: toTitleCaseWords(e.target.value) }))}
                                 className={`w-full h-11 rounded-xl border px-3 outline-none ${inputClass}`}
                                 placeholder="Parent full name"
                               />
@@ -4226,7 +3978,7 @@ async function confirmDelete() {
                             <Field label="Occupation" darkMode={darkMode}>
                               <input
                                 value={parentForm.occupation}
-                                onChange={(e) => setParentForm((prev) => ({ ...prev, occupation: e.target.value }))}
+                                onChange={(e) => setParentForm((prev) => ({ ...prev, occupation: toTitleCaseWords(e.target.value) }))}
                                 className={`w-full h-11 rounded-xl border px-3 outline-none ${inputClass}`}
                               />
                             </Field>
@@ -4235,7 +3987,7 @@ async function confirmDelete() {
                               <Field label={t.address} darkMode={darkMode}>
                                 <textarea
                                   value={parentForm.address}
-                                  onChange={(e) => setParentForm((prev) => ({ ...prev, address: e.target.value }))}
+                                  onChange={(e) => setParentForm((prev) => ({ ...prev, address: toTitleCaseWords(e.target.value) }))}
                                   rows={2}
                                   className={`w-full rounded-xl border px-3 py-3 outline-none resize-none ${inputClass}`}
                                 />
@@ -4256,7 +4008,7 @@ async function confirmDelete() {
                           onChange={(e) =>
                             setFormData((prev) => ({
                               ...prev,
-                              address: e.target.value,
+                              address: toTitleCaseWords(e.target.value),
                             }))
                           }
                           rows={3}
@@ -4267,7 +4019,6 @@ async function confirmDelete() {
                   </div>
                 </FormSection>
 
-                {/* ACADEMIC */}
                 <FormSection
                   icon={<BookOpen size={18} />}
                   title={t.academicInfo}
@@ -4289,9 +4040,6 @@ async function confirmDelete() {
                             school_branch_id: nextBranchId,
                           }));
 
-                          // Owner can switch to ANY school branch.
-                          // Clear the class when the branch changes so the
-                          // preview and generated ID use the new branch/class.
                           if (nextBranchId !== formData.school_branch_id) {
                             setSelectedClassId("");
                           }
@@ -4334,6 +4082,7 @@ async function confirmDelete() {
                         })}
                       </select>
                     </Field>
+
                     <Field
                       label={t.admissionDate}
                       darkMode={darkMode}
@@ -4415,7 +4164,6 @@ async function confirmDelete() {
                   </div>
                 </FormSection>
 
-                {/* ERROR */}
                 {error && (
                   <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
                     {error}
@@ -4424,7 +4172,6 @@ async function confirmDelete() {
               </form>
             </div>
 
-            {/* MODAL FOOTER */}
             <div className="sticky bottom-0 z-20 px-6 py-4 border-t border-inherit bg-inherit flex flex-col-reverse sm:flex-row sm:justify-end gap-3 shrink-0">
               <button
                 type="button"
@@ -4454,22 +4201,22 @@ async function confirmDelete() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* =====================================================
           DETAILS MODAL
       ===================================================== */}
-
-      {detailsOpen && viewingStudent && (
-        <div className="fixed inset-0 z-[110] flex items-start justify-center pt-14 sm:pt-20 p-4 sm:p-6 lg:pl-64 overflow-y-auto">
+      {detailsOpen && viewingStudent && createPortal(
+        <div className="fixed inset-0 z-[40] flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={() => setDetailsOpen(false)}
           />
 
-         <div
-            className={`relative w-full max-w-3xl max-h-[85vh] flex flex-col rounded-3xl border overflow-hidden z-10 transition-all duration-300 ${
+          <div
+            className={`relative w-full max-w-3xl lg:translate-x-24 max-h-[85vh] flex flex-col rounded-3xl border overflow-hidden z-10 transition-all duration-300 ${
               darkMode
                 ? "border-blue-500/30 bg-[#0b1728] shadow-[0_0_40px_rgba(59,130,246,0.3)] text-white"
                 : "border-slate-200 bg-white shadow-2xl text-slate-900"
@@ -4493,7 +4240,6 @@ async function confirmDelete() {
             </div>
 
             <div className="overflow-y-auto flex-1 p-6 space-y-6">
-              {/* PROFILE */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 {viewingStudent.photo_url ? (
                   <img
@@ -4522,7 +4268,6 @@ async function confirmDelete() {
                 </div>
               </div>
 
-              {/* INFORMATION GRID */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <InfoCard
                   icon={<UserRound size={17} />}
@@ -4585,27 +4330,26 @@ async function confirmDelete() {
                 </InfoCard>
 
                 <InfoCard
-                    icon={<Building2 size={17} />}
-                    title={t.schoolInfo}
-                    darkMode={darkMode}
-                  >
-                    <InfoRow
-                      label={t.branch}
-                      value={
-                        branchById[
-                          viewingStudent.school_branch_id || ""
-                        ]?.branch_name || "—"
-                      }
-                    />
-                    <InfoRow
-                      label={t.createdAt}
-                      value={formatDate(viewingStudent.created_at)}
-                    />
-                  </InfoCard>
+                  icon={<Building2 size={17} />}
+                  title={t.schoolInfo}
+                  darkMode={darkMode}
+                >
+                  <InfoRow
+                    label={t.branch}
+                    value={
+                      branchById[
+                        viewingStudent.school_branch_id || ""
+                      ]?.branch_name || "—"
+                    }
+                  />
+                  <InfoRow
+                    label={t.createdAt}
+                    value={formatDate(viewingStudent.created_at)}
+                  />
+                </InfoCard>
               </div>
             </div>
 
-            {/* ACTIONS */}
             <div className="sticky bottom-0 z-20 px-6 py-4 border-t border-inherit bg-inherit flex justify-end gap-3 shrink-0">
               <button
                 type="button"
@@ -4632,7 +4376,8 @@ async function confirmDelete() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {deleting && (
@@ -4654,7 +4399,180 @@ async function confirmDelete() {
 }
 
 /* =========================================================
-   GENDER DISTRIBUTION CARD — mirrors RegistrarStudents
+   SKELETON LOADING
+========================================================= */
+
+function SkeletonPulse({
+  className = "",
+  darkMode,
+}: {
+  className?: string;
+  darkMode: boolean;
+}) {
+  return (
+    <div
+      className={`animate-pulse rounded-xl ${
+        darkMode ? "bg-slate-800/85" : "bg-slate-200/85"
+      } ${className}`}
+    />
+  );
+}
+
+function OwnerManagerPageSkeleton({
+  darkMode,
+  cardBg,
+}: {
+  darkMode: boolean;
+  cardBg: string;
+}) {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading student management">
+      {/* HEADER SKELETON */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-3">
+          <SkeletonPulse className="h-12 w-12 rounded-2xl shrink-0" darkMode={darkMode} />
+          <div className="space-y-2">
+            <SkeletonPulse className="h-7 w-52 sm:w-64" darkMode={darkMode} />
+            <SkeletonPulse className="h-4 w-64 sm:w-80" darkMode={darkMode} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 items-center gap-2 w-full lg:w-auto">
+          <SkeletonPulse className="h-11 w-full lg:w-24 rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-11 w-full lg:w-28 rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-11 w-full lg:w-36 rounded-xl" darkMode={darkMode} />
+        </div>
+      </div>
+
+      {/* SCOPE BAR SKELETON */}
+      <div className={`rounded-2xl border p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 ${cardBg}`}>
+        <div className="flex items-center gap-3">
+          <SkeletonPulse className="h-10 w-10 rounded-xl shrink-0" darkMode={darkMode} />
+          <div className="space-y-1.5">
+            <SkeletonPulse className="h-3 w-20" darkMode={darkMode} />
+            <SkeletonPulse className="h-4 w-36" darkMode={darkMode} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <SkeletonPulse className="h-6 w-24 rounded-full" darkMode={darkMode} />
+          <SkeletonPulse className="h-6 w-28 rounded-full" darkMode={darkMode} />
+        </div>
+      </div>
+
+      {/* 5-CARD STATISTICS SKELETON */}
+      <div className="grid grid-cols-2 xl:grid-cols-5 gap-3 sm:gap-4">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={`omstat-${idx}`} className={`rounded-2xl border p-3 sm:p-5 ${cardBg}`}>
+            <div className="flex items-start justify-between">
+              <SkeletonPulse className="h-10 w-10 rounded-xl" darkMode={darkMode} />
+              <SkeletonPulse className="h-4 w-5 rounded-md" darkMode={darkMode} />
+            </div>
+            <div className="mt-3 sm:mt-5 space-y-2">
+              <SkeletonPulse className="h-7 w-14" darkMode={darkMode} />
+              <SkeletonPulse className="h-3.5 w-24" darkMode={darkMode} />
+            </div>
+          </div>
+        ))}
+
+        <div className={`col-span-2 xl:col-span-1 rounded-2xl border p-4 flex items-center gap-3 ${cardBg}`}>
+          <SkeletonPulse className="h-16 w-16 rounded-full shrink-0" darkMode={darkMode} />
+          <div className="flex-1 space-y-2">
+            <SkeletonPulse className="h-4 w-28" darkMode={darkMode} />
+            <SkeletonPulse className="h-3 w-full" darkMode={darkMode} />
+            <SkeletonPulse className="h-3 w-4/5" darkMode={darkMode} />
+          </div>
+        </div>
+      </div>
+
+      {/* FILTER BAR SKELETON */}
+      <div className={`rounded-2xl border p-4 space-y-4 ${cardBg}`}>
+        <div className="flex items-center gap-2">
+          <SkeletonPulse className="h-4 w-4 rounded" darkMode={darkMode} />
+          <SkeletonPulse className="h-4 w-20" darkMode={darkMode} />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <SkeletonPulse className="h-11 w-full rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-11 w-full rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-11 w-full rounded-xl" darkMode={darkMode} />
+          <SkeletonPulse className="h-11 w-full rounded-xl" darkMode={darkMode} />
+        </div>
+      </div>
+
+      {/* TABLE & CARDS SKELETON */}
+      <div className={`rounded-2xl border overflow-hidden ${cardBg}`}>
+        <div className="px-5 py-4 border-b border-inherit flex items-center justify-between">
+          <div className="space-y-2">
+            <SkeletonPulse className="h-4 w-36" darkMode={darkMode} />
+            <SkeletonPulse className="h-3 w-24" darkMode={darkMode} />
+          </div>
+        </div>
+
+        <div className="md:hidden p-3 space-y-3">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={`omcard-${idx}`}
+              className={`rounded-2xl border p-3 space-y-3 ${
+                darkMode ? "border-white/10 bg-white/[0.02]" : "border-slate-200 bg-white"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <SkeletonPulse className="h-11 w-11 rounded-xl shrink-0" darkMode={darkMode} />
+                <div className="flex-1 space-y-1.5">
+                  <SkeletonPulse className="h-4 w-32" darkMode={darkMode} />
+                  <SkeletonPulse className="h-3 w-24" darkMode={darkMode} />
+                </div>
+                <SkeletonPulse className="h-6 w-16 rounded-full" darkMode={darkMode} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-500/10">
+                <SkeletonPulse className="h-9 rounded-lg" darkMode={darkMode} />
+                <SkeletonPulse className="h-9 rounded-lg" darkMode={darkMode} />
+                <SkeletonPulse className="h-9 rounded-lg" darkMode={darkMode} />
+                <SkeletonPulse className="h-9 rounded-lg" darkMode={darkMode} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block p-4">
+          <div className="pb-3.5 border-b border-slate-500/10 grid grid-cols-7 gap-4">
+            {Array.from({ length: 7 }).map((_, idx) => (
+              <SkeletonPulse key={`omth-${idx}`} className="h-3.5 w-full" darkMode={darkMode} />
+            ))}
+          </div>
+          <div className="divide-y divide-slate-500/10">
+            {Array.from({ length: 6 }).map((_, rowIdx) => (
+              <div key={`omtr-${rowIdx}`} className="py-4 grid grid-cols-7 gap-4 items-center">
+                <div className="flex items-center gap-3">
+                  <SkeletonPulse className="h-10 w-10 rounded-xl shrink-0" darkMode={darkMode} />
+                  <div className="space-y-1.5 flex-1">
+                    <SkeletonPulse className="h-4 w-28" darkMode={darkMode} />
+                    <SkeletonPulse className="h-3 w-16" darkMode={darkMode} />
+                  </div>
+                </div>
+                <SkeletonPulse className="h-4 w-24" darkMode={darkMode} />
+                <SkeletonPulse className="h-4 w-24" darkMode={darkMode} />
+                <div className="space-y-1.5">
+                  <SkeletonPulse className="h-4 w-20" darkMode={darkMode} />
+                  <SkeletonPulse className="h-3 w-14" darkMode={darkMode} />
+                </div>
+                <SkeletonPulse className="h-4 w-24" darkMode={darkMode} />
+                <SkeletonPulse className="h-6 w-16 rounded-full" darkMode={darkMode} />
+                <div className="flex items-center gap-1.5">
+                  <SkeletonPulse className="h-8 w-8 rounded-lg" darkMode={darkMode} />
+                  <SkeletonPulse className="h-8 w-8 rounded-lg" darkMode={darkMode} />
+                  <SkeletonPulse className="h-8 w-8 rounded-lg" darkMode={darkMode} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   GENDER DISTRIBUTION CARD
 ========================================================= */
 
 type OwnerManagerTranslations = (typeof translations)[keyof typeof translations];
@@ -4663,14 +4581,12 @@ function GenderDistributionCard({
   darkMode,
   male,
   female,
-  other,
   total,
   t,
 }: {
   darkMode: boolean;
   male: number;
   female: number;
-  other: number;
   total: number;
   t: OwnerManagerTranslations;
 }) {
@@ -4699,7 +4615,6 @@ function GenderDistributionCard({
           <div className="space-y-1 min-w-0 flex-1">
             <GenderLegend label={t.maleStudents} count={male} percent={malePct} dotClass="bg-blue-500" darkMode={darkMode} />
             <GenderLegend label={t.femaleStudents} count={female} percent={femalePct} dotClass="bg-pink-500" darkMode={darkMode} />
-            {other > 0 && <GenderLegend label={t.otherStudents} count={other} percent={total ? (other / total) * 100 : 0} dotClass="bg-slate-400" darkMode={darkMode} />}
           </div>
         </div>
       </div>
@@ -4749,7 +4664,7 @@ function StatCard({
 }) {
   return (
     <div
-      className={`rounded-2xl border p-5 ${
+      className={`rounded-2xl border p-3 sm:p-5 ${
         darkMode
           ? "bg-[#0b1728] border-white/10"
           : "bg-white border-slate-200"
@@ -4772,7 +4687,7 @@ function StatCard({
         />
       </div>
 
-      <div className="mt-5">
+      <div className="mt-3 sm:mt-5">
         <div className="text-2xl font-black">
           {value.toLocaleString()}
         </div>

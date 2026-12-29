@@ -7,21 +7,22 @@ import {
   ChevronDown,
   Cpu,
   LogOut,
+  MessageCircle,
   Bot,
   History,
   ClipboardList,
   Award,
+  Wallet,
+  ChartNoAxesCombined,
   IdCard,
-  TrendingUp,
-  LucideIcon,
   LayoutDashboard,
   User,
+  TrendingDown,
   Scroll,
   Briefcase,
   Presentation,
   BookOpen,
   ClipboardCheck,
-  FileText,
   CreditCard,
   CalendarDays,
   Clock,
@@ -31,6 +32,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  Headset,
   Bell,
   UserCheck,
 } from "lucide-react";
@@ -65,7 +67,7 @@ export interface SubMenuItem {
 
 export interface NavItem {
   name: string;
-  icon: LucideIcon;
+  icon: React.ElementType<{ size?: number; className?: string }>;
   path?: string;
   subItems?: SubMenuItem[];
   roles?: string[];
@@ -97,10 +99,7 @@ interface SidebarProps {
 // TRANSLATIONS
 // ============================================================
 
-const sidebarTranslations: Record<
-  string,
-  Record<string, string>
-> = {
+const sidebarTranslations: Record<string, Record<string, string>> = {
   so: {
     dashboard: "Dashboard",
     students: "Ardayda",
@@ -108,29 +107,35 @@ const sidebarTranslations: Record<
     classes: "Fasalada",
     courses: "Maaddooyinka",
     attendance: "Xaadirka",
-    exams: "Imtixaanada",
+    exams: "Imtixaannada",
     teacherExams: "Imtixaannada Macallinka",
     fees: "Biilasha & Lacagaha",
+    expenses: "Kharashaadka",
     events: "Dhacdooyinka",
     schedule: "Jadwalka Guud",
     branches: "Laamaha",
     staffs: "Shaqaalaha",
     parents: "Waalidiinta",
+    subscription: "Rukunka",
     notifications: "Ogeysiisyada",
-    settings: "Dejinta",
+    support: "Taageerada",
+    settings: "Hagaajinta",
     schoolEnterprise: "School Enterprise",
     educationSuite: "Education Suite",
     logout: "Ka Bax",
     cashierDashboard: "Cashier Dashboard",
     teacherDashboard: "Teacher Dashboard",
+    liveChat: "Wada-Sheekaysi Toos ah",
 
     catMain: "Guud ahaan",
     catPeople: "Dadka",
     catAcademics: "Waxbarashada",
-    catFinance: "Maaliyadda (Finance)",
+    catFinance: "Maaliyadda",
     catAdministration: "Maamulka",
+    catCommunication: "Isgaarsiinta",
     catSystem: "Nidaamka",
 
+    reports: "Warbixinnada",
     admissions: "Diiwaangelinta",
     examResults: "Natiijooyinka Imtixaanka",
     financialReports: "Warbixinnada Maaliyadda",
@@ -149,12 +154,15 @@ const sidebarTranslations: Record<
     exams: "Exams",
     teacherExams: "Teacher Exams",
     fees: "Fees & Payments",
+    expenses: "Expenses",
     events: "Events",
     schedule: "Schedule",
     branches: "Branches",
     staffs: "Staffs",
     parents: "Parents",
+    subscription: "Subscription",
     notifications: "Notifications",
+    support: "Support Center",
     settings: "Settings",
     schoolEnterprise: "School Enterprise",
     educationSuite: "Education Suite",
@@ -167,8 +175,10 @@ const sidebarTranslations: Record<
     catAcademics: "Academics",
     catFinance: "Finance",
     catAdministration: "Administration",
+    catCommunication: "Communication",
     catSystem: "System",
 
+    reports: "Reports",
     admissions: "Admissions",
     examResults: "Exam Results",
     financialReports: "Financial Reports",
@@ -182,17 +192,22 @@ const sidebarTranslations: Record<
     students: "ተማሪዎች",
     teachers: "መምህራን",
     classes: "ክፍሎች",
-    courses: "ኮርሶች",
+    courses: "ትምህርቶች",
     attendance: "ክትትል",
     exams: "ፈተናዎች",
     teacherExams: "የመምህራን ፈተናዎች",
     fees: "ክፍያዎች",
+    expenses: "ወጪዎች",
     events: "ክስተቶች",
     schedule: "መርሐግብር",
     branches: "ቅርንጫፎች",
     staffs: "ሰራተኞች",
+    reports: "ሪፖርቶች",
     parents: "ወላጆች",
+    liveChat: "ቀጥታ ውይይት",
+    subscription: "ሰብስክሪፕሽን",
     notifications: "ማሳወቂያዎች",
+    support: "የድጋፍ ማዕከል",
     settings: "ማስተካከያዎች",
     schoolEnterprise: "የትምህርት ድርጅት",
     educationSuite: "Education Suite",
@@ -205,6 +220,7 @@ const sidebarTranslations: Record<
     catAcademics: "ትምህርት",
     catFinance: "ፋይናንስ",
     catAdministration: "አስተዳደር",
+    catCommunication: "ግንኙነት",
     catSystem: "ስርዓት",
 
     admissions: "ምዝገባ",
@@ -325,19 +341,12 @@ export const schoolNavItems: NavItem[] = [
 
   {
     name: "Exams",
-    icon: FileText,
-    path: "/exams",
-    roles: ["owner", "manager"],
-    category: "academics",
-  },
-
-  {
-    name: "Teacher Exams",
     icon: ClipboardList,
-    path: "/teacher-exams",
+    path: "/exams",
     roles: ["owner", "manager", "teacher"],
     category: "academics",
   },
+
 
   {
     name: "Exam Results",
@@ -351,9 +360,9 @@ export const schoolNavItems: NavItem[] = [
   // FINANCE
   // =========================================================
 
-  {
+   {
     name: "Fees & Payments",
-    icon: CreditCard,
+    icon: Wallet,
     path: "/fees",
     roles: ["owner", "cashier"],
     managerCapabilities: ["cashier"],
@@ -361,11 +370,27 @@ export const schoolNavItems: NavItem[] = [
   },
 
   {
+    name: "Expenses",
+    icon: TrendingDown,
+    path: "/expenses",
+    roles: ["owner", "cashier"],
+    managerCapabilities: ["cashier"],
+    category: "finance",
+  },
+
+  {
     name: "Financial Reports",
-    icon: TrendingUp,
+    icon: ChartNoAxesCombined,
     path: "/financial",
     roles: ["owner", "cashier"],
     managerCapabilities: ["cashier"],
+    category: "finance",
+  },
+    {
+    name: "Subscription",
+    icon: CreditCard,
+    path: "/subscription",
+    roles: ["owner"],
     category: "finance",
   },
 
@@ -397,41 +422,9 @@ export const schoolNavItems: NavItem[] = [
     category: "administration",
   },
 
+// =========================================================
+  // COMMUNICATION
   // =========================================================
-  // SYSTEM
-  // =========================================================
-
-  {
-    name: "AI Insights",
-    icon: Bot,
-    path: "/ai-insights",
-    roles: ["owner", "manager"],
-    category: "system",
-  },
-
-  {
-    name: "Reports",
-    icon: History,
-    path: "/reports",
-    roles: ["owner", "manager"],
-    category: "system",
-  },
-
-  {
-    name: "Roles & Permissions",
-    icon: ShieldCheck,
-    path: "/roles",
-    roles: ["owner"],
-    category: "system",
-  },
-
-  {
-    name: "Audit Logs",
-    icon: Scroll,
-    path: "/audit-logs",
-    roles: ["owner"],
-    category: "system",
-  },
 
   {
     name: "Notifications",
@@ -444,6 +437,64 @@ export const schoolNavItems: NavItem[] = [
       "cashier",
       "registrar",
     ],
+    category: "communication",
+  },
+
+  {
+    name: "Support Center",
+    icon: Headset,
+    path: "/support",
+    roles: [
+      "owner",
+      "manager",
+      "teacher",
+      "cashier",
+      "registrar",
+    ],
+    category: "communication",
+  },
+  {
+  name: "Live Chat",
+  icon: MessageCircle,
+  path: "/live-chat",
+  roles: [
+    "owner",
+    "manager",
+  ],
+  category: "communication",
+},
+
+  // =========================================================
+  // SYSTEM
+  // =========================================================
+
+  {
+    name: "AI Insights",
+    icon: Bot,
+    path: "/ai-insights",
+    roles: [
+      "owner",
+      "manager",
+      "registrar",
+      "cashier",
+      "teacher",
+    ],
+    category: "system",
+  },
+
+  {
+    name: "Reports",
+    icon: History,
+    path: "/reports",
+    roles: ["owner", "manager"],
+    category: "system",
+  },
+
+  {
+    name: "Audit Logs",
+    icon: Scroll,
+    path: "/audit-logs",
+    roles: ["owner"],
     category: "system",
   },
 
@@ -465,17 +516,22 @@ const navKeyMap: Record<string, string> = {
   Students: "students",
   Teachers: "teachers",
   Classes: "classes",
+  "Live Chat": "liveChat",
   Courses: "courses",
   Attendance: "attendance",
   Exams: "exams",
   "Teacher Exams": "teacherExams",
   "Fees & Payments": "fees",
-  Calendar: "calendar",
+  Expenses: "expenses",
+  Events: "events",
+  Calendar: "events",
   Schedule: "schedule",
   Branches: "branches",
   Staffs: "staffs",
   Parents: "parents",
+  Subscription: "subscription",
   Notifications: "notifications",
+  "Support Center": "support",
   Settings: "settings",
   "Cashier Dashboard": "cashierDashboard",
   "Teacher Dashboard": "teacherDashboard",
@@ -486,36 +542,17 @@ const navKeyMap: Record<string, string> = {
   "Roles & Permissions": "rolesPermissions",
   "Audit Logs": "auditLogs",
 };
-
 // ============================================================
 // CATEGORY CONFIG
 // ============================================================
-
 const categoryOrder = [
-  {
-    key: "main",
-    labelKey: "catMain",
-  },
-  {
-    key: "people",
-    labelKey: "catPeople",
-  },
-  {
-    key: "academics",
-    labelKey: "catAcademics",
-  },
-  {
-    key: "finance",
-    labelKey: "catFinance",
-  },
-  {
-    key: "administration",
-    labelKey: "catAdministration",
-  },
-  {
-    key: "system",
-    labelKey: "catSystem",
-  },
+  { key: "main", labelKey: "catMain" },
+  { key: "people", labelKey: "catPeople" },
+  { key: "academics", labelKey: "catAcademics" },
+  { key: "finance", labelKey: "catFinance" },
+  { key: "administration", labelKey: "catAdministration" },
+  { key: "communication", labelKey: "catCommunication" },
+  { key: "system", labelKey: "catSystem" },
 ];
 
 // ============================================================

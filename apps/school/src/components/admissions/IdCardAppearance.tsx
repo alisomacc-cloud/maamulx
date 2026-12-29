@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import StudentIdCard, {
   DEFAULT_ID_CARD_THEME,
-  StudentIdCardTheme,
+  type StudentIdCardTheme,
 } from "./StudentIdCard";
 
 import {
@@ -271,7 +271,7 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
     key: keyof StudentIdCardTheme,
     value: string
   ) => {
-    setTheme((current) => {
+    setTheme((current: StudentIdCardTheme) => {
       const next = {
         ...current,
         [key]: value,
@@ -315,7 +315,7 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
   };
 
   /* =========================================================
-     THEME CSS
+     THEME CSS & PREVIEW SCHOOL
   ========================================================= */
 
   const panelStyle = useMemo(
@@ -326,6 +326,17 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
         "--appearance-background": theme.backgroundColor,
       }) as React.CSSProperties,
     [theme]
+  );
+
+  const previewSchool = useMemo<SchoolInfo>(
+    () => ({
+      ...school,
+      id_card_settings: {
+        ...(school.id_card_settings || {}),
+        ...theme,
+      },
+    }),
+    [school, theme]
   );
 
   /* =========================================================
@@ -590,10 +601,9 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
           <div className="mx-preview-card">
             <StudentIdCard
               student={student}
-              school={school}
+              school={previewSchool}
               branch={branch}
               classInfo={classInfo}
-              theme={theme}
             />
           </div>
         </div>
@@ -719,10 +729,6 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
           font-size: 12px;
         }
 
-        /* ===============================
-           PRESETS
-        =============================== */
-
         .mx-preset-grid {
           display: grid;
           grid-template-columns: repeat(
@@ -794,10 +800,6 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
           flex: 1;
           display: block;
         }
-
-        /* ===============================
-           COLOR GRID
-        =============================== */
 
         .mx-color-grid {
           display: grid;
@@ -900,10 +902,6 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
             0 0 0 3px rgba(37, 99, 235, 0.08);
         }
 
-        /* ===============================
-           ADVANCED
-        =============================== */
-
         .mx-advanced-toggle {
           width: 100%;
           border: 0;
@@ -948,10 +946,6 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
           border-top: 1px solid #e2e8f0;
         }
 
-        /* ===============================
-           PREVIEW
-        =============================== */
-
         .mx-preview-section {
           background: #f8fafc;
         }
@@ -985,10 +979,6 @@ const IdCardAppearance: React.FC<IdCardAppearanceProps> = ({
         .mx-preview-card > * {
           max-width: 430px;
         }
-
-        /* ===============================
-           RESPONSIVE
-        =============================== */
 
         @media (max-width: 760px) {
           .mx-appearance-header {

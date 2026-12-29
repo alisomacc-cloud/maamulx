@@ -13,7 +13,6 @@ import {
   ShieldAlert,
   CheckCircle,
   Key,
-  LogOut,
   Loader2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -397,7 +396,6 @@ export const ChangePassword: React.FC = () => {
     setError(null);
 
     try {
-      // Remove local security data first
       localStorage.removeItem(
         'maamulx_user_pin'
       );
@@ -406,7 +404,6 @@ export const ChangePassword: React.FC = () => {
         'pending_password_change'
       );
 
-      // Clear Supabase session
       await supabase.auth.signOut();
     } catch (err) {
       console.error(
@@ -414,13 +411,10 @@ export const ChangePassword: React.FC = () => {
         err
       );
     } finally {
-      // ALWAYS return to login
       navigate('/login', {
         replace: true,
       });
 
-      // Extra hard reload to guarantee
-      // AuthStore/session is completely fresh
       setTimeout(() => {
         window.location.replace('/login');
       }, 50);
@@ -428,20 +422,16 @@ export const ChangePassword: React.FC = () => {
   };
 
   // ============================================================
-  // FINISH PASSWORD UPDATE
-  // IMPORTANT:
-  // HARD RELOAD PREVENTS OLD AuthStore STATE
-  // FROM REDIRECTING BACK TO ChangePassword
+  // FINISH PASSWORD UPDATE -> GO TO DASHBOARD
   // ============================================================
 
   const finishPasswordUpdate = () => {
     setSuccess(true);
 
     setTimeout(() => {
-      // React navigate can keep old AuthStore/profile state.
-      // Full reload forces the app to initialize again.
+      // Haddii dashboard-kaagu ku yaallo path kale (sida '/dashboard'), halkan ku beddel
       window.location.replace('/');
-    }, 1200);
+    }, 1000);
   };
 
   // ============================================================
@@ -472,7 +462,7 @@ export const ChangePassword: React.FC = () => {
     }
 
     // ========================================================
-    // FIRST TIME USER
+    // FIRST TIME USER VALIDATION
     // ========================================================
 
     if (isFirstTimeUser) {
@@ -496,12 +486,11 @@ export const ChangePassword: React.FC = () => {
 
     try {
       // ======================================================
-      // FIRST TIME USER
+      // FIRST TIME USER - UPDATE PASSWORD & CHECK must_change_password
       // ======================================================
 
       if (isFirstTimeUser) {
         if (!isOnline) {
-          // Save locally until online
           localStorage.setItem(
             'maamulx_user_pin',
             pin
@@ -516,10 +505,7 @@ export const ChangePassword: React.FC = () => {
           return;
         }
 
-        // ----------------------------------------------------
-        // GET CURRENT SESSION
-        // ----------------------------------------------------
-
+        // 1. Hubi session-ka
         const {
           data: sessionData,
           error: sessionError,
@@ -537,10 +523,7 @@ export const ChangePassword: React.FC = () => {
         const authUser =
           sessionData.session.user;
 
-        // ----------------------------------------------------
-        // UPDATE SUPABASE AUTH PASSWORD
-        // ----------------------------------------------------
-
+        // 2. Beddel password-ka Supabase Auth
         const {
           data: authData,
           error: authError,
@@ -557,64 +540,54 @@ export const ChangePassword: React.FC = () => {
           authData.user?.id ||
           authUser.id;
 
-        // ----------------------------------------------------
-        // UPDATE USERS PROFILE
-        // IMPORTANT:
-        // must_change_password = false
-        // ----------------------------------------------------
-
+        // 3. Eeg must_change_password ee user-ka; haddii uu true yahay ka dhig false
         const {
-          error: profileError,
+          data: userProfile,
+          error: checkError,
         } = await supabase
           .from('users')
-          .update({
-            must_change_password: false,
-          })
-          .eq(
-            'id',
-            authUserId
-          );
-
-        if (profileError) {
-          throw profileError;
-        }
-
-        // ----------------------------------------------------
-        // VERIFY DB UPDATE
-        // ----------------------------------------------------
-
-        const {
-          data: updatedProfile,
-          error: verifyError,
-        } = await supabase
-          .from('users')
-          .select(
-            'must_change_password'
-          )
-          .eq(
-            'id',
-            authUserId
-          )
+          .select('must_change_password')
+          .eq('id', authUserId)
           .maybeSingle();
 
-        if (verifyError) {
-          throw verifyError;
+        if (checkError) {
+          throw checkError;
         }
 
-        if (
-          updatedProfile &&
-          updatedProfile.must_change_password ===
-            true
-        ) {
-          throw new Error(
-            t.updateFailed
-          );
+        if (userProfile?.must_change_password === true) {
+          const {
+            error: profileError,
+          } = await supabase
+            .from('users')
+            .update({
+              must_change_password: false,
+            })
+            .eq('id', authUserId);
+
+          if (profileError) {
+            throw profileError;
+          }
+
+          // Hubi inuu dhab ahaan isu beddelay false
+          const {
+            data: updatedProfile,
+            error: verifyError,
+          } = await supabase
+            .from('users')
+            .select('must_change_password')
+            .eq('id', authUserId)
+            .maybeSingle();
+
+          if (verifyError) {
+            throw verifyError;
+          }
+
+          if (updatedProfile?.must_change_password === true) {
+            throw new Error(t.updateFailed);
+          }
         }
 
-        // ----------------------------------------------------
-        // SAVE PIN ONLY AFTER EVERYTHING SUCCEEDS
-        // ----------------------------------------------------
-
+        // 4. Keydi PIN-ka oo u gudbi dashboard-ka
         localStorage.setItem(
           'maamulx_user_pin',
           pin
@@ -624,12 +597,7 @@ export const ChangePassword: React.FC = () => {
           'pending_password_change'
         );
 
-        // ----------------------------------------------------
-        // GO TO DASHBOARD
-        // ----------------------------------------------------
-
         finishPasswordUpdate();
-
         return;
       }
 
@@ -643,10 +611,6 @@ export const ChangePassword: React.FC = () => {
             t.sessionMissing
           );
         }
-
-        // ----------------------------------------------------
-        // VERIFY CURRENT PASSWORD
-        // ----------------------------------------------------
 
         const {
           error: signInError,
@@ -666,10 +630,6 @@ export const ChangePassword: React.FC = () => {
         }
       }
 
-      // ------------------------------------------------------
-      // SAVE PIN
-      // ------------------------------------------------------
-
       localStorage.setItem(
         'maamulx_user_pin',
         pin
@@ -678,10 +638,6 @@ export const ChangePassword: React.FC = () => {
       localStorage.removeItem(
         'pending_password_change'
       );
-
-      // ------------------------------------------------------
-      // DASHBOARD
-      // ------------------------------------------------------
 
       finishPasswordUpdate();
     } catch (err: any) {

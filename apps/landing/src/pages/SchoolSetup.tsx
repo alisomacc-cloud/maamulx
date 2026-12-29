@@ -1,1763 +1,1301 @@
-import { FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+
+import React, { FormEvent, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  GraduationCap,
-  Globe2,
-  Loader2,
-  MapPin,
-  User,
-  X,
-ShieldCheck,
+  ArrowLeft, ArrowRight, Building2, Check, CheckCircle2, ChevronDown,
+  CircleCheck, Globe2, GraduationCap, Loader2, Mail, MapPin, Phone,
+  ShieldCheck, Sparkles, User, Users, BookOpen, CalendarDays,
+  ChartNoAxesCombined, AlertCircle, X,
 } from "lucide-react";
-import type {
-  AuthChangeEvent,
-  Session,
-} from "@supabase/supabase-js";
 
-// @ts-ignore
-import { supabase } from "../lib/supabase.js";
+import { supabase } from "../lib/supabase";
+import landingPageLogo from "../assets/landingpagelogo.png";
 
 const SCHOOL_APP_URL =
   import.meta.env.VITE_SCHOOL_APP_URL || "http://localhost:5171";
-/* =========================================================
-   TYPES
-========================================================= */
 
-type SchoolType =
-  | "KG"
-  | "Primary"
-  | "Secondary"
-  | "KG & Primary"
-  | "Primary & Secondary"
-  | "KG, Primary & Secondary"
-  | "University"
-  | "College"
-  | "Other";
+/* -------------------------------------------------------
+   HELPERS
+------------------------------------------------------- */
 
-type Step = 1 | 2 | 3;
+// Capitalize the first letter of every word.
+const toTitleCase = (value: string) =>
+  value
+    .toLocaleLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (_, separator, letter) =>
+      separator + letter.toLocaleUpperCase()
+    );
 
-/* =========================================================
-   DATA
-========================================================= */
+const normalizeText = (value: string) =>
+  value.trim().replace(/\s+/g, " ");
 
-const schoolTypes: SchoolType[] = [
-  "KG",
-  "Primary",
-  "Secondary",
-  "KG & Primary",
-  "Primary & Secondary",
-  "KG, Primary & Secondary",
-  "University",
-  "College",
-  "Other",
+// businesses.slug is NOT NULL and should be unique per workspace.
+const createBusinessSlug = (value: string) => {
+  const base = value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70);
+
+  return `${base || "school"}-${Date.now().toString(36)}`;
+};
+
+const inputClass =
+  "w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60";
+
+const selectClass =
+  "w-full min-w-0 appearance-none rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-10 text-sm font-semibold text-slate-900 outline-none transition-all hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60";
+
+const schoolTypes = [
+  "KG", "Primary", "Secondary", "KG & Primary",
+  "Primary & Secondary", "KG, Primary & Secondary",
+  "University", "College", "Other",
 ];
 
 const currencies = [
-  {
-    code: "ETB",
-    name: "Ethiopian Birr",
-    symbol: "Br",
-  },
-  {
-    code: "USD",
-    name: "US Dollar",
-    symbol: "$",
-  },
-  {
-    code: "KES",
-    name: "Kenyan Shilling",
-    symbol: "KSh",
-  },
-  {
-    code: "SOS",
-    name: "Somali Shilling",
-    symbol: "Sh",
-  },
-  {
-    code: "DJF",
-    name: "Djiboutian Franc",
-    symbol: "Fdj",
-  },
-  {
-    code: "GBP",
-    name: "British Pound",
-    symbol: "£",
-  },
-  {
-    code: "EUR",
-    name: "Euro",
-    symbol: "€",
-  },
+  { value: "ETB", label: "ETB — Ethiopian Birr" },
+  { value: "USD", label: "USD — US Dollar" },
+  { value: "KES", label: "KES — Kenyan Shilling" },
+  { value: "SOS", label: "SOS — Somali Shilling" },
+  { value: "DJF", label: "DJF — Djiboutian Franc" },
+  { value: "GBP", label: "GBP — British Pound" },
+  { value: "EUR", label: "EUR — Euro" },
 ];
 
 const timezones = [
+  { value: "Africa/Addis_Ababa", label: "Addis Ababa (EAT, UTC+3)" },
+  { value: "Africa/Nairobi", label: "Nairobi (EAT, UTC+3)" },
+  { value: "Africa/Mogadishu", label: "Mogadishu (EAT, UTC+3)" },
+  { value: "Africa/Djibouti", label: "Djibouti (EAT, UTC+3)" },
+  { value: "Africa/Kampala", label: "Kampala (EAT, UTC+3)" },
+  { value: "Africa/Dar_es_Salaam", label: "Dar es Salaam (EAT, UTC+3)" },
+  { value: "Africa/Cairo", label: "Cairo" },
+  { value: "UTC", label: "UTC" },
+];
+
+const benefits = [
   {
-    value: "Africa/Addis_Ababa",
-    label: "Ethiopia — East Africa Time (EAT)",
+    icon: Users,
+    title: "Student Management",
+    description: "Manage student records, admissions and profiles.",
   },
   {
-    value: "Africa/Nairobi",
-    label: "Kenya — East Africa Time (EAT)",
+    icon: BookOpen,
+    title: "Academic Management",
+    description: "Organize grades, classes and subjects.",
   },
   {
-    value: "Africa/Mogadishu",
-    label: "Somalia — East Africa Time (EAT)",
+    icon: CalendarDays,
+    title: "Smart Timetable",
+    description: "Create and manage academic schedules.",
   },
   {
-    value: "Africa/Djibouti",
-    label: "Djibouti — East Africa Time (EAT)",
-  },
-  {
-    value: "Africa/Kampala",
-    label: "Uganda — East Africa Time (EAT)",
-  },
-  {
-    value: "Africa/Dar_es_Salaam",
-    label: "Tanzania — East Africa Time (EAT)",
-  },
-  {
-    value: "Africa/Cairo",
-    label: "Egypt — Eastern European Time",
-  },
-  {
-    value: "UTC",
-    label: "UTC",
+    icon: ChartNoAxesCombined,
+    title: "Reports & Insights",
+    description: "Monitor school activities and performance.",
   },
 ];
 
-/* =========================================================
-   HELPERS
-========================================================= */
+/* -------------------------------------------------------
+   REUSABLE FORM FIELDS
+------------------------------------------------------- */
 
-function createSlug(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+type StepFieldProps = {
+  label: string;
+  icon: React.ElementType;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: string;
+  required?: boolean;
+  disabled?: boolean;
+  maxLength?: number;
+  autoComplete?: string;
+};
+
+function StepField({
+  label, icon: Icon, value, onChange, placeholder,
+  type = "text", required = false, disabled = false,
+  maxLength, autoComplete,
+}: StepFieldProps) {
+  return (
+    <div className="min-w-0">
+      <label className="mb-2 block text-sm font-bold text-slate-700">
+        {label}
+        {required && <span className="ml-1 text-red-500">*</span>}
+      </label>
+
+      <div className="relative">
+        <Icon
+          size={18}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+        <input
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          required={required}
+          disabled={disabled}
+          maxLength={maxLength}
+          autoComplete={autoComplete}
+          className={inputClass}
+        />
+      </div>
+    </div>
+  );
+}
+
+type StepSelectProps = {
+  label: string;
+  icon: React.ElementType;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  required?: boolean;
+};
+
+function StepSelect({
+  label, icon: Icon, value, onChange, options,
+  disabled = false, required = false,
+}: StepSelectProps) {
+  return (
+    <div className="min-w-0">
+      <label className="mb-2 block text-sm font-bold text-slate-700">
+        {label}
+        {required && <span className="ml-1 text-red-500">*</span>}
+      </label>
+
+      <div className="relative">
+        <Icon
+          size={18}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={disabled}
+          required={required}
+          className={selectClass}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          size={17}
+          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+      </div>
+    </div>
+  );
 }
 
 function getErrorMessage(error: unknown) {
-  if (error instanceof Error) {
-    return error.message;
+  if (error instanceof Error) return error.message;
+
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return String((error as { message: unknown }).message);
   }
 
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error
-  ) {
-    return String(
-      (error as { message: unknown }).message
-    );
-  }
-
-  return "Something went wrong.";
+  return "Something went wrong. Please try again.";
 }
 
-/* =========================================================
-   COMPONENT
-========================================================= */
+function Logo() {
+  return (
+    <Link to="/" className="inline-flex max-w-full items-center gap-2.5">
+      <img
+        src={landingPageLogo}
+        alt="MaamulX"
+        className="h-10 w-auto max-w-[105px] object-contain mix-blend-multiply"
+      />
+      <span className="text-2xl font-black tracking-tight text-slate-950">
+        Maamul<span className="text-blue-600">X</span>
+      </span>
+    </Link>
+  );
+}
+
+/* -------------------------------------------------------
+   SCHOOL SETUP
+------------------------------------------------------- */
 
 export default function SchoolSetup() {
   const navigate = useNavigate();
 
-  /* =======================================================
-     STATE
-  ======================================================= */
-
-  const [step, setStep] = useState<Step>(1);
-
-  const [loadingUser, setLoadingUser] = useState(true);
+  const [loadingSession, setLoadingSession] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState(1);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [exitModalOpen, setExitModalOpen] = useState(false);
 
-  const [userId, setUserId] = useState("");
-
-  /* Owner */
-  const [ownerName, setOwnerName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [ownerName, setOwnerName] = useState("");
 
-  /* School */
   const [schoolName, setSchoolName] = useState("");
-
-  const [schoolType, setSchoolType] =
-    useState<SchoolType>(
-      "KG, Primary & Secondary"
-    );
-
+  const [schoolType, setSchoolType] = useState("Primary");
+  const [branchName, setBranchName] = useState("Main Branch");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
 
-  /* Branch */
-  const [branchName, setBranchName] =
-    useState("Main Branch");
-
-  /* Regional */
   const [currency, setCurrency] = useState("ETB");
+  const [timezone, setTimezone] = useState("Africa/Addis_Ababa");
 
-  const [timezone, setTimezone] = useState(
-    "Africa/Addis_Ababa"
-  );
+  // Platform support contact is loaded from platform settings (never hard-coded).
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [supportPhone, setSupportPhone] = useState("");
+  const [supportEmail, setSupportEmail] = useState("");
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportError, setSupportError] = useState("");
 
-  const [error, setError] = useState("");
-  const [showExitModal, setShowExitModal] = useState(false);
+  const progress = useMemo(() => (step / 3) * 100, [step]);
 
-  /* =======================================================
-     AUTH SESSION
-  ======================================================= */
-
+  /* SESSION */
   useEffect(() => {
-    let mounted = true;
+    let active = true;
 
-    async function loadUser() {
+    const loadSession = async () => {
       try {
-        setLoadingUser(true);
-        setError("");
-
         const {
           data: { session },
           error: sessionError,
         } = await supabase.auth.getSession();
 
-        if (sessionError) {
-          throw sessionError;
-        }
+        if (sessionError) throw sessionError;
 
         if (!session?.user) {
-          if (mounted) {
-            setError(
-              "Your registration session could not be found. Please go back and register again."
-            );
-          }
-
+          navigate("/register/school", { replace: true });
           return;
         }
 
-        const user = session.user;
-        const metadata = user.user_metadata ?? {};
-
-        if (!mounted) return;
-
-        setUserId(user.id);
-
-        const name =
-          metadata.full_name ||
-          metadata.name ||
-          metadata.owner_name ||
-          "";
-
-        setOwnerName(name);
-        setOwnerEmail(user.email ?? "");
-      } catch (err) {
-        if (mounted) {
-          setError(getErrorMessage(err));
-        }
-      } finally {
-        if (mounted) {
-          setLoadingUser(false);
-        }
-      }
-    }
-
-    loadUser();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      (
-        _event: AuthChangeEvent,
-        session: Session | null
-      ) => {
-        if (!session?.user) return;
+        if (!active) return;
 
         const user = session.user;
-        const metadata = user.user_metadata ?? {};
+        const metadata = user.user_metadata || {};
 
-        setUserId(user.id);
-
+        setOwnerEmail(user.email || "");
         setOwnerName(
-          metadata.full_name ||
-            metadata.name ||
-            metadata.owner_name ||
-            ""
+          metadata.full_name || metadata.name || metadata.owner_name || ""
         );
-
-        setOwnerEmail(user.email ?? "");
-
-        setError("");
+      } catch (err) {
+        console.error("School setup session error:", err);
+        if (active) setError(getErrorMessage(err));
+      } finally {
+        if (active) setLoadingSession(false);
       }
-    );
+    };
+
+    loadSession();
 
     return () => {
-      mounted = false;
-      subscription.unsubscribe();
+      active = false;
     };
-  }, []);
+  }, [navigate]);
+
+  /* PLATFORM SUPPORT SETTINGS */
   useEffect(() => {
-  const handlePopState = () => {
-    if (submitting) {
-      window.history.pushState(null, "", window.location.href);
-      return;
-    }
+    let active = true;
 
-    window.history.pushState(null, "", window.location.href);
-    setShowExitModal(true);
-  };
+    const loadSupportSettings = async () => {
+      setSupportLoading(true);
+      setSupportError("");
+      try {
+        const { data, error: settingsError } = await supabase
+          .from("platform_support_settings")
+          .select("support_phone, support_email")
+          .order("id", { ascending: true })
+          .limit(1)
+          .maybeSingle();
 
-  // Prevent accidental browser back
-  window.history.pushState(null, "", window.location.href);
+        if (settingsError) throw settingsError;
+        if (active) {
+          setSupportPhone(data?.support_phone?.trim() || "");
+          setSupportEmail(data?.support_email?.trim() || "");
+        }
+      } catch (err) {
+        console.error("Platform support settings error:", err);
+        if (active) setSupportError("Support contact details are temporarily unavailable.");
+      } finally {
+        if (active) setSupportLoading(false);
+      }
+    };
 
-  window.addEventListener("popstate", handlePopState);
+    loadSupportSettings();
+    return () => { active = false; };
+  }, []);
 
-  return () => {
-    window.removeEventListener(
-      "popstate",
-      handlePopState
-    );
-  };
-}, [submitting]);
-
-  /* =======================================================
-     STEP VALIDATION
-  ======================================================= */
-
-  function validateStep(currentStep: Step) {
+  /* VALIDATION */
+  const validateStep = async () => {
     setError("");
+    setSuccess("");
 
-    if (currentStep === 1) {
-      if (!schoolName.trim()) {
+    if (step === 1) {
+      if (normalizeText(schoolName).length < 2) {
         setError("Please enter your school name.");
         return false;
       }
 
-      if (!schoolType) {
-        setError("Please select your school type.");
+      if (normalizeText(schoolName).length > 150) {
+        setError("School name is too long.");
         return false;
       }
 
-      if (!branchName.trim()) {
+      if (!normalizeText(branchName)) {
         setError("Please enter your main branch name.");
         return false;
       }
 
+      if (!phone.trim()) {
+        setError("Please enter your school phone number.");
+        return false;
+      }
+
+      if (!city.trim()) {
+        setError("Please enter your school city.");
+        return false;
+      }
+
       return true;
     }
 
-    if (currentStep === 2) {
-      if (!ownerName.trim()) {
-        setError("Please enter the owner's name.");
+    if (step === 2) {
+      if (normalizeText(ownerName).length < 2) {
+        setError("Please enter the school owner's full name.");
         return false;
       }
 
-      if (!ownerEmail) {
-        setError(
-          "Your account email could not be found."
-        );
+      if (!ownerEmail.trim()) {
+        setError("Owner email address is missing. Please sign in again.");
         return false;
       }
 
       return true;
+    }
+
+    if (!currency || !timezone) {
+      setError("Please select your currency and timezone.");
+      return false;
     }
 
     return true;
-  }
+  };
 
-  /* =======================================================
-     NEXT STEP
-  ======================================================= */
+  const handleNext = async () => {
+    if (submitting) return;
 
-  function handleNext() {
-    if (!validateStep(step)) return;
+    const valid = await validateStep();
+    if (!valid) return;
 
-    if (step < 3) {
-      setStep((current) =>
-        (current + 1) as Step
-      );
+    setStep((current) => Math.min(3, current + 1));
+  };
 
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }
-  }
+  const handlePrevious = () => {
+    setError("");
+    setSuccess("");
+    setStep((current) => Math.max(1, current - 1));
+  };
 
-  /* =======================================================
-     PREVIOUS STEP
-  ======================================================= */
+  /* SUBMIT */
 
-  function handleBack() {
+const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+
   if (submitting) return;
 
-  setError("");
-
-  // Step 1 cannot leave the setup directly
-  if (step === 1) {
-    setShowExitModal(true);
+  if (step < 3) {
+    await handleNext();
     return;
   }
 
-  setStep((current) => (current - 1) as Step);
+  const valid = await validateStep();
+  if (!valid) return;
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth",
-  });
-}
+  setSubmitting(true);
+  setError("");
+  setSuccess("");
 
-  /* =======================================================
-     SUBMIT
-  ======================================================= */
+  try {
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
 
-  async function handleSubmit(
-    event: FormEvent
-  ) {
-    event.preventDefault();
+    if (userError) throw userError;
 
-    if (submitting) return;
-
-    if (!validateStep(3)) return;
-
-    setSubmitting(true);
-    setError("");
-
-    let createdBusinessId: string | null = null;
-    let createdSchoolId: string | null = null;
-    let createdBranchId: string | null = null;
-
-    try {
-      /* ===================================================
-         1. VERIFY SESSION
-      =================================================== */
-
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-
-      if (sessionError) {
-        throw sessionError;
-      }
-
-      if (!session?.user) {
-        throw new Error(
-          "Auth session missing. Please go back to registration and try again."
-        );
-      }
-
-      const user = session.user;
-
-      /* ===================================================
-         2. VALIDATION
-      =================================================== */
-
-      if (!schoolName.trim()) {
-        throw new Error(
-          "Please enter your school name."
-        );
-      }
-
-      if (!ownerName.trim()) {
-        throw new Error(
-          "Please enter the owner's name."
-        );
-      }
-
-      if (!user.email) {
-        throw new Error(
-          "Your account email could not be found."
-        );
-      }
-
-      /* ===================================================
-         3. CREATE BUSINESS
-         
-         BUSINESS
-             ↓
-         SCHOOL
-             ↓
-         SCHOOL BRANCH
-             ↓
-         USER
-      =================================================== */
-
-     const baseSlug =
-  createSlug(schoolName) || "school";
-
-const uniqueSlug = `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`;
-
-     const { data: business, error: businessError } =
-  await supabase
-    .from("businesses")
-    .insert({
-      name: schoolName.trim(),
-      slug: uniqueSlug,
-      email: user.email,
-      phone: phone.trim() || null,
-      business_type: "school",
-      status: "active",
-      subscription_plan: "standard",
-    })
-    .select("id")
-    .single();
-
-      if (businessError) {
-        throw businessError;
-      }
-
-      if (!business?.id) {
-        throw new Error(
-          "Business was created but its ID was not returned."
-        );
-      }
-
-      createdBusinessId = business.id;
-
-      /* ===================================================
-         4. CREATE SCHOOL
-      =================================================== */
-
-      const {
-        data: school,
-        error: schoolError,
-      } = await supabase
-        .from("schools")
-        .insert({
-          business_id: business.id,
-          school_name: schoolName.trim(),
-          school_type: schoolType,
-          principal_name: ownerName.trim(),
-          email: user.email,
-          phone: phone.trim() || null,
-          address: address.trim() || null,
-          city: city.trim() || null,
-          country: "Ethiopia",
-          timezone,
-          currency,
-          status: "active",
-        })
-        .select("id")
-        .single();
-
-      if (schoolError) {
-        throw schoolError;
-      }
-
-      if (!school?.id) {
-        throw new Error(
-          "School was created but its ID was not returned."
-        );
-      }
-
-      createdSchoolId = school.id;
-
-      /* ===================================================
-         5. CREATE DEFAULT BRANCH
-      =================================================== */
-
-     const { data: branch, error: branchError } = await supabase
-  .from("school_branches")
-  .insert({
-    school_id: school.id,
-    branch_name: branchName.trim() || "Main Branch",
-    location: address.trim() || city.trim() || "Main Location",
-    phone: phone.trim() || null,
-    currency,
-    timezone,
-    status: "active",
-  })
-  .select("id")
-  .single();
-
-if (branchError) {
-  throw branchError;
-}
-
-if (!branch?.id) {
-  throw new Error(
-    "School branch was created but its ID was not returned."
-  );
-}
-
-createdBranchId = branch.id;
-
-      /* ===================================================
-         6. FIND OWNER ROLE
-      =================================================== */
-
-     const { data: ownerRole, error: ownerRoleError } =
-  await supabase
-    .from("roles")
-    .select("id, role")
-    .eq("role", "owner")
-    .maybeSingle();
-
-if (ownerRoleError) {
-  throw ownerRoleError;
-}
-
-if (!ownerRole?.id) {
-  throw new Error(
-    'The "owner" role does not exist in the roles table. Please create it first.'
-  );
-}
-
-      /* ===================================================
-         7. CREATE USER PROFILE
-      =================================================== */
-
-      const { error: userError } =
-        await supabase
-          .from("users")
-          .upsert(
-            {
-              id: user.id,
-              business_id: business.id,
-              school_id: school.id,
-              school_branch_id: branch.id,
-              role_id: ownerRole.id,
-              name: ownerName.trim(),
-              phone:
-                phone.trim() || null,
-              status: "active",
-              is_super_admin: false,
-            },
-            {
-              onConflict: "id",
-            }
-          );
-
-      if (userError) {
-        throw userError;
-      }
-
-      /* ===================================================
-         8. SAVE SCHOOL CONTEXT
-      =================================================== */
-
-      localStorage.setItem(
-        "maamulx_school_context",
-        JSON.stringify({
-          businessId: business.id,
-          schoolId: school.id,
-          branchId: branch.id,
-          schoolName:
-            schoolName.trim(),
-          schoolType,
-          currency,
-          timezone,
-        })
+    if (!user) {
+      throw new Error(
+        "Your session has expired. Please sign in again."
       );
-
-      /* ===================================================
-         9. GO TO SCHOOL ERP
-      =================================================== */
-window.location.href = SCHOOL_APP_URL;
-    } catch (err) {
-      console.error(
-        "School setup failed:",
-        err
-      );
-
-      /* ===================================================
-         CLEANUP
-      =================================================== */
-
-      try {
-        if (createdBranchId) {
-          await supabase
-            .from("school_branches")
-            .delete()
-            .eq(
-              "id",
-              createdBranchId
-            );
-        }
-
-        if (createdSchoolId) {
-          await supabase
-            .from("schools")
-            .delete()
-            .eq(
-              "id",
-              createdSchoolId
-            );
-        }
-
-        if (createdBusinessId) {
-          await supabase
-            .from("businesses")
-            .delete()
-            .eq(
-              "id",
-              createdBusinessId
-            );
-        }
-      } catch (cleanupError) {
-        console.error(
-          "Setup cleanup failed:",
-          cleanupError
-        );
-      }
-
-      setError(
-        getErrorMessage(err)
-      );
-    } finally {
-      setSubmitting(false);
     }
+
+    const cleanSchoolName = toTitleCase(
+      normalizeText(schoolName)
+    );
+
+    const cleanBranchName = toTitleCase(
+      normalizeText(branchName)
+    );
+
+    const cleanOwnerName = normalizeText(ownerName);
+    const cleanEmail = ownerEmail.trim().toLowerCase();
+
+    // Create Business + School + Branch + Owner + Referral
+    // in one secure database transaction.
+    // Referral code is read securely from Auth metadata in SQL.
+    const {
+      data: registration,
+      error: registrationError,
+    } = await supabase.rpc("register_school_workspace", {
+      p_school_name: cleanSchoolName,
+      p_school_type: schoolType,
+      p_branch_name: cleanBranchName,
+      p_owner_name: cleanOwnerName,
+      p_owner_email: cleanEmail,
+      p_phone: phone.trim(),
+      p_city: city.trim(),
+      p_address: address.trim(),
+      p_currency: currency,
+      p_timezone: timezone,
+    });
+
+    if (registrationError) {
+      throw registrationError;
+    }
+
+    if (
+      !registration ||
+      !registration.business_id ||
+      !registration.school_id ||
+      !registration.branch_id
+    ) {
+      throw new Error(
+        "The school workspace could not be completed. Please try again."
+      );
+    }
+
+    const businessId = registration.business_id;
+    const schoolId = registration.school_id;
+    const branchId = registration.branch_id;
+
+    // Save school context
+    const schoolContext = {
+      business_id: businessId,
+      school_id: schoolId,
+      school_branch_id: branchId,
+      user_id: user.id,
+      school_name: cleanSchoolName,
+      branch_name: cleanBranchName,
+      role: "owner",
+      currency,
+      timezone,
+    };
+
+    localStorage.setItem(
+      "maamulx_school_context",
+      JSON.stringify(schoolContext)
+    );
+
+    setSuccess(
+      "Your school workspace has been created successfully."
+    );
+
+    window.setTimeout(() => {
+      window.location.href = SCHOOL_APP_URL;
+    }, 1200);
+
+  } catch (err) {
+    console.error("School setup failed:", err);
+    setError(getErrorMessage(err));
+  } finally {
+    setSubmitting(false);
   }
+};
 
-  /* =======================================================
-     LOADING
-  ======================================================= */
 
-  if (loadingUser) {
+  const openExitConfirmation = () => {
+    if (submitting) return;
+    setExitModalOpen(true);
+  };
+
+  const leaveSetup = () => {
+    setExitModalOpen(false);
+    navigate("/register", { replace: true });
+  };
+
+  /* ALERTS */
+  const renderError = () => (
+    <AnimatePresence>
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, height: 0, y: -5 }}
+          animate={{ opacity: 1, height: "auto", y: 0 }}
+          exit={{ opacity: 0, height: 0 }}
+          className="mb-4 overflow-hidden"
+        >
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 sm:p-4"
+          >
+            <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />
+            <p className="text-xs font-semibold leading-6 text-red-700 sm:text-sm">
+              {error}
+            </p>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  const renderSuccess = () => (
+    <AnimatePresence>
+      {success && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          className="mb-4 overflow-hidden"
+        >
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
+            <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
+            <p className="text-xs font-semibold leading-6 text-emerald-700 sm:text-sm">
+              {success}
+            </p>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  /* STEP HEADER */
+  const renderStepHeader = () => {
+    const headings = [
+      {
+        title: "School information",
+        description: "Tell us about your school and its main branch.",
+        icon: Building2,
+      },
+      {
+        title: "Owner information",
+        description: "Confirm the details of the school owner.",
+        icon: User,
+      },
+      {
+        title: "Regional settings",
+        description: "Choose the currency and timezone for your school.",
+        icon: Globe2,
+      },
+    ];
+
+    const current = headings[step - 1];
+    const Icon = current.icon;
+
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 shadow-xl">
-            <Loader2
-              size={25}
-              className="animate-spin text-white"
-            />
+      <>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 sm:h-12 sm:w-12">
+            <Icon size={23} className="text-blue-600" />
           </div>
 
-          <p className="text-sm font-semibold text-slate-600">
-            Preparing your setup...
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-blue-600 sm:text-xs">
+              Step {step} of 3
+            </p>
+            <h2 className="mt-1 break-words text-base font-black text-slate-950 sm:text-lg">
+              {current.title}
+            </h2>
+          </div>
+
+          <span className="shrink-0 rounded-full border border-blue-100 bg-blue-50 px-2 py-1 text-[9px] font-bold text-blue-700 sm:px-2.5 sm:text-xs">
+            {Math.round(progress)}%
+          </span>
+        </div>
+
+        <p className="mt-3 text-xs leading-6 text-slate-500 sm:text-sm">
+          {current.description}
+        </p>
+
+        <div className="mt-4 flex gap-2">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                item <= step ? "bg-blue-600" : "bg-slate-200"
+              }`}
+            />
+          ))}
+        </div>
+      </>
+    );
+  };
+
+  /* STEP CONTENT */
+  const renderStepContent = () => (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={step}
+        initial={{ opacity: 0, x: 14 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -10 }}
+        transition={{ duration: 0.22 }}
+        className="min-w-0"
+      >
+        {step === 1 && (
+          <div className="space-y-4 sm:space-y-5">
+            {/* SCHOOL NAME FIRST */}
+            <StepField
+              label="School name"
+              icon={GraduationCap}
+              value={schoolName}
+              onChange={(value) => setSchoolName(toTitleCase(value))}
+              placeholder="e.g. MaamulX Model School"
+              required
+              disabled={submitting}
+              maxLength={150}
+            />
+
+            <StepSelect
+              label="School type"
+              icon={Building2}
+              value={schoolType}
+              onChange={setSchoolType}
+              options={schoolTypes.map((type) => ({
+                value: type,
+                label: type,
+              }))}
+              disabled={submitting}
+              required
+            />
+
+            <StepField
+              label="Main branch name"
+              icon={Building2}
+              value={branchName}
+              onChange={(value) => setBranchName(toTitleCase(value))}
+              placeholder="e.g. Main Branch"
+              required
+              disabled={submitting}
+              maxLength={100}
+            />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+              <StepField
+                label="Phone number"
+                icon={Phone}
+                value={phone}
+                onChange={setPhone}
+                placeholder="+251..."
+                required
+                disabled={submitting}
+              />
+
+              <StepField
+                label="City"
+                icon={MapPin}
+                value={city}
+                onChange={setCity}
+                placeholder="e.g. Jigjiga"
+                required
+                disabled={submitting}
+              />
+            </div>
+
+            <StepField
+              label="School address"
+              icon={MapPin}
+              value={address}
+              onChange={setAddress}
+              placeholder="Street, area or school location"
+              disabled={submitting}
+              maxLength={250}
+            />
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-4 sm:space-y-5">
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-3 sm:p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+                  <ShieldCheck size={19} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-slate-800">
+                    School owner account
+                  </p>
+                  <p className="mt-1 text-xs leading-6 text-slate-500">
+                    This account will establish ownership of your school
+                    workspace. You can add teachers and administrators later.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <StepField
+              label="Owner full name"
+              icon={User}
+              value={ownerName}
+              onChange={setOwnerName}
+              placeholder="Enter owner's full name"
+              required
+              disabled={submitting}
+              maxLength={100}
+              autoComplete="name"
+            />
+
+            <StepField
+              label="Owner email address"
+              icon={Mail}
+              value={ownerEmail}
+              onChange={setOwnerEmail}
+              placeholder="owner@example.com"
+              type="email"
+              required
+              disabled
+              autoComplete="email"
+            />
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-4 sm:space-y-5">
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-3 sm:p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+                  <Globe2 size={19} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-slate-800">
+                    Regional preferences
+                  </p>
+                  <p className="mt-1 text-xs leading-6 text-slate-500">
+                    These settings determine how dates, times and financial
+                    values are displayed in your school workspace.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <StepSelect
+              label="School currency"
+              icon={Globe2}
+              value={currency}
+              onChange={setCurrency}
+              options={currencies}
+              disabled={submitting}
+              required
+            />
+
+            <StepSelect
+              label="School timezone"
+              icon={CalendarDays}
+              value={timezone}
+              onChange={setTimezone}
+              options={timezones}
+              disabled={submitting}
+              required
+            />
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                Setup summary
+              </p>
+
+              <div className="mt-3 space-y-3">
+                {[
+                  ["School", toTitleCase(normalizeText(schoolName))],
+                  ["School type", schoolType],
+                  ["Main branch", toTitleCase(normalizeText(branchName))],
+                  ["Owner", ownerName],
+                  ["Email", ownerEmail],
+                  ["Currency", currency],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="flex min-w-0 items-start justify-between gap-3 text-xs"
+                  >
+                    <span className="shrink-0 font-semibold text-slate-500">
+                      {label}
+                    </span>
+                    <span className="min-w-0 break-words text-right font-extrabold text-slate-800">
+                      {value || "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
+
+  /* FORM */
+  const renderForm = () => (
+    <div className="relative min-w-0">
+      {renderStepHeader()}
+      {renderError()}
+      {renderSuccess()}
+
+      <form onSubmit={handleSubmit} className="mt-5 sm:mt-6" noValidate>
+        {renderStepContent()}
+
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:mt-7 sm:flex-row">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={handlePrevious}
+              disabled={submitting}
+              className="flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-extrabold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 sm:flex-1"
+            >
+              <ArrowLeft size={17} />
+              Previous
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openExitConfirmation}
+              disabled={submitting}
+              className="flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-extrabold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 sm:flex-1"
+            >
+              <ArrowLeft size={17} />
+              Exit setup
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting || loadingSession}
+            className="group flex min-h-[48px] min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-600/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+          >
+            {submitting ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                Creating school...
+              </>
+            ) : step === 3 ? (
+              <>
+                Complete setup
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                  <Check size={17} />
+                </span>
+              </>
+            ) : (
+              <>
+                Continue
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 transition-transform group-hover:translate-x-1">
+                  <ArrowRight size={17} />
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+
+      <div className="mt-5 flex items-center justify-center gap-2 border-t border-slate-100 pt-4">
+        <ShieldCheck size={14} className="shrink-0 text-emerald-500" />
+        <p className="text-center text-[10px] font-semibold text-slate-400">
+          Your school information is securely processed.
+        </p>
+      </div>
+    </div>
+  );
+
+  /* SESSION LOADER */
+  if (loadingSession) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4">
+        <div className="text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-100 bg-white shadow-sm">
+            <Loader2 size={25} className="animate-spin text-blue-600" />
+          </div>
+          <p className="mt-4 text-sm font-bold text-slate-600">
+            Preparing your school setup...
           </p>
         </div>
       </main>
     );
   }
 
-  /* =======================================================
-     STEP CONFIG
-  ======================================================= */
-
-  const steps = [
-    {
-      number: 1,
-      title: "School",
-      description: "School information",
-      icon: GraduationCap,
-    },
-    {
-      number: 2,
-      title: "Owner",
-      description: "Owner information",
-      icon: User,
-    },
-    {
-      number: 3,
-      title: "Settings",
-      description: "Regional settings",
-      icon: Globe2,
-    },
-  ];
-
-  /* =======================================================
-     UI
-  ======================================================= */
-
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/40 px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto max-w-4xl">
+    <main className="relative min-h-screen w-full overflow-x-clip bg-[#F8FAFC]">
+      {/* BACKGROUND */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-blue-200/30 blur-[100px]" />
+        <div className="absolute -bottom-40 -right-40 h-[450px] w-[450px] rounded-full bg-indigo-200/25 blur-[110px]" />
+        <div
+          className="absolute inset-0 opacity-[0.16]"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(37,99,235,0.25) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+          }}
+        />
+      </div>
 
-        {/* =================================================
-            TOP BAR
-        ================================================= */}
+      {/* BACK BUTTON */}
+      <button
+        type="button"
+        onClick={openExitConfirmation}
+        disabled={submitting}
+        className="fixed left-3 top-3 z-50 inline-flex items-center gap-2 rounded-xl border border-white bg-white/95 px-3 py-2 shadow-md shadow-slate-900/5 backdrop-blur-xl transition hover:border-blue-200 hover:text-blue-600 disabled:opacity-50 sm:left-6 sm:top-6 sm:px-4 sm:py-2.5"
+      >
+        <ArrowLeft size={17} />
+        <span className="text-xs font-bold sm:text-sm">Back</span>
+      </button>
 
-       <div className="mb-6 flex items-center justify-between sm:mb-8">
-  <button
-    type="button"
-    onClick={handleBack}
-    disabled={submitting}
-    className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-600 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:pointer-events-none disabled:opacity-50 sm:px-4 sm:text-sm"
-  >
-    <ArrowLeft
-      size={16}
-      className="transition-transform group-hover:-translate-x-0.5 sm:h-[17px] sm:w-[17px]"
-    />
+      {/* DESKTOP */}
+      <section className="relative hidden min-h-screen items-center px-5 py-8 lg:flex xl:px-8 xl:py-10">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_minmax(440px,0.9fr)] items-center gap-8 xl:gap-14">
+          <motion.div
+            initial={{ opacity: 0, x: -25 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.55 }}
+            className="min-w-0"
+          >
+            <Logo />
 
-    <span>Back</span>
-  </button>
+            <div className="mt-8 xl:mt-12">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-extrabold text-blue-700 shadow-sm">
+                <Sparkles size={15} className="text-blue-600" />
+                SCHOOL MANAGEMENT PLATFORM
+              </div>
 
-  <div className="flex items-center gap-2">
-    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 shadow-lg">
-      <span className="text-sm font-black text-white">
-        M
-      </span>
+              <h1 className="mt-5 text-4xl font-black leading-[1.13] tracking-[-0.045em] text-slate-950 xl:text-5xl 2xl:text-[58px]">
+                Set up your
+                <span className="block text-blue-600">
+                  school with MaamulX.
+                </span>
+              </h1>
 
-      <span className="text-sm font-black text-blue-500">
-        X
-      </span>
-    </div>
+              <p className="mt-4 max-w-lg text-sm leading-7 text-slate-500 xl:mt-5 xl:text-base xl:leading-8">
+                Create your school workspace in a few simple steps. Bring
+                student management, academics, staff and school operations
+                together in one organized platform.
+              </p>
+            </div>
 
-    <span className="hidden text-lg font-black tracking-tight text-slate-950 sm:block">
-      Maamul
-      <span className="text-blue-500">X</span>
-    </span>
-  </div>
-</div>
-
-        {/* =================================================
-            HEADER
-        ================================================= */}
-
-        <div className="mb-8 text-center">
-
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-blue-600">
-            <GraduationCap size={14} />
-
-            School Setup
-          </div>
-
-          <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
-            Set up your school
-          </h1>
-
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">
-            A few details and your school will be ready
-            for MaamulX School ERP.
-          </p>
-        </div>
-
-        {/* =================================================
-            PROGRESS
-        ================================================= */}
-
-        <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-sm backdrop-blur-xl sm:mb-8 sm:p-5">
-
-          <div className="flex items-center justify-between">
-
-            {steps.map(
-              (item, index) => {
+            <div className="mt-7 grid grid-cols-2 gap-3 xl:mt-9 xl:gap-4">
+              {benefits.map((item, index) => {
                 const Icon = item.icon;
 
-                const completed =
-                  step > item.number;
-
-                const active =
-                  step === item.number;
-
                 return (
-                  <div
-                    key={item.number}
-                    className="flex flex-1 items-center"
+                  <motion.div
+                    key={item.title}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.08, duration: 0.35 }}
+                    className="rounded-2xl border border-white bg-white/80 p-4 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl transition-all hover:-translate-y-1 hover:border-blue-100 hover:shadow-lg hover:shadow-blue-900/5 xl:p-5"
                   >
-
-                    <div className="flex items-center gap-3">
-
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 transition-all duration-300 ${
-                          completed
-                            ? "border-blue-600 bg-blue-600 text-white"
-                            : active
-                            ? "border-blue-600 bg-blue-50 text-blue-600 shadow-lg shadow-blue-600/10"
-                            : "border-slate-200 bg-slate-50 text-slate-400"
-                        }`}
-                      >
-                        {completed ? (
-                          <Check
-                            size={18}
-                            strokeWidth={3}
-                          />
-                        ) : (
-                          <Icon size={18} />
-                        )}
-                      </div>
-
-                      <div className="hidden sm:block">
-                        <p
-                          className={`text-xs font-black ${
-                            active ||
-                            completed
-                              ? "text-slate-950"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          Step{" "}
-                          {item.number}
-                        </p>
-
-                        <p
-                          className={`text-xs font-semibold ${
-                            active
-                              ? "text-blue-600"
-                              : "text-slate-500"
-                          }`}
-                        >
-                          {item.title}
-                        </p>
-                      </div>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 xl:h-11 xl:w-11">
+                      <Icon size={21} />
                     </div>
-
-                    {index <
-                      steps.length -
-                        1 && (
-                      <div className="mx-2 h-px flex-1 bg-slate-200 sm:mx-6">
-                        <motion.div
-                          initial={false}
-                          animate={{
-                            width:
-                              step >
-                              item.number
-                                ? "100%"
-                                : "0%",
-                          }}
-                          transition={{
-                            duration: 0.4,
-                          }}
-                          className="h-full bg-blue-600"
-                        />
-                      </div>
-                    )}
-                  </div>
+                    <h3 className="mt-3 text-sm font-extrabold text-slate-900">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                      {item.description}
+                    </p>
+                  </motion.div>
                 );
-              }
-            )}
+              })}
+            </div>
 
+            <div className="mt-7 flex items-center gap-4 border-t border-slate-200/80 pt-5 xl:mt-9">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <ShieldCheck size={21} />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-slate-800">
+                  Your school. Your workspace.
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Secure school setup with MaamulX.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 25 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.55 }}
+            className="w-full min-w-0"
+          >
+            <div className="mb-4 text-center xl:mb-5">
+              <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm">
+                <GraduationCap size={15} />
+                SCHOOL WORKSPACE SETUP
+              </div>
+
+              <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-950 xl:mt-4 xl:text-3xl">
+                Complete your school setup
+              </h2>
+
+              <p className="mt-1.5 text-sm text-slate-500">
+                Follow the steps below to create your school workspace.
+              </p>
+            </div>
+
+            <div className="relative overflow-hidden rounded-[26px] border border-slate-200/80 bg-white p-5 shadow-[0_25px_80px_-30px_rgba(15,23,42,0.18)] xl:rounded-[30px] xl:p-7">
+              <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-blue-100/70 blur-[80px]" />
+              <div className="relative min-w-0">{renderForm()}</div>
+            </div>
+
+            <div className="mt-4 text-center">
+              <p className="text-sm text-slate-500">
+                Need help?{" "}
+                <button type="button" onClick={() => setSupportModalOpen(true)} className="font-extrabold text-blue-600 transition hover:text-blue-800">Contact support</button>
+              </p>
+              <p className="mt-3 text-[10px] font-medium text-slate-400">
+                © {new Date().getFullYear()} MaamulX. All rights reserved.
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* MOBILE / TABLET */}
+      <section className="relative flex min-h-screen w-full items-start justify-center px-3 pb-7 pt-20 sm:px-5 sm:pb-10 sm:pt-24 lg:hidden">
+        <div className="w-full min-w-0 max-w-xl">
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-5 flex justify-center sm:mb-7"
+          >
+            <Logo />
+          </motion.div>
+
+          <div className="mb-5 text-center sm:mb-7">
+            <div className="mx-auto inline-flex max-w-full items-center gap-2 rounded-full border border-blue-100 bg-white/90 px-3 py-2 text-[9px] font-extrabold text-blue-700 shadow-sm sm:px-3.5 sm:text-xs">
+              <Sparkles size={13} className="shrink-0 text-blue-600" />
+              SCHOOL MANAGEMENT
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+              SETUP
+            </div>
+
+            <h1 className="mt-4 text-[28px] font-black leading-tight tracking-[-0.045em] text-slate-950 sm:text-4xl">
+              Build your school
+              <span className="block text-blue-600">workspace.</span>
+            </h1>
+
+            <p className="mx-auto mt-2 max-w-md px-2 text-xs leading-6 text-slate-500 sm:mt-3 sm:text-sm">
+              Complete a few details to get your school started with MaamulX.
+            </p>
           </div>
 
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="relative min-w-0 overflow-hidden rounded-[23px] border border-slate-200/80 bg-white p-4 shadow-[0_20px_65px_-30px_rgba(37,99,235,0.22)] sm:rounded-[30px] sm:p-7"
+          >
+            <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-blue-100/70 blur-[75px]" />
+            <div className="relative min-w-0">{renderForm()}</div>
+          </motion.div>
+
+          <footer className="mt-5 text-center sm:mt-7">
+            <p className="text-xs font-medium text-slate-500 sm:text-sm">
+              Need help?{" "}
+              <button type="button" onClick={() => setSupportModalOpen(true)} className="font-extrabold text-blue-600 transition hover:text-blue-800">Contact support</button>
+            </p>
+
+            <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-medium text-slate-400">
+              <CircleCheck size={12} className="text-emerald-500" />
+              <span>Smarter Management. Greater Growth.</span>
+            </div>
+
+            <p className="mt-2 text-[10px] text-slate-400">
+              © {new Date().getFullYear()} MaamulX. All rights reserved.
+            </p>
+          </footer>
         </div>
+      </section>
 
-        {/* =================================================
-            ERROR
-        ================================================= */}
-
-        <AnimatePresence>
-          {error && (
+      {/* CONTACT SUPPORT + SETUP GUIDE MODAL */}
+      <AnimatePresence>
+        {supportModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-3 backdrop-blur-md sm:p-5"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setSupportModalOpen(false);
+            }}
+          >
             <motion.div
-              initial={{
-                opacity: 0,
-                y: -8,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              exit={{
-                opacity: 0,
-                y: -8,
-              }}
-              className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm"
+              initial={{ opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.97 }}
+              transition={{ duration: 0.2 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="school-setup-support-title"
+              className="my-auto w-full max-w-lg overflow-hidden rounded-[26px] border border-white/60 bg-white shadow-2xl shadow-slate-950/30"
             >
-              <p className="text-sm font-semibold text-red-700">
-                {error}
-              </p>
+              <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-600 to-sky-500 px-5 py-5 text-white sm:px-6 sm:py-6">
+                <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/15 blur-2xl" />
+                <div className="relative flex items-start justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/15">
+                      <Phone size={21} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-blue-100">MaamulX assistance</p>
+                      <h3 id="school-setup-support-title" className="mt-1 text-lg font-black sm:text-xl">Contact support</h3>
+                      <p className="mt-1 text-xs leading-5 text-blue-100">We’re here to help you complete your school setup.</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSupportModalOpen(false)}
+                    aria-label="Close support modal"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/80 transition hover:bg-white/15 hover:text-white"
+                  >
+                    <X size={19} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="max-h-[min(70vh,620px)] space-y-5 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
+                <section>
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h4 className="text-sm font-black text-slate-900">Platform support contact</h4>
+                    {supportLoading && <Loader2 size={15} className="animate-spin text-blue-600" />}
+                  </div>
+                  {supportError ? (
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs font-semibold leading-5 text-amber-700">{supportError}</p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {supportPhone ? (
+                        <a href={`tel:${supportPhone.replace(/[^+\d]/g, "")}`} className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-3 transition hover:border-blue-300 hover:bg-blue-50">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm"><Phone size={18} /></span>
+                          <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Call us</span><span className="mt-1 block break-all text-sm font-extrabold text-slate-800">{supportPhone}</span></span>
+                        </a>
+                      ) : null}
+                      {supportEmail ? (
+                        <a href={`mailto:${supportEmail}`} className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 transition hover:border-blue-200 hover:bg-blue-50/60">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm"><Mail size={18} /></span>
+                          <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Email us</span><span className="mt-1 block break-all text-sm font-extrabold text-slate-800">{supportEmail}</span></span>
+                        </a>
+                      ) : null}
+                      {!supportLoading && !supportPhone && !supportEmail && (
+                        <p className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs leading-5 text-slate-500">Support contact details have not been configured yet. Please try again later.</p>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                <section>
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><GraduationCap size={17} /></span>
+                    <div>
+                      <h4 className="text-sm font-black text-slate-900">School setup guide</h4>
+                      <p className="text-[11px] text-slate-400">Follow these four quick steps.</p>
+                    </div>
+                  </div>
+                  <ol className="space-y-3">
+                    {[
+                      ["01", "Enter school information", "Add your school name, school type, main branch, phone number and location."],
+                      ["02", "Enter school owner details", "Confirm the owner's full name and email address."],
+                      ["03", "Configure currency and timezone", "Choose the currency and timezone your school will use for records and reports."],
+                      ["04", "Review and complete registration", "Check the setup summary, then select Complete setup to create your school workspace."],
+                    ].map(([number, title, description]) => (
+                      <li key={number} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-[11px] font-black text-white shadow-sm shadow-blue-600/20">{number}</span>
+                        <span className="min-w-0"><span className="block text-xs font-extrabold text-slate-800">{title}</span><span className="mt-1 block text-[11px] leading-5 text-slate-500">{description}</span></span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/80 px-5 py-4 sm:px-6">
+                <span className="text-[10px] font-semibold text-slate-400">MaamulX School Setup</span>
+                <button type="button" onClick={() => setSupportModalOpen(false)} className="min-h-[42px] rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700">Got it</button>
+              </div>
             </motion.div>
-          )}
-        </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        {/* =================================================
-            FORM CARD
-        ================================================= */}
-
-        <form onSubmit={handleSubmit}>
-
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-900/5 sm:rounded-3xl sm:shadow-2xl">
-
-            <AnimatePresence mode="wait">
-
-              {/* =================================================
-                  STEP 1
-              ================================================= */}
-
-              {step === 1 && (
-                <motion.section
-                  key="step-1"
-                  initial={{
-                    opacity: 0,
-                    x: 25,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    x: 0,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    x: -25,
-                  }}
-                  transition={{
-                    duration: 0.25,
-                  }}
-                  className="p-6 sm:p-8 lg:p-10"
-                >
-
-                  <div className="mb-8 flex items-start gap-4">
-
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50">
-                      <GraduationCap
-                        size={23}
-                        className="text-blue-600"
-                      />
-                    </div>
-
-                    <div>
-                      <h2 className="text-xl font-black text-slate-950">
-                        School information
-                      </h2>
-
-                      <p className="mt-1 text-sm text-slate-500">
-                        Tell us about your school and its
-                        main branch.
-                      </p>
-                    </div>
-
+      {/* EXIT CONFIRMATION MODAL */}
+      <AnimatePresence>
+        {exitModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setExitModalOpen(false);
+              }
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.97 }}
+              transition={{ duration: 0.2 }}
+              className="my-auto w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <AlertCircle size={20} />
                   </div>
-
-                  <div className="grid gap-5 md:grid-cols-2">
-
-                    {/* SCHOOL NAME */}
-
-                    <div className="md:col-span-2">
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        School name
-                      </label>
-
-                      <div className="relative">
-
-                        <Building2
-                          size={18}
-                          className="absolute left-4 top-3.5 text-slate-400"
-                        />
-
-                        <input
-                          value={schoolName}
-                          onChange={(e) =>
-                            setSchoolName(
-                              e.target.value
-                            )
-                          }
-                          required
-                          placeholder="e.g. Jigjiga Modern Academy"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        />
-
-                      </div>
-
-                      <p className="mt-2 text-xs text-slate-400">
-                        This name will also be used as your MaamulX organization name.
-                      </p>
-
-                    </div>
-
-                    {/* SCHOOL TYPE */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        School type
-                      </label>
-
-                      <div className="relative">
-
-                        <GraduationCap
-                          size={18}
-                          className="absolute left-4 top-3.5 text-slate-400"
-                        />
-
-                        <select
-                          value={schoolType}
-                          onChange={(e) =>
-                            setSchoolType(
-                              e.target
-                                .value as SchoolType
-                            )
-                          }
-                          className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-10 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        >
-                          {schoolTypes.map(
-                            (type) => (
-                              <option
-                                key={type}
-                                value={type}
-                              >
-                                {type}
-                              </option>
-                            )
-                          )}
-                        </select>
-
-                        <ChevronDown
-                          size={17}
-                          className="pointer-events-none absolute right-4 top-3.5 text-slate-400"
-                        />
-
-                      </div>
-
-                    </div>
-
-                    {/* BRANCH */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        Main branch
-                      </label>
-
-                      <div className="relative">
-
-                        <Building2
-                          size={18}
-                          className="absolute left-4 top-3.5 text-slate-400"
-                        />
-
-                        <input
-                          value={branchName}
-                          onChange={(e) =>
-                            setBranchName(
-                              e.target.value
-                            )
-                          }
-                          placeholder="Main Branch"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        />
-
-                      </div>
-
-                    </div>
-
-                    {/* PHONE */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        School phone
-                      </label>
-
-                      <input
-                        value={phone}
-                        onChange={(e) =>
-                          setPhone(
-                            e.target.value
-                          )
-                        }
-                        placeholder="+251 9..."
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                      />
-
-                    </div>
-
-                    {/* CITY */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        City
-                      </label>
-
-                      <div className="relative">
-
-                        <MapPin
-                          size={18}
-                          className="absolute left-4 top-3.5 text-slate-400"
-                        />
-
-                        <input
-                          value={city}
-                          onChange={(e) =>
-                            setCity(
-                              e.target.value
-                            )
-                          }
-                          placeholder="Jigjiga"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        />
-
-                      </div>
-
-                    </div>
-
-                    {/* ADDRESS */}
-
-                    <div className="md:col-span-2">
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        Address
-                      </label>
-
-                      <input
-                        value={address}
-                        onChange={(e) =>
-                          setAddress(
-                            e.target.value
-                          )
-                        }
-                        placeholder="School address"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                      />
-
-                    </div>
-
-                  </div>
-
-                </motion.section>
-              )}
-
-              {/* =================================================
-                  STEP 2
-              ================================================= */}
-
-              {step === 2 && (
-                <motion.section
-                  key="step-2"
-                  initial={{
-                    opacity: 0,
-                    x: 25,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    x: 0,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    x: -25,
-                  }}
-                  transition={{
-                    duration: 0.25,
-                  }}
-                  className="p-6 sm:p-8 lg:p-10"
-                >
-
-                  <div className="mb-8 flex items-start gap-4">
-
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50">
-                      <User
-                        size={23}
-                        className="text-emerald-600"
-                      />
-                    </div>
-
-                    <div>
-                      <h2 className="text-xl font-black text-slate-950">
-                        Owner information
-                      </h2>
-
-                      <p className="mt-1 text-sm text-slate-500">
-                        This account will become the school owner.
-                      </p>
-                    </div>
-
-                  </div>
-
-                  <div className="grid gap-6 md:grid-cols-2">
-
-                    {/* OWNER NAME */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        Owner name
-                      </label>
-
-                      <div className="relative">
-
-                        <User
-                          size={18}
-                          className="absolute left-4 top-3.5 text-slate-400"
-                        />
-
-                        <input
-                          value={ownerName}
-                          onChange={(e) =>
-                            setOwnerName(
-                              e.target.value
-                            )
-                          }
-                          required
-                          placeholder="Full name"
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        />
-
-                      </div>
-
-                    </div>
-
-                    {/* EMAIL */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        Account email
-                      </label>
-
-                      <input
-                        value={ownerEmail}
-                        disabled
-                        className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-4 py-3.5 text-sm text-slate-500 outline-none"
-                      />
-
-                      <p className="mt-2 text-xs text-slate-400">
-                        This email is connected to your MaamulX account.
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                  {/* INFO CARD */}
-
-                  <div className="mt-8 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5">
-
-                    <div className="flex gap-3">
-
-                      <CheckCircle2
-                        size={20}
-                        className="mt-0.5 shrink-0 text-emerald-600"
-                      />
-
-                      <div>
-
-                        <p className="text-sm font-bold text-emerald-900">
-                          School owner access
-                        </p>
-
-                        <p className="mt-1 text-xs leading-5 text-emerald-700">
-                          You will automatically receive owner access to your school ERP. You can later add administrators, teachers and other staff.
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                </motion.section>
-              )}
-
-              {/* =================================================
-                  STEP 3
-              ================================================= */}
-
-              {step === 3 && (
-                <motion.section
-                  key="step-3"
-                  initial={{
-                    opacity: 0,
-                    x: 25,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    x: 0,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    x: -25,
-                  }}
-                  transition={{
-                    duration: 0.25,
-                  }}
-                  className="p-6 sm:p-8 lg:p-10"
-                >
-
-                  <div className="mb-8 flex items-start gap-4">
-
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-50">
-                      <Globe2
-                        size={23}
-                        className="text-indigo-600"
-                      />
-                    </div>
-
-                    <div>
-                      <h2 className="text-xl font-black text-slate-950">
-                        Regional settings
-                      </h2>
-
-                      <p className="mt-1 text-sm text-slate-500">
-                        Choose how your school handles currency and time.
-                      </p>
-                    </div>
-
-                  </div>
-
-                  <div className="grid gap-6 md:grid-cols-2">
-
-                    {/* CURRENCY */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        Currency
-                      </label>
-
-                      <div className="relative">
-
-                        <select
-                          value={currency}
-                          onChange={(e) =>
-                            setCurrency(
-                              e.target.value
-                            )
-                          }
-                          className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 pr-10 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        >
-                          {currencies.map(
-                            (item) => (
-                              <option
-                                key={
-                                  item.code
-                                }
-                                value={
-                                  item.code
-                                }
-                              >
-                                {item.code} —{" "}
-                                {item.name}{" "}
-                                (
-                                {
-                                  item.symbol
-                                }
-                                )
-                              </option>
-                            )
-                          )}
-                        </select>
-
-                        <ChevronDown
-                          size={17}
-                          className="pointer-events-none absolute right-4 top-3.5 text-slate-400"
-                        />
-
-                      </div>
-
-                    </div>
-
-                    {/* TIMEZONE */}
-
-                    <div>
-
-                      <label className="mb-2 block text-sm font-bold text-slate-700">
-                        Time zone
-                      </label>
-
-                      <div className="relative">
-
-                        <select
-                          value={timezone}
-                          onChange={(e) =>
-                            setTimezone(
-                              e.target.value
-                            )
-                          }
-                          className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 pr-10 text-sm font-medium outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-                        >
-                          {timezones.map(
-                            (item) => (
-                              <option
-                                key={
-                                  item.value
-                                }
-                                value={
-                                  item.value
-                                }
-                              >
-                                {item.label}
-                              </option>
-                            )
-                          )}
-                        </select>
-
-                        <ChevronDown
-                          size={17}
-                          className="pointer-events-none absolute right-4 top-3.5 text-slate-400"
-                        />
-
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  {/* SUMMARY */}
-
-                  <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-5">
-
-                    <p className="mb-4 text-xs font-black uppercase tracking-wider text-slate-400">
-                      Setup summary
-                    </p>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          School
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-slate-900">
-                          {schoolName ||
-                            "Your school"}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          School type
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-slate-900">
-                          {schoolType}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          Owner
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-slate-900">
-                          {ownerName ||
-                            "School owner"}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-slate-400">
-                          Branch
-                        </p>
-
-                        <p className="mt-1 text-sm font-bold text-slate-900">
-                          {branchName ||
-                            "Main Branch"}
-                        </p>
-                      </div>
-
-                    </div>
-
-                  </div>
-
-                  {/* SUCCESS INFO */}
-
-                  <div className="mt-6 flex gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
-
-                    <CheckCircle2
-                      size={20}
-                      className="mt-0.5 shrink-0 text-blue-600"
-                    />
-
-                    <div>
-
-                      <p className="text-sm font-bold text-blue-900">
-                        Almost ready
-                      </p>
-
-                      <p className="mt-1 text-xs leading-5 text-blue-700">
-                        Click Complete Setup and your school organization, school profile and main branch will be created automatically.
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                </motion.section>
-              )}
-
-            </AnimatePresence>
-
-            {/* =================================================
-                FOOTER ACTIONS
-            ================================================= */}
-
-            <div className="border-t border-slate-100 bg-slate-50/70 p-5 sm:p-7">
-
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-
-                {/* BACK */}
+                  <h3 className="text-sm font-black text-slate-900 sm:text-base">
+                    Leave school setup?
+                  </h3>
+                </div>
 
                 <button
                   type="button"
-                  onClick={handleBack}
-                  disabled={submitting}
-                  className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 sm:w-auto sm:min-w-[160px]"
+                  onClick={() => setExitModalOpen(false)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  aria-label="Close modal"
                 >
-                  <ArrowLeft
-                    size={17}
-                    className="transition-transform group-hover:-translate-x-0.5"
-                  />
-
-                  Back
+                  <X size={18} />
                 </button>
-
-                {/* NEXT / COMPLETE */}
-
-                {step < 3 ? (
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 sm:w-auto sm:min-w-[160px]"
-                  >
-                    Continue
-
-                    <ArrowRight
-                      size={18}
-                      className="transition-transform group-hover:translate-x-1"
-                    />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[210px]"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2
-                          size={18}
-                          className="animate-spin"
-                        />
-
-                        Creating school...
-                      </>
-                    ) : (
-                      <>
-                        Complete Setup
-
-                        <ArrowRight
-                          size={18}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
-                      </>
-                    )}
-                  </button>
-                )}
-
               </div>
 
-              <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">
-                By continuing, your school will be created as a MaamulX organization with a default branch.
-              </p>
+              <div className="px-5 py-4 sm:px-6 sm:py-5">
+                <p className="text-sm leading-7 text-slate-500">
+                  Your school setup is not complete yet. If you leave now,
+                  you will need to return and finish the remaining steps.
+                </p>
+              </div>
 
-            </div>
+              <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => setExitModalOpen(false)}
+                  className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-extrabold text-slate-600 transition hover:bg-slate-100"
+                >
+                  Continue setup
+                </button>
 
-          </div>
-
-        </form>
-
-        {/* =================================================
-            FOOTER
-        ================================================= */}
-
-        <p className="mt-6 text-center text-xs text-slate-400">
-          MaamulX School Management
-        </p>
-
-      </div>
-
-      <AnimatePresence>
-  {showExitModal && (
-    <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 px-4 py-6 backdrop-blur-md"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-    >
-      <motion.div
-        initial={{
-          opacity: 0,
-          scale: 0.96,
-          y: 15,
-        }}
-        animate={{
-          opacity: 1,
-          scale: 1,
-          y: 0,
-        }}
-        exit={{
-          opacity: 0,
-          scale: 0.96,
-          y: 15,
-        }}
-        transition={{
-          duration: 0.2,
-        }}
-        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
-      >
-        {/* Top glow */}
-        <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-blue-100/70 blur-3xl" />
-
-        {/* Close */}
-        <button
-          type="button"
-          onClick={() => setShowExitModal(false)}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close"
-        >
-          <X size={18} />
-        </button>
-
-        <div className="relative p-6 sm:p-8">
-          {/* Icon */}
-
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-sm">
-            <ShieldCheck size={27} />
-          </div>
-
-          {/* Content */}
-
-          <h3 className="mt-6 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
-            Leave School Setup?
-          </h3>
-
-          <p className="mt-3 text-sm leading-6 text-slate-500">
-            Your school setup is not complete yet. If you
-            leave now, you will need to complete the setup
-            before accessing your School ERP.
-          </p>
-
-          {/* Warning */}
-
-          <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-4">
-            <div className="flex gap-3">
-              <CheckCircle2
-                size={19}
-                className="mt-0.5 shrink-0 text-blue-600"
-              />
-
-              <p className="text-xs font-semibold leading-5 text-blue-800">
-                Your information entered in this setup may
-                not be saved until you complete the process.
-              </p>
-            </div>
-          </div>
-
-          {/* Actions */}
-
-          <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setShowExitModal(false)}
-              className="order-1 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:order-none"
-            >
-              Continue Setup
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowExitModal(false);
-                navigate("/register");
-              }}
-              className="rounded-xl bg-slate-950 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-slate-950/10 transition hover:bg-slate-800"
-            >
-              Leave Setup
-            </button>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  )}
-</AnimatePresence>
+                <button
+                  type="button"
+                  onClick={leaveSetup}
+                  className="min-h-[44px] rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-blue-700"
+                >
+                  Leave setup
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }

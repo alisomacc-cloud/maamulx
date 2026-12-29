@@ -16,6 +16,7 @@ import {
   Building2,
   BookOpen,
   ShieldCheck,
+  WifiOff,
 } from "lucide-react";
 
 import jsPDF from "jspdf";
@@ -30,7 +31,6 @@ import CashierDashboard from "../components/dashboard/CashierDashboard";
 import RegistrarDashboard from "../components/dashboard/RegistrarDashboard";
 import TeacherDashboard from "../components/dashboard/TeacherDashboard";
 
-import { CustomLoader } from "../components/common/CustomLoader";
 import { NetworkSensor } from "../components/common/NetworkSensor";
 
 // ============================================================
@@ -47,6 +47,8 @@ export interface BranchStat {
   teachersCount: number;
   attendanceRate: number;
   totalRevenue: number;
+  pendingFees: number;
+  pendingFeesCount: number;
 }
 
 export interface DashboardStats {
@@ -463,6 +465,32 @@ const translations = {
 } as const;
 
 // ============================================================
+// OFFLINE CACHE HELPERS
+// ============================================================
+const DASHBOARD_CACHE_PREFIX = "maamulx:school-dashboard:v2:";
+
+function readDashboardCache(userId: string) {
+  try {
+    const raw = localStorage.getItem(`${DASHBOARD_CACHE_PREFIX}${userId}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDashboardCache(userId: string, value: any) {
+  try {
+    localStorage.setItem(
+      `${DASHBOARD_CACHE_PREFIX}${userId}`,
+      JSON.stringify({ ...value, cachedAt: new Date().toISOString() })
+    );
+  } catch (error) {
+    // Storage may be unavailable or full; dashboard remains usable online.
+    console.warn("Dashboard cache could not be saved:", error);
+  }
+}
+
+// ============================================================
 // ROLE HELPERS
 // ============================================================
 
@@ -484,11 +512,69 @@ function isCashierRole(roleName?: string | null): boolean {
 
 function isRegistrarRole(roleName?: string | null): boolean {
   const role = (roleName || "").toLowerCase();
-
   return (
     role.includes("registrar") ||
     role.includes("admission")
   );
+}
+
+const ETHIOPIAN_MONTHS = [
+  "Meskerem",
+  "Tikimt",
+  "Hidar",
+  "Tahsas",
+  "Tir",
+  "Yekatit",
+  "Megabit",
+  "Miyazya",
+  "Ginbot",
+  "Sene",
+  "Hamle",
+  "Nehase",
+  "Pagume",
+];
+
+const GREGORIAN_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function getMonthLabelFromDate(
+  dateInput: string | Date,
+  calSystem: "ethiopian" | "gregorian"
+): string | null {
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+
+  if (calSystem === "gregorian") {
+    return GREGORIAN_MONTHS[d.getMonth()] || null;
+  }
+
+  try {
+    const formatter = new Intl.DateTimeFormat("en-u-ca-ethiopic", {
+      month: "long",
+    });
+    const rawMonth = formatter.format(d);
+    const matched = ETHIOPIAN_MONTHS.find((m) =>
+      rawMonth.toLowerCase().includes(m.toLowerCase())
+    );
+    if (matched) return matched;
+  } catch {
+    // Fallback haddii browser-ku uusan taageerin ca-ethiopic
+  }
+
+  const shiftedIndex = (d.getMonth() + 4) % 12;
+  return ETHIOPIAN_MONTHS[shiftedIndex] || null;
 }
 
 // ============================================================
@@ -524,6 +610,17 @@ export default function MaamulXDashboard({
 
   const [selectedYear, setSelectedYear] =
     useState("2026/27");
+
+  const [calendarSystem, setCalendarSystem] = useState<
+    "ethiopian" | "gregorian"
+  >("ethiopian");
+
+  const [classesList, setClassesList] = useState<any[]>([]);
+  const [subjectsList, setSubjectsList] = useState<any[]>([]);
+
+  const [selectedClassId, setSelectedClassId] = useState("all");
+  const [selectedSubjectId, setSelectedSubjectId] = useState("all");
+  const [selectedMonth, setSelectedMonth] = useState("all");
 
   const [loadingMetadata, setLoadingMetadata] =
     useState(true);
@@ -606,6 +703,24 @@ export default function MaamulXDashboard({
   const [selectedBranchId, setSelectedBranchId] =
     useState("all");
 
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator === "undefined" ? true : navigator.onLine
+  );
+  const [lastCacheAt, setLastCacheAt] = useState<string | null>(null);
+  const [cacheRestored, setCacheRestored] = useState(false);
+  const [dashboardCacheKey, setDashboardCacheKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
   // ==========================================================
   // 1. USER METADATA
   // ==========================================================
@@ -616,12 +731,39 @@ export default function MaamulXDashboard({
 
       try {
         const {
-          data: { user },
-        } = await supabase.auth.getUser();
+          data: { session },
+        } = await supabase.auth.getSession();
+        const user = session?.user || null;
 
         if (!user) {
           setLoadingMetadata(false);
           return;
+        }
+
+        // Restore the last known dashboard snapshot first. Fresh server data
+        // will replace it when the connection is available.
+        setDashboardCacheKey(user.id);
+        const cached = readDashboardCache(user.id);
+        if (cached) {
+          if (cached.currentUser) setCurrentUser(cached.currentUser);
+          if (Array.isArray(cached.branchesList)) setBranchesList(cached.branchesList);
+          if (Array.isArray(cached.classesList)) setClassesList(cached.classesList);
+          if (Array.isArray(cached.subjectsList)) setSubjectsList(cached.subjectsList);
+          if (cached.dbStats) setDbStats(cached.dbStats);
+          if (Array.isArray(cached.academicPerformanceData)) setAcademicPerformanceData(cached.academicPerformanceData);
+          if (Array.isArray(cached.todaySchedule)) setTodaySchedule(cached.todaySchedule);
+          if (Array.isArray(cached.liveActivities)) setLiveActivities(cached.liveActivities);
+          if (cached.branchStatsMap) setBranchStatsMap(cached.branchStatsMap);
+          if (cached.selectedYear) setSelectedYear(cached.selectedYear);
+          if (cached.selectedBranchId) setSelectedBranchId(cached.selectedBranchId);
+          if (cached.calendarSystem) setCalendarSystem(cached.calendarSystem);
+          if (cached.lastCacheAt || cached.cachedAt) setLastCacheAt(cached.lastCacheAt || cached.cachedAt);
+          setCacheRestored(true);
+          setLoadingMetrics(false);
+          setLoadingAcademic(false);
+          setLoadingSchedule(false);
+          setLoadingActivity(false);
+          setLoadingBranchStats(false);
         }
 
         const {
@@ -658,7 +800,9 @@ export default function MaamulXDashboard({
             schoolId: userData.school_id,
             role: actualRole || userRole,
             branchId:
-              userData.school_branch_id || null,
+              userData.school_branch_id ||
+              userData.branch_id ||
+              null,
           });
 
           if (userData.school_id) {
@@ -678,9 +822,12 @@ export default function MaamulXDashboard({
               if (isOwnerRole(actualRole)) {
                 setSelectedBranchId("all");
               } else {
+                // Staff must use their explicitly assigned branch.
+                // Never silently assign the first school branch to a staff user.
                 setSelectedBranchId(
                   userData.school_branch_id ||
-                    branchesData[0].id
+                    userData.branch_id ||
+                    ""
                 );
               }
             }
@@ -691,6 +838,10 @@ export default function MaamulXDashboard({
           "Error fetching dynamic metadata:",
           error
         );
+        if (!cacheRestored) {
+          // Do not fabricate zero-valued data when the server is unavailable.
+          setLoadingMetadata(false);
+        }
       } finally {
         setLoadingMetadata(false);
       }
@@ -698,6 +849,109 @@ export default function MaamulXDashboard({
 
     fetchDashboardMetadata();
   }, []);
+
+  // ==========================================================
+  // 1B. ACADEMIC YEAR & CALENDAR FROM school_settings
+  // ==========================================================
+
+  useEffect(() => {
+    async function fetchSchoolSettingsAndYear() {
+      if (!currentUser.schoolId) return;
+
+      try {
+        const { data: settingData, error } = await supabase
+          .from("school_settings")
+          .select("academic_year, calendar_system, calendar_type")
+          .eq("school_id", currentUser.schoolId)
+          .maybeSingle();
+
+        if (error) {
+          console.warn("school_settings query error:", error.message);
+          return;
+        }
+
+        if (settingData?.academic_year) {
+          setSelectedYear(String(settingData.academic_year));
+        }
+
+        const rawSys = String(
+          settingData?.calendar_system || ""
+        ).toLowerCase();
+        const rawType = String(
+          settingData?.calendar_type || ""
+        ).toUpperCase();
+
+        if (rawSys === "gregorian" || rawType === "GRE") {
+          setCalendarSystem("gregorian");
+        } else {
+          setCalendarSystem("ethiopian");
+        }
+      } catch (err) {
+        console.error(
+          "Error fetching school_settings:",
+          err
+        );
+      }
+    }
+
+    fetchSchoolSettingsAndYear();
+  }, [currentUser.schoolId]);
+
+  // ==========================================================
+  // 1C. CLASSES & SUBJECTS FOR ACADEMIC FILTERS
+  // ==========================================================
+
+  useEffect(() => {
+    async function fetchClassesAndSubjects() {
+      if (!currentUser.schoolId) {
+        setClassesList([]);
+        setSubjectsList([]);
+        return;
+      }
+
+      try {
+        let classesQuery = supabase
+          .from("classes")
+          .select("id, class_name, grade, section, school_branch_id")
+          .eq("school_id", currentUser.schoolId);
+
+        const metadataBranchId = isOwnerRole(currentUser.role)
+          ? selectedBranchId
+          : currentUser.branchId;
+        if (metadataBranchId && metadataBranchId !== "all") {
+          classesQuery = classesQuery.eq("school_branch_id", metadataBranchId);
+        }
+
+        let subjectsQuery = supabase
+          .from("subjects")
+          .select("id, subject_name, school_branch_id")
+          .eq("school_id", currentUser.schoolId);
+
+        if (metadataBranchId && metadataBranchId !== "all") {
+          subjectsQuery = subjectsQuery.eq("school_branch_id", metadataBranchId);
+        }
+
+        const [classesResult, subjectsResult] = await Promise.all([
+          classesQuery,
+          subjectsQuery,
+        ]);
+        if (classesResult.error) {
+          console.warn("Dashboard classes query:", classesResult.error.message);
+        } else {
+          setClassesList(classesResult.data || []);
+        }
+        if (subjectsResult.error) {
+          console.warn("Dashboard subjects query:", subjectsResult.error.message);
+        } else {
+          setSubjectsList(subjectsResult.data || []);
+        }
+      } catch (err) {
+        console.error("Error fetching filter options:", err);
+      }
+    }
+
+    fetchClassesAndSubjects();
+  }, [currentUser.schoolId, currentUser.role, currentUser.branchId, selectedBranchId]);
 
   // ==========================================================
   // 2. LIVE METRICS / ACADEMIC / SCHEDULE / ACTIVITY
@@ -804,19 +1058,30 @@ export default function MaamulXDashboard({
         // Payments
         // ------------------------------------------------------
 
-        const {
-          data: paymentsData,
-          error: paymentsError,
-        } = await supabase
+        const paymentBranchId = isOwnerRole(currentUser.role)
+          ? selectedBranchId
+          : currentUser.branchId;
+
+        // Payments belong to students; branch scope must therefore follow
+        // the student relation, not only the fee definition's branch column.
+        let paymentsQuery = supabase
           .from("student_payments")
           .select(`
             amount_paid,
             status,
-            school_fees!inner(
-              school_id,
-              school_branch_id
-            )
-          `);
+            students!inner(id, school_id, school_branch_id),
+            school_fees(id, fee_name)
+          `)
+          .eq("students.school_id", currentUser.schoolId);
+
+        if (paymentBranchId && paymentBranchId !== "all") {
+          paymentsQuery = paymentsQuery.eq(
+            "students.school_branch_id",
+            paymentBranchId
+          );
+        }
+
+        const { data: paymentsData, error: paymentsError } = await paymentsQuery;
 
         let totalRev = 0;
         let pendingRev = 0;
@@ -824,115 +1089,88 @@ export default function MaamulXDashboard({
 
         if (paymentsData && !paymentsError) {
           paymentsData.forEach((payment: any) => {
-            const feeRel = payment.school_fees;
-
+            const studentRel = Array.isArray(payment.students)
+              ? payment.students[0]
+              : payment.students;
             const matchesSchool =
               !currentUser.schoolId ||
-              feeRel?.school_id ===
-                currentUser.schoolId;
+              String(studentRel?.school_id || "") === String(currentUser.schoolId);
 
-            const effectiveBranchId =
-              isOwnerRole(currentUser.role)
-                ? selectedBranchId
-                : currentUser.branchId;
+            if (matchesSchool) {
+              const amount = Number(payment.amount_paid || 0);
+              const paymentStatus = String(payment.status || "").trim().toLowerCase();
 
-            const matchesBranch =
-              effectiveBranchId === "all" ||
-              !effectiveBranchId ||
-              feeRel?.school_branch_id ===
-                effectiveBranchId;
-
-            if (matchesSchool && matchesBranch) {
-              const amount = Number(
-                payment.amount_paid || 0
-              );
-
-              if (payment.status === "paid") {
+              if (["paid", "complete", "completed", "success", "successful"].includes(paymentStatus)) {
                 totalRev += amount;
-              } else if (
-                payment.status === "pending"
-              ) {
+              } else if (["pending", "unpaid", "due", "overdue", "partial", "partially_paid"].includes(paymentStatus)) {
                 pendingRev += amount;
                 pendingCount += 1;
               }
             }
           });
         } else if (paymentsError) {
-          console.error(
-            "Error fetching payments:",
-            paymentsError
-          );
+          console.error("Error fetching payments:", paymentsError);
         }
 
         // ------------------------------------------------------
         // Attendance
         // ------------------------------------------------------
 
-        const todayStr =
-          new Date()
-            .toISOString()
-            .split("T")[0];
+        const attendanceNow = new Date();
+        const todayStr = [
+          attendanceNow.getFullYear(),
+          String(attendanceNow.getMonth() + 1).padStart(2, "0"),
+          String(attendanceNow.getDate()).padStart(2, "0"),
+        ].join("-");
 
-        const {
-          data: attData,
-          error: attError,
-        } = await supabase
-          .from("attendance")
-          .select("status, school_branch_id")
-          .eq("attendance_date", todayStr);
+        // attendance has no school_id column. Resolve the authorized student
+        // IDs first, then scope attendance through student_id. This works for
+        // both school-wide owners and branch-assigned managers.
+        const attendanceBranchId = isOwnerRole(currentUser.role)
+          ? selectedBranchId
+          : currentUser.branchId;
+        let attendanceStudentsQuery = supabase
+          .from("students")
+          .select("id")
+          .eq("school_id", currentUser.schoolId);
+        if (attendanceBranchId && attendanceBranchId !== "all") {
+          attendanceStudentsQuery = attendanceStudentsQuery.eq(
+            "school_branch_id", attendanceBranchId
+          );
+        }
+        const { data: attendanceStudents, error: attendanceStudentsError } =
+          await attendanceStudentsQuery;
+        const attendanceStudentIds = (attendanceStudents || [])
+          .map((student: any) => student.id)
+          .filter(Boolean);
+
+        let attData: any[] | null = [];
+        let attError: any = attendanceStudentsError || null;
+        if (!attError && attendanceStudentIds.length > 0) {
+          const attendanceResult = await supabase
+            .from("attendance")
+            .select("status, student_id")
+            .in("student_id", attendanceStudentIds)
+            .eq("attendance_date", todayStr);
+          attData = attendanceResult.data;
+          attError = attendanceResult.error;
+        }
 
         if (attData && !attError) {
-          let filteredAttendance = attData;
+          const filteredAttendance = attData;
 
-          const effectiveBranchId =
-            isOwnerRole(currentUser.role)
-              ? selectedBranchId
-              : currentUser.branchId;
-
-          if (
-            effectiveBranchId &&
-            effectiveBranchId !== "all"
-          ) {
-            filteredAttendance =
-              filteredAttendance.filter(
-                (a: any) =>
-                  a.school_branch_id ===
-                  effectiveBranchId
-              );
-          } else if (
-            isOwnerRole(currentUser.role) &&
-            branchesList.length > 0
-          ) {
-            const schoolBranchIds =
-              branchesList.map((b) => b.id);
-
-            filteredAttendance =
-              filteredAttendance.filter(
-                (a: any) =>
-                  schoolBranchIds.includes(
-                    a.school_branch_id
-                  )
-              );
-          }
-
-          const presentCount =
-            filteredAttendance.filter(
-              (a: any) =>
-                String(a.status || "").toLowerCase() ===
-                "present"
-            ).length;
-
-          const totalStudents =
-            studentsCount ?? 0;
-
-          attRate =
-            totalStudents > 0
-              ? Math.round(
-                  (presentCount /
-                    totalStudents) *
-                    100
-                )
-              : 0;
+          const presentCount = filteredAttendance.filter(
+            (a: any) => String(a.status || "").toLowerCase() === "present"
+          ).length;
+          const absentCount = filteredAttendance.filter(
+            (a: any) => String(a.status || "").toLowerCase() === "absent"
+          ).length;
+          // Only records explicitly marked Present or Absent belong in the
+          // attendance denominator; excused/late/unmarked rows are excluded.
+          const attendanceTotal = presentCount + absentCount;
+          attRate = attendanceTotal > 0
+            ? Math.round((presentCount / attendanceTotal) * 100)
+            : 0;
         } else {
           console.error(
             "Attendance query error:",
@@ -940,302 +1178,410 @@ export default function MaamulXDashboard({
           );
         }
 
-        setDbStats({
-          studentsCount: studentsCount ?? 0,
-          teachersCount: teachersCount ?? 0,
-          totalRevenue: totalRev,
-          pendingFees: pendingRev,
-          pendingFeesCount: pendingCount,
-          attendanceRate: attRate,
-          activeClassesCount:
-            classesCount ?? 0,
-        });
+        setDbStats((previous) => ({
+          studentsCount: studentsError ? previous.studentsCount : (studentsCount ?? 0),
+          teachersCount: teachersError ? previous.teachersCount : (teachersCount ?? 0),
+          totalRevenue: paymentsError ? previous.totalRevenue : totalRev,
+          pendingFees: paymentsError ? previous.pendingFees : pendingRev,
+          pendingFeesCount: paymentsError ? previous.pendingFeesCount : pendingCount,
+          attendanceRate: attError ? previous.attendanceRate : attRate,
+          activeClassesCount: classesError ? previous.activeClassesCount : (classesCount ?? 0),
+        }));
       } catch (err) {
         console.error(
           "Error fetching live database metrics:",
           err
         );
 
-        setDbStats({
-          studentsCount: 0,
-          teachersCount: 0,
-          totalRevenue: 0,
-          pendingFees: 0,
-          pendingFeesCount: 0,
-          attendanceRate: 0,
-          activeClassesCount: 0,
-        });
+        // Preserve the last successful values on transient network/query errors.
+        setDbStats((previous) => previous);
       } finally {
         setLoadingMetrics(false);
       }
 
-// ========================================================
-// ACADEMIC PERFORMANCE
-// ========================================================
+      // ========================================================
+      // ACADEMIC PERFORMANCE (COURSE/SUBJECT COMPARISON)
+      // ========================================================
 
-try {
-  setLoadingAcademic(true);
+      try {
+        setLoadingAcademic(true);
 
-  if (!currentUser?.schoolId) {
-    setAcademicPerformanceData([]);
-    return;
-  }
+        if (!currentUser?.schoolId) {
+          setAcademicPerformanceData([]);
+        } else {
+          const academicBranchId = isOwnerRole(currentUser.role)
+            ? selectedBranchId
+            : currentUser.branchId || selectedBranchId;
 
-  /*
-   * --------------------------------------------------------
-   * FETCH EXAM RESULTS
-   * --------------------------------------------------------
-   *
-   * We use exams.exam_date as the academic timeline.
-   *
-   * exam_results.created_at = when result was entered
-   * exams.exam_date         = when exam actually happened
-   *
-   * Academic chart should use exam_date.
-   */
+          // Staff dashboards are branch-restricted. If the account has no
+          // explicitly assigned branch, do not run an unscoped school-wide query.
+          if (
+            !isOwnerRole(currentUser.role) &&
+            (!academicBranchId || academicBranchId === "all")
+          ) {
+            console.warn(
+              "Academic performance skipped: this staff account has no assigned branch ID."
+            );
+            setAcademicPerformanceData([]);
+          } else {
+          let resultsQuery = supabase
+            .from("exam_results")
+            .select(`
+              percentage,
+              marks,
+              exam_id,
+              exams!inner(
+                id,
+                school_id,
+                school_branch_id,
+                class_id,
+                subject_id,
+                exam_date,
+                academic_year,
+                max_marks,
+                subjects:subject_id(
+                  id,
+                  subject_name
+                ),
+                classes:class_id(
+                  id,
+                  class_name,
+                  school_branch_id
+                )
+              )
+            `)
+            .eq("exams.school_id", currentUser.schoolId);
 
-  let resultsQuery = supabase
-    .from("exam_results")
-    .select(`
-      percentage,
-      exam_id,
-      exams!inner(
-        id,
-        school_id,
-        school_branch_id,
-        exam_date,
-        academic_year,
-        subject
-      )
-    `)
-    .eq(
-      "exams.school_id",
-      currentUser.schoolId
-    );
+          // Owners can select a branch directly on the exam record.
+          // For staff roles, branch ownership may be stored on either the
+          // exam OR its linked class, so apply the branch scope after fetch.
+          if (
+            isOwnerRole(currentUser.role) &&
+            academicBranchId &&
+            academicBranchId !== "all"
+          ) {
+            resultsQuery = resultsQuery.eq(
+              "exams.school_branch_id",
+              academicBranchId
+            );
+          }
 
-  /*
-   * --------------------------------------------------------
-   * ACADEMIC YEAR FILTER
-   * --------------------------------------------------------
-   */
+          if (selectedClassId && selectedClassId !== "all") {
+            resultsQuery = resultsQuery.eq(
+              "exams.class_id",
+              selectedClassId
+            );
+          }
 
-  if (selectedYear && selectedYear !== "all") {
-    resultsQuery = resultsQuery.eq(
-      "exams.academic_year",
-      selectedYear
-    );
-  }
+          if (selectedSubjectId && selectedSubjectId !== "all") {
+            resultsQuery = resultsQuery.eq(
+              "exams.subject_id",
+              selectedSubjectId
+            );
+          }
 
-  /*
-   * --------------------------------------------------------
-   * BRANCH FILTER
-   * --------------------------------------------------------
-   */
+          let { data: examResultsData, error: examError } =
+            await resultsQuery;
 
-  if (
-    selectedBranchId &&
-    selectedBranchId !== "all"
-  ) {
-    resultsQuery = resultsQuery.eq(
-      "exams.school_branch_id",
-      selectedBranchId
-    );
-  }
+          // Staff branch records are not consistent across all schools:
+          // some exams carry school_branch_id, while others inherit it from
+          // their linked class. Match either source so Registrar and Manager
+          // use the same academic dataset for their assigned branch.
+          if (
+            !examError &&
+            Array.isArray(examResultsData) &&
+            !isOwnerRole(currentUser.role) &&
+            academicBranchId &&
+            academicBranchId !== "all"
+          ) {
+            // The branch may be stored on the exam, the linked class, or
+            // only be available through the branch-scoped classes list.
+            const assignedBranchClassIds = new Set(
+              (classesList || [])
+                .filter(
+                  (item: any) =>
+                    String(item?.school_branch_id || "") ===
+                    String(academicBranchId)
+                )
+                .map((item: any) => String(item?.id || ""))
+                .filter(Boolean)
+            );
 
-  /*
-   * --------------------------------------------------------
-   * FETCH
-   * --------------------------------------------------------
-   */
+            examResultsData = examResultsData.filter((result: any) => {
+              const exam = Array.isArray(result?.exams)
+                ? result.exams[0]
+                : result?.exams;
+              const linkedClass = Array.isArray(exam?.classes)
+                ? exam.classes[0]
+                : exam?.classes;
 
-  const {
-    data: examResultsData,
-    error: examError,
-  } = await resultsQuery;
+              const examBranchId = exam?.school_branch_id;
+              const classBranchId = linkedClass?.school_branch_id;
+              const examClassId = String(exam?.class_id || "");
 
-  if (examError) {
-    console.error(
-      "Academic performance query error:",
-      examError
-    );
+              return (
+                String(examBranchId || "") === String(academicBranchId) ||
+                String(classBranchId || "") === String(academicBranchId) ||
+                assignedBranchClassIds.has(examClassId)
+              );
+            });
+          }
 
-    setAcademicPerformanceData([]);
-    return;
-  }
+          // If the normal branch match returns no records, retry through the
+          // classes assigned to this Registrar's branch. Some schools store
+          // the branch only on classes, not on the exam row itself.
+          if (
+            !examError &&
+            (!Array.isArray(examResultsData) || examResultsData.length === 0) &&
+            !isOwnerRole(currentUser.role) &&
+            academicBranchId &&
+            academicBranchId !== "all"
+          ) {
+            const branchClassIds = Array.from(
+              new Set(
+                (classesList || [])
+                  .filter(
+                    (item: any) =>
+                      String(item?.school_branch_id || "") ===
+                      String(academicBranchId)
+                  )
+                  .map((item: any) => String(item?.id || ""))
+                  .filter(Boolean)
+              )
+            );
 
-  /*
-   * --------------------------------------------------------
-   * NO RESULTS
-   * --------------------------------------------------------
-   */
+            if (branchClassIds.length > 0) {
+              let fallbackQuery = supabase
+                .from("exam_results")
+                .select(`
+                  percentage,
+                  marks,
+                  exam_id,
+                  exams!inner(
+                    id,
+                    school_id,
+                    school_branch_id,
+                    class_id,
+                    subject_id,
+                    exam_date,
+                    academic_year,
+                    max_marks,
+                    subjects:subject_id(id, subject_name),
+                    classes:class_id(id, class_name, school_branch_id)
+                  )
+                `)
+                .eq("exams.school_id", currentUser.schoolId)
+                .in("exams.class_id", branchClassIds);
 
-  if (
-    !examResultsData ||
-    examResultsData.length === 0
-  ) {
-    setAcademicPerformanceData([]);
-    return;
-  }
+              if (selectedClassId && selectedClassId !== "all") {
+                fallbackQuery = fallbackQuery.eq(
+                  "exams.class_id",
+                  selectedClassId
+                );
+              }
 
-  /*
-   * --------------------------------------------------------
-   * MONTHS
-   * --------------------------------------------------------
-   */
+              if (selectedSubjectId && selectedSubjectId !== "all") {
+                fallbackQuery = fallbackQuery.eq(
+                  "exams.subject_id",
+                  selectedSubjectId
+                );
+              }
 
-  const monthNames = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
+              const fallbackResult = await fallbackQuery;
 
-  /*
-   * --------------------------------------------------------
-   * MONTHLY MAP
-   * --------------------------------------------------------
-   */
+              if (!fallbackResult.error) {
+                examResultsData = fallbackResult.data || [];
+              } else {
+                examError = fallbackResult.error;
+                console.error(
+                  "Academic branch-class fallback query error:",
+                  fallbackResult.error
+                );
+              }
+            } else {
+              console.warn(
+                "Academic performance: no classes were found for the Registrar's assigned branch.",
+                { academicBranchId, classesLoaded: classesList?.length || 0 }
+              );
+            }
+          }
 
-  const monthlyMap: Record<
-    string,
-    {
-      total: number;
-      count: number;
-    }
-  > = {};
+          // Normalize Supabase relationship values before reading exam fields.
+          // Depending on the relationship metadata, nested relations can arrive
+          // as either an object or a one-item array. The chart aggregation below
+          // expects a consistent object shape.
+          if (!examError && Array.isArray(examResultsData)) {
+            examResultsData = examResultsData.map((result: any) => {
+              const exam = Array.isArray(result?.exams)
+                ? result.exams[0]
+                : result?.exams;
 
-  /*
-   * --------------------------------------------------------
-   * PROCESS REAL RESULTS
-   * --------------------------------------------------------
-   */
+              if (!exam) return { ...result, exams: null };
 
-  examResultsData.forEach((result: any) => {
-    const percentage = Number(
-      result?.percentage
-    );
+              const subjects = Array.isArray(exam?.subjects)
+                ? exam.subjects[0]
+                : exam?.subjects;
+              const linkedClass = Array.isArray(exam?.classes)
+                ? exam.classes[0]
+                : exam?.classes;
 
-    const examDate =
-      result?.exams?.exam_date;
+              return {
+                ...result,
+                exams: {
+                  ...exam,
+                  subjects: subjects || null,
+                  classes: linkedClass || null,
+                },
+              };
+            });
+          }
 
-    if (
-      !Number.isFinite(percentage) ||
-      !examDate
-    ) {
-      return;
-    }
+          if (examError) {
+            console.error(
+              "Academic performance query error:",
+              examError
+            );
+            // Keep cached academic data when the request fails.
+          } else if (!examResultsData || examResultsData.length === 0) {
+            setAcademicPerformanceData([]);
+          } else {
+            const normalizedYear = String(selectedYear || "").trim();
 
-    /*
-     * Ignore invalid percentages.
-     */
+            const matchingYearRows =
+              normalizedYear && normalizedYear !== "all"
+                ? examResultsData.filter(
+                    (r: any) =>
+                      String(r?.exams?.academic_year || "").trim() ===
+                      normalizedYear
+                  )
+                : examResultsData;
 
-    if (
-      percentage < 0 ||
-      percentage > 100
-    ) {
-      return;
-    }
+            const rowsToProcess =
+              matchingYearRows.length > 0
+                ? matchingYearRows
+                : examResultsData;
 
-    const date = new Date(examDate);
+            const activeMonthsList =
+              calendarSystem === "gregorian"
+                ? GREGORIAN_MONTHS
+                : ETHIOPIAN_MONTHS;
 
-    if (Number.isNaN(date.getTime())) {
-      return;
-    }
+            const groupedByMonthAndCourse: Record<
+              string,
+              Record<string, { total: number; count: number }>
+            > = {};
 
-    const month =
-      monthNames[date.getMonth()];
+            rowsToProcess.forEach((result: any) => {
+              const examDate = result?.exams?.exam_date;
+              if (!examDate) return;
 
-    if (!monthlyMap[month]) {
-      monthlyMap[month] = {
-        total: 0,
-        count: 0,
-      };
-    }
+              const monthLabel = getMonthLabelFromDate(
+                examDate,
+                calendarSystem
+              );
+              if (!monthLabel) return;
 
-    monthlyMap[month].total +=
-      percentage;
+              if (selectedMonth && selectedMonth !== "all") {
+                if (
+                  monthLabel.toLowerCase() !==
+                  selectedMonth.toLowerCase()
+                ) {
+                  return;
+                }
+              }
 
-    monthlyMap[month].count += 1;
-  });
+              let pct = Number(result?.percentage);
+              if (
+                !Number.isFinite(pct) &&
+                result?.marks !== null &&
+                result?.marks !== undefined &&
+                result?.marks !== ""
+              ) {
+                const maxMarks = Number(result?.exams?.max_marks || 100);
+                if (maxMarks > 0) {
+                  pct = (Number(result.marks) / maxMarks) * 100;
+                }
+              }
 
-  /*
-   * --------------------------------------------------------
-   * BUILD ONLY MONTHS THAT HAVE REAL DATA
-   * --------------------------------------------------------
-   *
-   * This is important.
-   *
-   * We DO NOT create fake 0% months.
-   */
+              if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+                return;
+              }
 
-  const dynamicAcademic =
-    monthNames
-      .filter(
-        (month) =>
-          monthlyMap[month] &&
-          monthlyMap[month].count > 0
-      )
-      .map((month) => {
-        const entry =
-          monthlyMap[month];
+              const courseName = String(
+                result?.exams?.subjects?.subject_name ||
+                  result?.exams?.classes?.class_name ||
+                  "General Course"
+              ).trim();
 
-        const average =
-          entry.total /
-          entry.count;
+              if (!groupedByMonthAndCourse[monthLabel]) {
+                groupedByMonthAndCourse[monthLabel] = {};
+              }
 
-        return {
-          month,
-          average: Number(
-            average.toFixed(1)
-          ),
-        };
-      });
+              if (!groupedByMonthAndCourse[monthLabel][courseName]) {
+                groupedByMonthAndCourse[monthLabel][courseName] = {
+                  total: 0,
+                  count: 0,
+                };
+              }
 
-  /*
-   * --------------------------------------------------------
-   * SAVE
-   * --------------------------------------------------------
-   */
+              groupedByMonthAndCourse[monthLabel][courseName].total += pct;
+              groupedByMonthAndCourse[monthLabel][courseName].count += 1;
+            });
 
-  setAcademicPerformanceData(
-    dynamicAcademic
-  );
+            const chartComparisonRows = activeMonthsList
+              .filter((m) => groupedByMonthAndCourse[m])
+              .map((m) => {
+                const courseMap = groupedByMonthAndCourse[m];
+                const row: Record<string, any> = { month: m };
 
-} catch (error) {
-  console.error(
-    "Academic performance error:",
-    error
-  );
+                let totalSum = 0;
+                let totalCount = 0;
 
-  setAcademicPerformanceData([]);
+                Object.entries(courseMap).forEach(([course, stats]) => {
+                  const avg = Number((stats.total / stats.count).toFixed(1));
+                  row[course] = avg;
+                  totalSum += stats.total;
+                  totalCount += stats.count;
+                });
 
-} finally {
-  setLoadingAcademic(false);
-}
+                row.average =
+                  totalCount > 0
+                    ? Number((totalSum / totalCount).toFixed(1))
+                    : 0;
+
+                return row;
+              });
+
+            setAcademicPerformanceData(chartComparisonRows);
+          }
+          }
+        }
+      } catch (error) {
+        console.error("Academic performance error:", error);
+        // Keep the last successful academic snapshot offline.
+      } finally {
+        setLoadingAcademic(false);
+      }
 
       // --------------------------------------------------------
       // Timetable
       // --------------------------------------------------------
 
       try {
+        // Read every timetable field so this dashboard remains compatible
+        // with schools whose weekday column is named day_of_week, day, or weekday.
+        // Keep the linked class/subject/teacher labels in the same query.
         let timetableQuery =
           supabase
             .from("timetables")
             .select(`
-              start_time,
-              end_time,
-              day_of_week,
+              *,
               classes:class_id(
+                id,
                 class_name,
-                room
+                room,
+                grade,
+                section
               ),
               subjects:subject_id(
                 subject_name
@@ -1254,369 +1600,303 @@ try {
             );
         }
 
-        if (
-          selectedBranchId &&
-          selectedBranchId !== "all"
-        ) {
-          timetableQuery =
-            timetableQuery.eq(
-              "school_branch_id",
-              selectedBranchId
-            );
+        const timetableBranchId = isOwnerRole(currentUser.role)
+          ? selectedBranchId
+          : currentUser.branchId;
+        if (timetableBranchId && timetableBranchId !== "all") {
+          timetableQuery = timetableQuery.eq("school_branch_id", timetableBranchId);
         }
 
         const {
           data: timetableData,
           error: timeError,
-        } = await timetableQuery;
+        } = await timetableQuery.order("start_time", { ascending: true });
 
-        if (
-          timetableData &&
-          !timeError &&
-          timetableData.length > 0
-        ) {
-          const formattedSchedule =
-            timetableData
-              .slice(0, 4)
-              .map((item: any) => ({
-                time: item.start_time
-                  ? item.start_time.substring(
-                      0,
-                      5
-                    )
-                  : "08:00 AM",
-
-                title:
-                  item.subjects
-                    ?.subject_name ||
-                  item.classes
-                    ?.class_name ||
-                  "Class Session",
-
-                room:
-                  item.classes?.room ||
-                  "Main Room",
-
-                teacher:
-                  item.teachers
-                    ? `${item.teachers.first_name || ""} ${item.teachers.last_name || ""}`.trim()
-                    : "Staff",
-              }));
-
-          setTodaySchedule(
-            formattedSchedule
-          );
+        if (timeError) {
+          console.error("Today's timetable query error:", timeError);
         } else {
-          setTodaySchedule([]);
+          // Use Ethiopia's local weekday. Some older timetable rows store
+          // weekdays as full names, abbreviations, or numeric day values.
+          const todayName = new Intl.DateTimeFormat("en-US", {
+            weekday: "long",
+            timeZone: "Africa/Addis_Ababa",
+          }).format(new Date()).toLowerCase();
+          const weekdayNames = [
+            "sunday", "monday", "tuesday", "wednesday",
+            "thursday", "friday", "saturday",
+          ];
+          const todayIndex = weekdayNames.indexOf(todayName);
+          const todayShort = todayName.slice(0, 3);
+          const isoDay = todayIndex === 0 ? 7 : todayIndex;
+          const todayNumericValues = new Set([
+            String(todayIndex),
+            String(isoDay),
+          ]);
+
+          const matchesToday = (item: any) => {
+            const rawValue =
+              item?.day_of_week ??
+              item?.weekday ??
+              item?.day_name ??
+              item?.day ??
+              item?.schedule_day ??
+              "";
+            const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+
+            return values.some((value: any) => {
+              const raw = String(value ?? "").trim().toLowerCase();
+              if (!raw) return false;
+              if (/^\d+$/.test(raw)) return todayNumericValues.has(raw);
+
+              const normalized = raw
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z]/g, " ")
+                .trim();
+              const tokens = normalized.split(/\s+/).filter(Boolean);
+              return tokens.some((token) =>
+                token === todayName || token === todayShort ||
+                token.startsWith(todayName) || token.startsWith(todayShort)
+              );
+            });
+          };
+
+          const todaysRows = (timetableData || [])
+            .filter(matchesToday)
+            .sort((a: any, b: any) =>
+              String(a?.start_time ?? "").localeCompare(String(b?.start_time ?? ""))
+            );
+
+          const formattedSchedule = todaysRows.map((item: any) => ({
+            id: item.id,
+            classId: item.class_id || item.classes?.id || "",
+            branchId: item.school_branch_id || item.classes?.school_branch_id || "",
+            grade: item.classes?.grade != null
+              ? String(item.classes.grade).trim()
+              : "",
+            section: item.classes?.section != null
+              ? String(item.classes.section).trim()
+              : "",
+            className: item.classes?.class_name || item.class_name || "",
+            time: item.start_time
+              ? String(item.start_time).substring(0, 5)
+              : "08:00",
+            endTime: item.end_time
+              ? String(item.end_time).substring(0, 5)
+              : "",
+            title:
+              item.subjects?.subject_name ||
+              item.subject?.subject_name ||
+              item.classes?.class_name ||
+              item.class_name ||
+              "Class Session",
+            room: item.classes?.room || item.room || "Main Room",
+            teacher: item.teachers
+              ? `${item.teachers.first_name || ""} ${item.teachers.last_name || ""}`.trim() || "Staff"
+              : "Staff",
+          }));
+
+          // Do not slice/limit the day's lessons: render every matching row.
+          setTodaySchedule(formattedSchedule);
         }
       } catch (err) {
         console.error(
           "Error fetching schedule:",
           err
         );
-
-        setTodaySchedule([]);
+        // Preserve last successful schedule while offline.
       } finally {
         setLoadingSchedule(false);
       }
 
-// ========================================================
-// LIVE ACTIVITIES
-// ========================================================
+      // ========================================================
+      // LIVE ACTIVITIES
+      // ========================================================
 
-try {
-  setLoadingActivity(true);
+      try {
+        setLoadingActivity(true);
 
-  if (!currentUser?.schoolId) {
-    setLiveActivities([]);
-    return;
-  }
+        if (!currentUser?.schoolId) {
+          setLiveActivities([]);
+        } else {
+          let activityQuery = supabase
+            .from("audit_logs")
+            .select(`
+              id,
+              user_id,
+              action,
+              table_name,
+              record_id,
+              created_at,
+              school_id,
+              school_branch_id
+            `)
+            .eq("school_id", currentUser.schoolId)
+            .order("created_at", {
+              ascending: false,
+            })
+            .limit(20);
 
-  /*
-   * --------------------------------------------------------
-   * QUERY AUDIT LOGS DIRECTLY
-   * --------------------------------------------------------
-   *
-   * audit_logs already contains:
-   *
-   * - user_id
-   * - action
-   * - table_name
-   * - record_id
-   * - created_at
-   * - school_id
-   * - school_branch_id
-   *
-   * Therefore we do NOT need to fetch users first
-   * just to determine school/branch.
-   */
+          const activityBranchId = isOwnerRole(currentUser.role)
+            ? selectedBranchId
+            : currentUser.branchId;
+          if (activityBranchId && activityBranchId !== "all") {
+            activityQuery = activityQuery.eq("school_branch_id", activityBranchId);
+          }
 
-  let activityQuery = supabase
-    .from("audit_logs")
-    .select(`
-      id,
-      user_id,
-      action,
-      table_name,
-      record_id,
-      created_at,
-      school_id,
-      school_branch_id
-    `)
-    .eq(
-      "school_id",
-      currentUser.schoolId
-    )
-    .not(
-      "user_id",
-      "is",
-      null
-    )
-    .order(
-      "created_at",
-      {
-        ascending: false,
-      }
-    )
-    .limit(20);
+          const {
+            data: auditData,
+            error: auditError,
+          } = await activityQuery;
 
-  /*
-   * --------------------------------------------------------
-   * BRANCH FILTER
-   * --------------------------------------------------------
-   */
+          if (auditError) {
+            throw auditError;
+          }
 
-  if (
-    selectedBranchId &&
-    selectedBranchId !== "all"
-  ) {
-    activityQuery =
-      activityQuery.eq(
-        "school_branch_id",
-        selectedBranchId
-      );
-  }
+          if (auditData && auditData.length > 0) {
+            const userIds = Array.from(
+              new Set(
+                auditData
+                  .map((log: any) => log?.user_id)
+                  .filter(Boolean)
+              )
+            );
 
-  /*
-   * --------------------------------------------------------
-   * FETCH AUDIT LOGS
-   * --------------------------------------------------------
-   */
-
-  const {
-    data: auditData,
-    error: auditError,
-  } =
-    await activityQuery;
-
-  if (auditError) {
-    console.error(
-      "Live activity query error:",
-      auditError
-    );
-
-    setLiveActivities([]);
-    return;
-  }
-
-  /*
-   * --------------------------------------------------------
-   * NO ACTIVITY
-   * --------------------------------------------------------
-   */
-
-  if (
-    !auditData ||
-    auditData.length === 0
-  ) {
-    setLiveActivities([]);
-    return;
-  }
-
-  /*
-   * --------------------------------------------------------
-   * GET USER IDS
-   * --------------------------------------------------------
-   */
-
-  const userIds =
-    Array.from(
-      new Set(
-        auditData
-          .map(
-            (log: any) =>
-              log?.user_id
-          )
-          .filter(Boolean)
-      )
-    );
-
-  /*
-   * --------------------------------------------------------
-   * FETCH USER NAMES
-   * --------------------------------------------------------
-   *
-   * This query is now ONLY for names.
-   *
-   * School/branch filtering is already done
-   * safely on audit_logs.
-   */
-
-  let usersMap: Record<
-    string,
-    {
-      name: string;
-    }
-  > = {};
-
-  if (userIds.length > 0) {
-    const {
-      data: usersData,
-      error: usersError,
-    } = await supabase
-      .from("users")
-      .select(`
-        id,
-        name
-      `)
-      .in(
-        "id",
-        userIds
-      );
-
-    if (usersError) {
-      console.error(
-        "Error fetching activity users:",
-        usersError
-      );
-    } else {
-      usersMap =
-        (usersData || []).reduce(
-          (
-            map: Record<
+            let usersMap: Record<
               string,
               { name: string }
-            >,
-            user: any
-          ) => {
-            map[user.id] = {
-              name:
-                user.name ||
-                "Staff",
-            };
+            > = {};
 
-            return map;
-          },
-          {}
-        );
-    }
-  }
+            if (userIds.length > 0) {
+              const {
+                data: usersData,
+                error: usersError,
+              } = await supabase
+                .from("users")
+                .select("id, name")
+                .in("id", userIds);
 
-  /*
-   * --------------------------------------------------------
-   * BUILD ACTIVITIES
-   * --------------------------------------------------------
-   */
+              if (usersError) {
+                console.error(
+                  "Error fetching activity users:",
+                  usersError
+                );
+              } else {
+                usersMap = (usersData || []).reduce(
+                  (
+                    map: Record<string, { name: string }>,
+                    user: any
+                  ) => {
+                    map[user.id] = {
+                      name: user.name || "Staff",
+                    };
+                    return map;
+                  },
+                  {}
+                );
+              }
+            }
 
-  const activities =
-    auditData
-      .slice(0, 4)
-      .map((log: any) => {
-        const user =
-          log.user_id
-            ? usersMap[
-                log.user_id
+            const activities = auditData
+              .slice(0, 5)
+              .map((log: any) => {
+                const user = log.user_id
+                  ? usersMap[log.user_id]
+                  : null;
+
+                const userName =
+                  user?.name ||
+                  (log.user_id ? "Staff" : "System");
+
+                const action = String(
+                  log.action || "Updated"
+                ).trim();
+
+                const tableName = String(
+                  log.table_name || ""
+                ).trim();
+
+                const text = tableName
+                  ? `${userName} — ${action} ${tableName}`
+                  : `${userName} — ${action}`;
+
+                return {
+                  id: log.id,
+                  text,
+                  time: log.created_at
+                    ? new Date(
+                        log.created_at
+                      ).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "—",
+                  userName,
+                  action,
+                  tableName,
+                  recordId: log.record_id || null,
+                  createdAt: log.created_at || null,
+                };
+              });
+
+            setLiveActivities(activities);
+          } else {
+            const fallbackActivities: any[] = [];
+
+            let studentsQuery = supabase
+              .from("students")
+              .select("id, first_name, last_name, created_at")
+              .eq("school_id", currentUser.schoolId)
+              .order("created_at", {
+                ascending: false,
+              })
+              .limit(3);
+
+            const fallbackBranchId = isOwnerRole(currentUser.role)
+              ? selectedBranchId
+              : currentUser.branchId;
+            if (fallbackBranchId && fallbackBranchId !== "all") {
+              studentsQuery = studentsQuery.eq("school_branch_id", fallbackBranchId);
+            }
+
+            const { data: recentStudents } =
+              await studentsQuery;
+
+            (recentStudents || []).forEach((st: any) => {
+              const fullName = [
+                st.first_name,
+                st.last_name,
               ]
-            : null;
+                .filter(Boolean)
+                .join(" ");
 
-        const userName =
-          user?.name ||
-          "Staff";
+              fallbackActivities.push({
+                id: `student-${st.id}`,
+                type: "student",
+                text: `Student registered: ${
+                  fullName || "New Student"
+                }`,
+                time: st.created_at
+                  ? new Date(
+                      st.created_at
+                    ).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "—",
+                createdAt: st.created_at || null,
+              });
+            });
 
-        const action =
-          String(
-            log.action ||
-              "Updated"
-          )
-            .trim();
-
-        const tableName =
-          String(
-            log.table_name ||
-              ""
-          )
-            .trim();
-
-        /*
-         * Example:
-         *
-         * Ahmed — INSERT students
-         * Mohamed — UPDATE payments
-         * Admin — DELETE teachers
-         */
-
-        const text =
-          tableName
-            ? `${userName} — ${action} ${tableName}`
-            : `${userName} — ${action}`;
-
-        return {
-          text,
-
-          time: log.created_at
-            ? new Date(
-                log.created_at
-              ).toLocaleTimeString(
-                [],
-                {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }
-              )
-            : "—",
-
-          /*
-           * Optional fields if your UI
-           * wants to use them later.
-           */
-
-          userName,
-
-          action,
-
-          tableName,
-
-          recordId:
-            log.record_id ||
-            null,
-
-          createdAt:
-            log.created_at ||
-            null,
-        };
-      });
-
-  /*
-   * --------------------------------------------------------
-   * SAVE
-   * --------------------------------------------------------
-   */
-
-  setLiveActivities(
-    activities
-  );
-
-} catch (error) {
-  console.error(
-    "Live activity error:",
-    error
-  );
-
-  setLiveActivities([]);
-
-} finally {
-  setLoadingActivity(false);
-}
+            setLiveActivities(fallbackActivities);
+          }
+        }
+      } catch (error) {
+        console.error("Live activity error:", error);
+        // Preserve last successful activity feed while offline.
+      } finally {
+        setLoadingActivity(false);
+      }
     }
 
     if (currentUser.schoolId) {
@@ -1624,7 +1904,16 @@ try {
     }
   }, [
     currentUser.schoolId,
+    currentUser.role,
+    currentUser.branchId,
     selectedBranchId,
+    selectedYear,
+    selectedClassId,
+    selectedSubjectId,
+    selectedMonth,
+    calendarSystem,
+    classesList,
+    isOnline,
   ]);
 
   // ==========================================================
@@ -1642,133 +1931,133 @@ try {
       }
 
       setLoadingBranchStats(true);
+      // Keep a stable entry for every branch. If one metric query fails,
+      // the other branch metrics and branch identity still render.
+      setBranchStatsMap((previous) => {
+        const next: Record<string, BranchStat> = {};
+        branchesList.forEach((branch) => {
+          next[String(branch.id)] = previous[String(branch.id)] || {
+            studentsCount: 0,
+            teachersCount: 0,
+            attendanceRate: 0,
+            totalRevenue: 0,
+            pendingFees: 0,
+            pendingFeesCount: 0,
+          };
+        });
+        return next;
+      });
 
-      const todayStr =
-        new Date()
-          .toISOString()
-          .split("T")[0];
+      // Use local date so attendance rows match the school's local calendar.
+      const now = new Date();
+      const todayStr = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-");
 
       try {
-        const results =
-          await Promise.all(
-            branchesList.map(
-              async (branch) => {
-                const [
-                  { count: studentsCount },
-                  { count: teachersCount },
-                  { data: attData },
-                  { data: paymentsData },
-                ] = await Promise.all([
-                  supabase
-                    .from("students")
-                    .select("id", {
-                      count: "exact",
-                      head: true,
-                    })
-                    .eq(
-                      "school_branch_id",
-                      branch.id
-                    ),
-
-                  supabase
-                    .from("teachers")
-                    .select("id", {
-                      count: "exact",
-                      head: true,
-                    })
-                    .eq(
-                      "school_branch_id",
-                      branch.id
-                    ),
-
-                  supabase
+        const results = await Promise.all(
+          branchesList.map(async (branch) => {
+            const [studentsResult, teachersResult, attendanceResult, paymentsResult] =
+              await Promise.all([
+                supabase
+                  .from("students")
+                  .select("id", { count: "exact", head: true })
+                  .eq("school_id", currentUser.schoolId)
+                  .eq("school_branch_id", branch.id),
+                supabase
+                  .from("teachers")
+                  .select("id", { count: "exact", head: true })
+                  .eq("school_id", currentUser.schoolId)
+                  .eq("school_branch_id", branch.id),
+                (async () => {
+                  const { data: branchStudents, error: branchStudentsError } =
+                    await supabase
+                      .from("students")
+                      .select("id")
+                      .eq("school_id", currentUser.schoolId)
+                      .eq("school_branch_id", branch.id);
+                  if (branchStudentsError) {
+                    return { data: null, error: branchStudentsError };
+                  }
+                  const studentIds = (branchStudents || [])
+                    .map((student: any) => student.id)
+                    .filter(Boolean);
+                  if (studentIds.length === 0) {
+                    return { data: [], error: null };
+                  }
+                  return await supabase
                     .from("attendance")
-                    .select("status")
-                    .eq(
-                      "school_branch_id",
-                      branch.id
-                    )
-                    .eq(
-                      "attendance_date",
-                      todayStr
-                    ),
+                    .select("status, student_id")
+                    .in("student_id", studentIds)
+                    .eq("attendance_date", todayStr);
+                })(),
+                supabase
+                  .from("student_payments")
+                  .select("amount_paid, status, students!inner(id, school_id, school_branch_id)")
+                  .eq("students.school_id", currentUser.schoolId)
+                  .eq("students.school_branch_id", branch.id),
+              ]);
 
-                  supabase
-                    .from("student_payments")
-                    .select(
-                      "amount_paid, status, school_fees!inner(school_branch_id)"
-                    )
-                    .eq(
-                      "school_fees.school_branch_id",
-                      branch.id
-                    ),
-                ]);
+            // A failed metric must not hide every branch card.
+            if (studentsResult.error) console.error(`Branch ${branch.branch_name} students query:`, studentsResult.error);
+            if (teachersResult.error) console.error(`Branch ${branch.branch_name} teachers query:`, teachersResult.error);
+            if (attendanceResult.error) console.error(`Branch ${branch.branch_name} attendance query:`, attendanceResult.error);
+            if (paymentsResult.error) console.error(`Branch ${branch.branch_name} payments query:`, paymentsResult.error);
 
-                const presentCount =
-                  (attData || []).filter(
-                    (a: any) =>
-                      String(
-                        a.status || ""
-                      ).toLowerCase() ===
-                      "present"
-                  ).length;
+            const attendanceRows = attendanceResult.data || [];
+            const presentCount = attendanceRows.filter(
+              (row: any) => String(row.status || "").toLowerCase() === "present"
+            ).length;
+            const absentCount = attendanceRows.filter(
+              (row: any) => String(row.status || "").toLowerCase() === "absent"
+            ).length;
+            const attendanceTotal = presentCount + absentCount;
+            const attendanceRate = attendanceTotal > 0
+              ? Math.round((presentCount / attendanceTotal) * 100)
+              : 0;
 
-                const branchAttendanceRate =
-                  studentsCount &&
-                  studentsCount > 0
-                    ? Math.round(
-                        (presentCount /
-                          studentsCount) *
-                          100
-                      )
-                    : 0;
+            const paidPayments = (paymentsResult.data || []).filter(
+              (payment: any) =>
+                ["paid", "complete", "completed", "success", "successful"].includes(
+                  String(payment.status || "").trim().toLowerCase()
+                )
+            );
+            const pendingPayments = (paymentsResult.data || []).filter(
+              (payment: any) =>
+                ["pending", "unpaid", "due", "overdue", "partial", "partially_paid"].includes(
+                  String(payment.status || "").trim().toLowerCase()
+                )
+            );
+            const totalRevenue = paidPayments.reduce(
+              (sum: number, payment: any) => sum + Number(payment.amount_paid || 0), 0
+            );
+            const pendingFees = pendingPayments.reduce(
+              (sum: number, payment: any) => sum + Number(payment.amount_paid || 0), 0
+            );
 
-                const branchRevenue =
-                  (paymentsData || [])
-                    .filter(
-                      (p: any) =>
-                        p.status === "paid"
-                    )
-                    .reduce(
-                      (
-                        sum: number,
-                        p: any
-                      ) =>
-                        sum +
-                        Number(
-                          p.amount_paid ||
-                            0
-                        ),
-                      0
-                    );
-
-                return [
-                  branch.id,
-                  {
-                    studentsCount:
-                      studentsCount ?? 0,
-                    teachersCount:
-                      teachersCount ?? 0,
-                    attendanceRate:
-                      branchAttendanceRate,
-                    totalRevenue:
-                      branchRevenue,
-                  } as BranchStat,
-                ] as const;
-              }
-            )
-          );
-
-        setBranchStatsMap(
-          Object.fromEntries(results)
+            return [
+              branch.id,
+              {
+                studentsCount: studentsResult.error ? 0 : (studentsResult.count ?? 0),
+                teachersCount: teachersResult.error ? 0 : (teachersResult.count ?? 0),
+                attendanceRate: attendanceResult.error
+                ? (branchStatsMap[String(branch.id)]?.attendanceRate ?? 0)
+                : attendanceRate,
+                totalRevenue: paymentsResult.error ? 0 : totalRevenue,
+                pendingFees: paymentsResult.error ? 0 : pendingFees,
+                pendingFeesCount: paymentsResult.error ? 0 : pendingPayments.length,
+              } as BranchStat,
+            ] as const;
+          })
         );
+
+        // Partial metrics remain visible even if one table/relation fails.
+        setBranchStatsMap(Object.fromEntries(results));
       } catch (err) {
-        console.error(
-          "Error fetching per-branch stats:",
-          err
-        );
-
-        setBranchStatsMap({});
+        console.error("Error fetching per-branch stats:", err);
+        // Preserve the last successful branch summary on unexpected failures.
       } finally {
         setLoadingBranchStats(false);
       }
@@ -1778,7 +2067,31 @@ try {
   }, [
     currentUser.schoolId,
     branchesList,
+    selectedYear,
+    isOnline,
   ]);
+
+  // Keep the latest successful dashboard snapshot available offline.
+  useEffect(() => {
+    const userId = dashboardCacheKey;
+    if (!userId || !currentUser.schoolId || loadingMetadata || loadingMetrics || loadingAcademic || loadingSchedule || loadingActivity || loadingBranchStats) return;
+    const snapshot = {
+      currentUser,
+      branchesList,
+      dbStats,
+      academicPerformanceData,
+      classesList,
+      subjectsList,
+      todaySchedule,
+      liveActivities,
+      branchStatsMap,
+      selectedYear,
+      calendarSystem,
+      selectedBranchId,
+    };
+    writeDashboardCache(userId, snapshot);
+    setLastCacheAt(new Date().toISOString());
+  }, [dashboardCacheKey, currentUser, branchesList, classesList, subjectsList, dbStats, academicPerformanceData, todaySchedule, liveActivities, branchStatsMap, selectedYear, calendarSystem, selectedBranchId, loadingMetadata, loadingMetrics, loadingAcademic, loadingSchedule, loadingActivity, loadingBranchStats]);
 
   // ==========================================================
   // 4. CREATE INVOICE
@@ -1787,6 +2100,7 @@ try {
   const handleCreateInvoiceSubmit =
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (!isOnline) return;
 
       if (
         !invoiceForm.feeName ||
@@ -1911,49 +2225,49 @@ try {
               )?.branch_name ||
               "Current Branch";
 
-       setGeneratedReportData({
-  type: reportType,
+        setGeneratedReportData({
+          type: reportType,
 
-  title:
-    reportType === "financial"
-      ? t.financialReport
-      : reportType === "attendance"
-      ? t.attendanceReport
-      : t.academicReport,
+          title:
+            reportType === "financial"
+              ? t.financialReport
+              : reportType === "attendance"
+              ? t.attendanceReport
+              : t.academicReport,
 
-  dateGenerated:
-    new Date().toLocaleDateString(),
+          dateGenerated:
+            new Date().toLocaleDateString(),
 
-  school:
-    currentUser.school,
+          school:
+            currentUser.school,
 
-  branchId:
-    effectiveBranchId,
+          branchId:
+            effectiveBranchId,
 
-  branchName,
+          branchName,
 
-  metrics: {
-    totalStudents,
+          metrics: {
+            totalStudents,
 
-    revenueGenerated:
-      dbStats.totalRevenue ?? 0,
+            revenueGenerated:
+              dbStats.totalRevenue ?? 0,
 
-    attendanceRate:
-      dbStats.attendanceRate ?? 0,
+            attendanceRate:
+              dbStats.attendanceRate ?? 0,
 
-    pendingFees:
-      dbStats.pendingFees ?? 0,
+            pendingFees:
+              dbStats.pendingFees ?? 0,
 
-    pendingFeesCount:
-      dbStats.pendingFeesCount ?? 0,
+            pendingFeesCount:
+              dbStats.pendingFeesCount ?? 0,
 
-    teachersCount:
-      dbStats.teachersCount ?? 0,
+            teachersCount:
+              dbStats.teachersCount ?? 0,
 
-    status:
-      "Verified & Optimized Active DB",
-  },
-});
+            status:
+              "Verified & Optimized Active DB",
+          },
+        });
       } catch (error) {
         console.error(
           "Report generation error:",
@@ -1967,677 +2281,629 @@ try {
         setIsGeneratingReport(false);
       }
     };
-// ============================================================
-// PROFESSIONAL PDF EXPORT
-// ============================================================
-const handleExportPDF = () => {
-  if (!generatedReportData) return;
 
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
+  // ============================================================
+  // PROFESSIONAL PDF EXPORT
+  // ============================================================
+  const handleExportPDF = () => {
+    if (!generatedReportData) return;
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+    });
 
-  // ----------------------------------------------------------
-  // COLORS
-  // ----------------------------------------------------------
-  const navy = [15, 23, 42];
-  const blue = [37, 99, 235];
-  const lightBlue = [239, 246, 255];
-  const borderBlue = [147, 197, 253];
-  const gray = [100, 116, 139];
-  const darkGray = [30, 41, 59];
-  const green = [22, 163, 74];
-  const white = [255, 255, 255];
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
 
-  // ----------------------------------------------------------
-  // BACKGROUND
-  // ----------------------------------------------------------
-  doc.setFillColor(248, 250, 252);
-  doc.rect(0, 0, pageWidth, pageHeight, "F");
+    const navy = [15, 23, 42];
+    const blue = [37, 99, 235];
+    const lightBlue = [239, 246, 255];
+    const borderBlue = [147, 197, 253];
+    const gray = [100, 116, 139];
+    const darkGray = [30, 41, 59];
+    const green = [22, 163, 74];
+    const white = [255, 255, 255];
 
-  // ----------------------------------------------------------
-  // DECORATIVE BLUE PATTERN
-  // ----------------------------------------------------------
-  doc.setFillColor(...lightBlue);
-  doc.circle(190, 18, 35, "F");
-  doc.circle(12, 275, 42, "F");
+    doc.setFillColor(248, 250, 252);
+    doc.rect(0, 0, pageWidth, pageHeight, "F");
 
-  doc.setDrawColor(...borderBlue);
-  doc.setLineWidth(0.35);
+    doc.setFillColor(...lightBlue);
+    doc.circle(190, 18, 35, "F");
+    doc.circle(12, 275, 42, "F");
 
-  for (let i = 0; i < 9; i++) {
-    doc.line(
-      145 + i * 7,
-      0,
-      pageWidth,
-      35 + i * 3
-    );
-  }
+    doc.setDrawColor(...borderBlue);
+    doc.setLineWidth(0.35);
 
-  for (let i = 0; i < 7; i++) {
-    doc.line(
-      0,
-      250 + i * 5,
-      55 + i * 4,
-      pageHeight
-    );
-  }
-
-  // ----------------------------------------------------------
-  // TOP BLUE HEADER
-  // ----------------------------------------------------------
-  doc.setFillColor(...navy);
-  doc.rect(0, 0, pageWidth, 45, "F");
-
-  // Blue accent line
-  doc.setFillColor(...blue);
-  doc.rect(0, 42, pageWidth, 3, "F");
-
-  // Logo box
-  doc.setFillColor(...blue);
-  doc.roundedRect(15, 10, 25, 25, 5, 5, "F");
-
-  doc.setTextColor(...white);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text("MX", 27.5, 26, {
-    align: "center",
-  });
-
-  // School name
-  doc.setTextColor(...white);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-
-  const schoolName =
-    generatedReportData.school ||
-    "MaamulX School";
-
-  doc.setFont("helvetica", "bold");
-doc.setFontSize(18);
-doc.setTextColor(...white);
-
-doc.text(
-  schoolName,
-  48,
-  19
-);
-  // Report title
-doc.setFont("helvetica", "normal");
-doc.setFontSize(9);
-doc.setTextColor(191, 219, 254);
-
-doc.text(
-  generatedReportData.title,
-  48,
-  27
-);
-
-  // Academic year
-  doc.setFontSize(8);
-  doc.text(
-    `${t.academicYear}: ${selectedYear}`,
-    48,
-    34
-  );
-
-  // Date on right
-  doc.setTextColor(...white);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-
-  doc.text(
-    generatedReportData.dateGenerated,
-    pageWidth - 15,
-    18,
-    { align: "right" }
-  );
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
-  doc.setTextColor(191, 219, 254);
-
-  doc.text(
-    "OFFICIAL SCHOOL REPORT",
-    pageWidth - 15,
-    26,
-    { align: "right" }
-  );
-
-  // ----------------------------------------------------------
-  // REPORT INFORMATION
-  // ----------------------------------------------------------
-  let y = 58;
-
-  doc.setTextColor(...navy);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-
-  doc.text(
-    "Report Information",
-    15,
-    y
-  );
-
-  y += 7;
-
-  doc.setDrawColor(...borderBlue);
-  doc.setLineWidth(0.5);
-
-  doc.line(
-    15,
-    y,
-    pageWidth - 15,
-    y
-  );
-
-  y += 10;
-
-  // Info cards
-  const cardWidth = 84;
-  const cardHeight = 24;
-
-  // School
-  doc.setFillColor(...white);
-  doc.roundedRect(
-    15,
-    y,
-    cardWidth,
-    cardHeight,
-    4,
-    4,
-    "F"
-  );
-
-  doc.setDrawColor(...borderBlue);
-  doc.roundedRect(
-    15,
-    y,
-    cardWidth,
-    cardHeight,
-    4,
-    4,
-    "S"
-  );
-
-  doc.setTextColor(...gray);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
-  doc.text("SCHOOL", 20, y + 8);
-
-  doc.setTextColor(...darkGray);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-
-  doc.text(
-    schoolName.substring(0, 32),
-    20,
-    y + 16
-  );
-
-  // Branch
-  doc.setFillColor(...white);
-  doc.roundedRect(
-    110,
-    y,
-    cardWidth,
-    cardHeight,
-    4,
-    4,
-    "F"
-  );
-
-  doc.setDrawColor(...borderBlue);
-  doc.roundedRect(
-    110,
-    y,
-    cardWidth,
-    cardHeight,
-    4,
-    4,
-    "S"
-  );
-
-  doc.setTextColor(...gray);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
-
-  doc.text(
-    "BRANCH",
-    115,
-    y + 8
-  );
-
-  doc.setTextColor(...darkGray);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-
-  doc.text(
-    (
-      generatedReportData.branchName ||
-      "All Branches"
-    ).substring(0, 30),
-    115,
-    y + 16
-  );
-
-  y += 36;
-
-  // ----------------------------------------------------------
-  // SUMMARY SECTION
-  // ----------------------------------------------------------
-  doc.setTextColor(...navy);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-
-  doc.text(
-    "Executive Summary",
-    15,
-    y
-  );
-
-  y += 8;
-
- const reportType = generatedReportData.type;
-
-let summaryCards = [];
-
-if (reportType === "financial") {
-  summaryCards = [
-    {
-      label: "TOTAL REVENUE",
-      value: `ETB ${Number(
-        generatedReportData.metrics?.revenueGenerated ?? 0
-      ).toLocaleString()}`,
-      color: blue,
-    },
-    {
-      label: "PENDING FEES",
-      value: `ETB ${Number(
-        generatedReportData.metrics?.pendingFees ?? 0
-      ).toLocaleString()}`,
-      color: green,
-    },
-    {
-      label: "STUDENTS",
-      value:
-        generatedReportData.metrics?.totalStudents ?? 0,
-      color: blue,
-    },
-  ];
-}
-
-if (reportType === "attendance") {
-  summaryCards = [
-    {
-      label: "TOTAL STUDENTS",
-      value:
-        generatedReportData.metrics?.totalStudents ?? 0,
-      color: blue,
-    },
-    {
-      label: "ATTENDANCE RATE",
-      value: `${generatedReportData.metrics?.attendanceRate ?? 0}%`,
-      color: green,
-    },
-    {
-      label: "STUDENTS ABSENT",
-      value:
-        Math.max(
-          0,
-          (generatedReportData.metrics?.totalStudents ?? 0) -
-            Math.round(
-              ((generatedReportData.metrics?.attendanceRate ?? 0) / 100) *
-                (generatedReportData.metrics?.totalStudents ?? 0)
-            )
-        ),
-      color: blue,
-    },
-  ];
-}
-
-if (reportType === "academic") {
-  summaryCards = [
-    {
-      label: "TOTAL STUDENTS",
-      value:
-        generatedReportData.metrics?.totalStudents ?? 0,
-      color: blue,
-    },
-    {
-      label: "ACADEMIC SCORE",
-      value:
-        `${generatedReportData.metrics?.academicScore ?? 0}%`,
-      color: green,
-    },
-    {
-      label: "TEACHERS",
-      value:
-        generatedReportData.metrics?.teachersCount ?? 0,
-      color: blue,
-    },
-  ];
-}
-
-  const summaryWidth = 57;
-  const summaryGap = 7;
-
-  summaryCards.forEach(
-    (card, index) => {
-      const x =
-        15 +
-        index *
-          (summaryWidth + summaryGap);
-
-      doc.setFillColor(...white);
-
-      doc.roundedRect(
-        x,
-        y,
-        summaryWidth,
-        32,
-        5,
-        5,
-        "F"
-      );
-
-      doc.setDrawColor(...borderBlue);
-      doc.roundedRect(
-        x,
-        y,
-        summaryWidth,
-        32,
-        5,
-        5,
-        "S"
-      );
-
-      // top accent
-      doc.setFillColor(...card.color);
-
-      doc.roundedRect(
-        x,
-        y,
-        summaryWidth,
-        4,
-        5,
-        5,
-        "F"
-      );
-
-      doc.setTextColor(...gray);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6.5);
-
-      doc.text(
-        card.label,
-        x + 6,
-        y + 12
-      );
-
-      doc.setTextColor(...darkGray);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(14);
-
-      doc.text(
-        String(card.value),
-        x + 6,
-        y + 24
+    for (let i = 0; i < 9; i++) {
+      doc.line(
+        145 + i * 7,
+        0,
+        pageWidth,
+        35 + i * 3
       );
     }
-  );
 
-  y += 45;
+    for (let i = 0; i < 7; i++) {
+      doc.line(
+        0,
+        250 + i * 5,
+        55 + i * 4,
+        pageHeight
+      );
+    }
 
-  // ----------------------------------------------------------
-  // STATUS BOX
-  // ----------------------------------------------------------
-  doc.setFillColor(240, 253, 244);
+    doc.setFillColor(...navy);
+    doc.rect(0, 0, pageWidth, 45, "F");
 
-  doc.roundedRect(
-    15,
-    y,
-    pageWidth - 30,
-    25,
-    5,
-    5,
-    "F"
-  );
+    doc.setFillColor(...blue);
+    doc.rect(0, 42, pageWidth, 3, "F");
 
-  doc.setDrawColor(134, 239, 172);
+    doc.setFillColor(...blue);
+    doc.roundedRect(15, 10, 25, 25, 5, 5, "F");
 
-  doc.roundedRect(
-    15,
-    y,
-    pageWidth - 30,
-    25,
-    5,
-    5,
-    "S"
-  );
+    doc.setTextColor(...white);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("MX", 27.5, 26, {
+      align: "center",
+    });
 
-  doc.setTextColor(...green);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
+    const schoolName =
+      generatedReportData.school ||
+      "MaamulX School";
 
-  doc.text(
-    "REPORT STATUS",
-    22,
-    y + 9
-  );
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.setTextColor(...white);
 
-  doc.setTextColor(...darkGray);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-
-  doc.text(
-    generatedReportData.metrics?.status ||
-      "Verified",
-    22,
-    y + 17
-  );
-
-  y += 38;
-
-  // ----------------------------------------------------------
-  // REPORT DETAILS
-  // ----------------------------------------------------------
-  doc.setTextColor(...navy);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-
-  doc.text(
-    "Report Details",
-    15,
-    y
-  );
-
-  y += 8;
-
-  const details = [
-    [
-      "Report Category",
-      generatedReportData.title,
-    ],
-    [
-      "School",
+    doc.text(
       schoolName,
-    ],
-    [
-      "Branch",
-      generatedReportData.branchName ||
-        "All Branches",
-    ],
-    [
-      "Academic Year",
-      selectedYear,
-    ],
-    [
-      "Generated Date",
+      48,
+      19
+    );
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(191, 219, 254);
+
+    doc.text(
+      generatedReportData.title,
+      48,
+      27
+    );
+
+    doc.setFontSize(8);
+    doc.text(
+      `${t.academicYear}: ${selectedYear}`,
+      48,
+      34
+    );
+
+    doc.setTextColor(...white);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+
+    doc.text(
       generatedReportData.dateGenerated,
-    ],
-  ];
+      pageWidth - 15,
+      18,
+      { align: "right" }
+    );
 
-  details.forEach(
-    ([label, value], index) => {
-      const rowY = y + index * 12;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(191, 219, 254);
 
-      if (index % 2 === 0) {
-        doc.setFillColor(
-          248,
-          250,
-          252
-        );
+    doc.text(
+      "OFFICIAL SCHOOL REPORT",
+      pageWidth - 15,
+      26,
+      { align: "right" }
+    );
 
-        doc.rect(
-          15,
-          rowY - 6,
-          pageWidth - 30,
-          11,
+    let y = 58;
+
+    doc.setTextColor(...navy);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+
+    doc.text(
+      "Report Information",
+      15,
+      y
+    );
+
+    y += 7;
+
+    doc.setDrawColor(...borderBlue);
+    doc.setLineWidth(0.5);
+
+    doc.line(
+      15,
+      y,
+      pageWidth - 15,
+      y
+    );
+
+    y += 10;
+
+    const cardWidth = 84;
+    const cardHeight = 24;
+
+    doc.setFillColor(...white);
+    doc.roundedRect(
+      15,
+      y,
+      cardWidth,
+      cardHeight,
+      4,
+      4,
+      "F"
+    );
+
+    doc.setDrawColor(...borderBlue);
+    doc.roundedRect(
+      15,
+      y,
+      cardWidth,
+      cardHeight,
+      4,
+      4,
+      "S"
+    );
+
+    doc.setTextColor(...gray);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.text("SCHOOL", 20, y + 8);
+
+    doc.setTextColor(...darkGray);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+
+    doc.text(
+      schoolName.substring(0, 32),
+      20,
+      y + 16
+    );
+
+    doc.setFillColor(...white);
+    doc.roundedRect(
+      110,
+      y,
+      cardWidth,
+      cardHeight,
+      4,
+      4,
+      "F"
+    );
+
+    doc.setDrawColor(...borderBlue);
+    doc.roundedRect(
+      110,
+      y,
+      cardWidth,
+      cardHeight,
+      4,
+      4,
+      "S"
+    );
+
+    doc.setTextColor(...gray);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+
+    doc.text(
+      "BRANCH",
+      115,
+      y + 8
+    );
+
+    doc.setTextColor(...darkGray);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+
+    doc.text(
+      (
+        generatedReportData.branchName ||
+        "All Branches"
+      ).substring(0, 30),
+      115,
+      y + 16
+    );
+
+    y += 36;
+
+    doc.setTextColor(...navy);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+
+    doc.text(
+      "Executive Summary",
+      15,
+      y
+    );
+
+    y += 8;
+
+    const currentReportType = generatedReportData.type;
+
+    let summaryCards: any[] = [];
+
+    if (currentReportType === "financial") {
+      summaryCards = [
+        {
+          label: "TOTAL REVENUE",
+          value: `ETB ${Number(
+            generatedReportData.metrics?.revenueGenerated ?? 0
+          ).toLocaleString()}`,
+          color: blue,
+        },
+        {
+          label: "PENDING FEES",
+          value: `ETB ${Number(
+            generatedReportData.metrics?.pendingFees ?? 0
+          ).toLocaleString()}`,
+          color: green,
+        },
+        {
+          label: "STUDENTS",
+          value:
+            generatedReportData.metrics?.totalStudents ?? 0,
+          color: blue,
+        },
+      ];
+    }
+
+    if (currentReportType === "attendance") {
+      summaryCards = [
+        {
+          label: "TOTAL STUDENTS",
+          value:
+            generatedReportData.metrics?.totalStudents ?? 0,
+          color: blue,
+        },
+        {
+          label: "ATTENDANCE RATE",
+          value: `${generatedReportData.metrics?.attendanceRate ?? 0}%`,
+          color: green,
+        },
+        {
+          label: "STUDENTS ABSENT",
+          value: Math.max(
+            0,
+            (generatedReportData.metrics?.totalStudents ?? 0) -
+              Math.round(
+                ((generatedReportData.metrics?.attendanceRate ?? 0) / 100) *
+                  (generatedReportData.metrics?.totalStudents ?? 0)
+              )
+          ),
+          color: blue,
+        },
+      ];
+    }
+
+    if (currentReportType === "academic") {
+      summaryCards = [
+        {
+          label: "TOTAL STUDENTS",
+          value:
+            generatedReportData.metrics?.totalStudents ?? 0,
+          color: blue,
+        },
+        {
+          label: "ACADEMIC SCORE",
+          value: `${generatedReportData.metrics?.academicScore ?? 0}%`,
+          color: green,
+        },
+        {
+          label: "TEACHERS",
+          value:
+            generatedReportData.metrics?.teachersCount ?? 0,
+          color: blue,
+        },
+      ];
+    }
+
+    const summaryWidth = 57;
+    const summaryGap = 7;
+
+    summaryCards.forEach(
+      (card, index) => {
+        const x =
+          15 +
+          index *
+            (summaryWidth + summaryGap);
+
+        doc.setFillColor(...white);
+
+        doc.roundedRect(
+          x,
+          y,
+          summaryWidth,
+          32,
+          5,
+          5,
           "F"
         );
+
+        doc.setDrawColor(...borderBlue);
+        doc.roundedRect(
+          x,
+          y,
+          summaryWidth,
+          32,
+          5,
+          5,
+          "S"
+        );
+
+        doc.setFillColor(...card.color);
+
+        doc.roundedRect(
+          x,
+          y,
+          summaryWidth,
+          4,
+          5,
+          5,
+          "F"
+        );
+
+        doc.setTextColor(...gray);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.5);
+
+        doc.text(
+          card.label,
+          x + 6,
+          y + 12
+        );
+
+        doc.setTextColor(...darkGray);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(14);
+
+        doc.text(
+          String(card.value),
+          x + 6,
+          y + 24
+        );
       }
+    );
 
-      doc.setTextColor(...gray);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7);
+    y += 45;
 
-      doc.text(
-        label,
-        20,
-        rowY
-      );
+    doc.setFillColor(240, 253, 244);
 
-      doc.setTextColor(...darkGray);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
+    doc.roundedRect(
+      15,
+      y,
+      pageWidth - 30,
+      25,
+      5,
+      5,
+      "F"
+    );
 
-      doc.text(
-        String(value || "-"),
-        75,
-        rowY
-      );
-    }
-  );
+    doc.setDrawColor(134, 239, 172);
 
-  // ----------------------------------------------------------
-  // FOOTER
-  // ----------------------------------------------------------
-  const footerY =
-    pageHeight - 24;
+    doc.roundedRect(
+      15,
+      y,
+      pageWidth - 30,
+      25,
+      5,
+      5,
+      "S"
+    );
 
-  doc.setFillColor(...navy);
+    doc.setTextColor(...green);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
 
-  doc.rect(
-    0,
-    footerY,
-    pageWidth,
-    24,
-    "F"
-  );
+    doc.text(
+      "REPORT STATUS",
+      22,
+      y + 9
+    );
 
-  doc.setFillColor(...blue);
+    doc.setTextColor(...darkGray);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
 
-  doc.rect(
-    0,
-    footerY,
-    pageWidth,
-    2,
-    "F"
-  );
+    doc.text(
+      generatedReportData.metrics?.status ||
+        "Verified",
+      22,
+      y + 17
+    );
 
-  doc.setTextColor(...white);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-doc.text(
-  "Generated by",
-  15,
-  footerY + 10
-);
+    y += 38;
 
-doc.text(
-  currentUser.name || "System User",
-  15,
-  footerY + 16
-);
+    doc.setTextColor(...navy);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
 
-  // Role
-  doc.setFont("helvetica", "bold");
+    doc.text(
+      "Report Details",
+      15,
+      y
+    );
 
-doc.text(
-  "Role",
-  pageWidth / 2,
-  footerY + 10,
-  { align: "center" }
-);
+    y += 8;
 
-doc.text(
-  currentUser.role || userRole,
-  pageWidth / 2,
-  footerY + 16,
-  { align: "center" }
-);
+    const details = [
+      [
+        "Report Category",
+        generatedReportData.title,
+      ],
+      [
+        "School",
+        schoolName,
+      ],
+      [
+        "Branch",
+        generatedReportData.branchName ||
+          "All Branches",
+      ],
+      [
+        "Academic Year",
+        selectedYear,
+      ],
+      [
+        "Generated Date",
+        generatedReportData.dateGenerated,
+      ],
+    ];
 
-  // System
-  doc.setFont("helvetica", "bold");
+    details.forEach(
+      ([label, value], index) => {
+        const rowY = y + index * 12;
 
-  doc.text(
-    "MaamulX ERP",
-    pageWidth - 15,
-    footerY + 10,
-    { align: "right" }
-  );
+        if (index % 2 === 0) {
+          doc.setFillColor(
+            248,
+            250,
+            252
+          );
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
+          doc.rect(
+            15,
+            rowY - 6,
+            pageWidth - 30,
+            11,
+            "F"
+          );
+        }
 
-  doc.text(
-    "Official School Management System",
-    pageWidth - 15,
-    footerY + 16,
-    { align: "right" }
-  );
+        doc.setTextColor(...gray);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
 
-  // ----------------------------------------------------------
-  // PAGE NUMBER
-  // ----------------------------------------------------------
-  doc.setTextColor(148, 163, 184);
-  doc.setFontSize(7);
+        doc.text(
+          label,
+          20,
+          rowY
+        );
 
-  doc.text(
-    "Page 1",
-    pageWidth - 15,
-    pageHeight - 5,
-    { align: "right" }
-  );
+        doc.setTextColor(...darkGray);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
 
-  // ----------------------------------------------------------
-  // SAVE
-  // ----------------------------------------------------------
-  const safeSchoolName =
-    schoolName
-      .replace(/[^a-zA-Z0-9]/g, "_")
-      .substring(0, 40);
+        doc.text(
+          String(value || "-"),
+          75,
+          rowY
+        );
+      }
+    );
 
-  const safeReportType =
-    String(
-      generatedReportData.title ||
-        "School_Report"
-    )
-      .replace(/[^a-zA-Z0-9]/g, "_")
-      .substring(0, 40);
+    const footerY =
+      pageHeight - 24;
 
-  doc.save(
-    `${safeSchoolName}_${safeReportType}_${new Date()
-      .toISOString()
-      .split("T")[0]}.pdf`
-  );
-};
+    doc.setFillColor(...navy);
+
+    doc.rect(
+      0,
+      footerY,
+      pageWidth,
+      24,
+      "F"
+    );
+
+    doc.setFillColor(...blue);
+
+    doc.rect(
+      0,
+      footerY,
+      pageWidth,
+      2,
+      "F"
+    );
+
+    doc.setTextColor(...white);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text(
+      "Generated by",
+      15,
+      footerY + 10
+    );
+
+    doc.text(
+      currentUser.name || "System User",
+      15,
+      footerY + 16
+    );
+
+    doc.setFont("helvetica", "bold");
+
+    doc.text(
+      "Role",
+      pageWidth / 2,
+      footerY + 10,
+      { align: "center" }
+    );
+
+    doc.text(
+      currentUser.role || userRole,
+      pageWidth / 2,
+      footerY + 16,
+      { align: "center" }
+    );
+
+    doc.setFont("helvetica", "bold");
+
+    doc.text(
+      "MaamulX ERP",
+      pageWidth - 15,
+      footerY + 10,
+      { align: "right" }
+    );
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+
+    doc.text(
+      "Official School Management System",
+      pageWidth - 15,
+      footerY + 16,
+      { align: "right" }
+    );
+
+    doc.setTextColor(148, 163, 184);
+    doc.setFontSize(7);
+
+    doc.text(
+      "Page 1",
+      pageWidth - 15,
+      pageHeight - 5,
+      { align: "right" }
+    );
+
+    const safeSchoolName =
+      schoolName
+        .replace(/[^a-zA-Z0-9]/g, "_")
+        .substring(0, 40);
+
+    const safeReportType =
+      String(
+        generatedReportData.title ||
+          "School_Report"
+      )
+        .replace(/[^a-zA-Z0-9]/g, "_")
+        .substring(0, 40);
+
+    doc.save(
+      `${safeSchoolName}_${safeReportType}_${new Date()
+        .toISOString()
+        .split("T")[0]}.pdf`
+    );
+  };
+
   // ==========================================================
   // 6. AI INSIGHTS
   // ==========================================================
@@ -2710,14 +2976,103 @@ doc.text(
     isOwner || isManager;
 
   // ==========================================================
+  // ACADEMIC GRAPH FILTERS NODE (FOR GRAPH HEADER / CARD)
+  // ==========================================================
+
+  const academicPerformanceFiltersNode = (
+    <div className="flex flex-wrap items-center gap-2">
+      {isOwner && (
+        <select
+          value={selectedBranchId}
+          onChange={(e) => setSelectedBranchId(e.target.value)}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none cursor-pointer transition ${
+            darkMode
+              ? "bg-slate-900 border-slate-800 text-white focus:border-blue-500 [&>option]:bg-slate-900 [&>option]:text-white"
+              : "bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 [&>option]:bg-white [&>option]:text-slate-900"
+          }`}
+        >
+          <option value="all">{t.allBranches}</option>
+          {branchesList.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.branch_name}
+            </option>
+          ))}
+        </select>
+      )}
+
+      <select
+        value={selectedClassId}
+        onChange={(e) => setSelectedClassId(e.target.value)}
+        className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none cursor-pointer transition ${
+          darkMode
+            ? "bg-slate-900 border-slate-800 text-white focus:border-blue-500 [&>option]:bg-slate-900 [&>option]:text-white"
+            : "bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 [&>option]:bg-white [&>option]:text-slate-900"
+        }`}
+      >
+        <option value="all">All Classes</option>
+        {classesList.map((cls) => (
+          <option key={cls.id} value={cls.id}>
+            {cls.class_name}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={selectedSubjectId}
+        onChange={(e) => setSelectedSubjectId(e.target.value)}
+        className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none cursor-pointer transition ${
+          darkMode
+            ? "bg-slate-900 border-slate-800 text-white focus:border-blue-500 [&>option]:bg-slate-900 [&>option]:text-white"
+            : "bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 [&>option]:bg-white [&>option]:text-slate-900"
+        }`}
+      >
+        <option value="all">All Courses / Subjects</option>
+        {subjectsList.map((subj) => (
+          <option key={subj.id} value={subj.id}>
+            {subj.subject_name}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={selectedMonth}
+        onChange={(e) => setSelectedMonth(e.target.value)}
+        className={`px-3 py-1.5 rounded-xl text-xs font-bold border outline-none cursor-pointer transition ${
+          darkMode
+            ? "bg-slate-900 border-slate-800 text-white focus:border-blue-500 [&>option]:bg-slate-900 [&>option]:text-white"
+            : "bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 [&>option]:bg-white [&>option]:text-slate-900"
+        }`}
+      >
+        <option value="all">
+          All Months ({calendarSystem.toUpperCase()})
+        </option>
+        {(calendarSystem === "gregorian"
+          ? GREGORIAN_MONTHS
+          : ETHIOPIAN_MONTHS
+        ).map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
+  // ==========================================================
   // LOADING
   // ==========================================================
 
-  if (loadingMetadata) {
+  if (loadingMetadata && !cacheRestored) {
     return (
-      <CustomLoader
-        message="Loading MaamulX System Data..."
-      />
+      <div className={`min-h-screen p-3 sm:p-5 space-y-5 ${darkMode ? "bg-[#0B1120]" : "bg-[#F8FAFC]"}`}>
+        <div className={`h-24 rounded-3xl animate-pulse ${darkMode ? "bg-slate-800/70" : "bg-slate-200"}`} />
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className={`h-28 rounded-2xl animate-pulse ${darkMode ? "bg-slate-800/70" : "bg-slate-200"}`} />)}
+        </div>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className={`h-72 rounded-3xl animate-pulse ${darkMode ? "bg-slate-800/70" : "bg-slate-200"}`} />)}
+        </div>
+      </div>
     );
   }
 
@@ -2751,11 +3106,29 @@ doc.text(
     loadingSchedule,
     loadingActivity,
     loadingBranchStats,
+    isOnline,
+    lastCacheAt,
+    cacheRestored,
 
     aiAttendanceDesc,
     aiFeeDesc,
     aiAcademicDesc,
     aiStaffDesc,
+
+    calendarSystem,
+    classesList,
+    subjectsList,
+    selectedClassId,
+    setSelectedClassId,
+    selectedSubjectId,
+    setSelectedSubjectId,
+    selectedMonth,
+    setSelectedMonth,
+    calendarMonths:
+      calendarSystem === "gregorian"
+        ? GREGORIAN_MONTHS
+        : ETHIOPIAN_MONTHS,
+    academicPerformanceFiltersNode,
   };
 
   // ==========================================================
@@ -2764,12 +3137,18 @@ doc.text(
 
   return (
     <div
-      className={`relative min-h-screen p-4 sm:p-6 md:p-8 space-y-6 transition-colors duration-300 overflow-x-hidden font-sans ${
+      className={`relative min-h-screen w-full min-w-0 p-2 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 transition-colors duration-300 overflow-x-clip font-sans ${
         darkMode
           ? "bg-[#0B1120] text-[#F8FAFC]"
           : "bg-[#F8FAFC] text-[#0F172A]"
       }`}
     >
+      {!isOnline && (
+        <div className={`relative z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold ${darkMode ? "bg-amber-500/10 border-amber-400/20 text-amber-200" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
+          <span className="flex items-center gap-2"><WifiOff size={15} /> Offline mode — showing the last saved dashboard data{lastCacheAt ? ` (${new Date(lastCacheAt).toLocaleString()})` : ""}.</span>
+          <span className="opacity-80">Changes and reports requiring the server are unavailable.</span>
+        </div>
+      )}
       {/* ======================================================
           BACKGROUND
       ====================================================== */}
@@ -2930,7 +3309,7 @@ doc.text(
         ==================================================== */}
 
         <div
-          className={`px-6 py-4 rounded-3xl border shadow-lg backdrop-blur-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all ${
+          className={`px-3 sm:px-5 py-4 rounded-2xl sm:rounded-3xl border shadow-lg backdrop-blur-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all min-w-0 ${
             darkMode
               ? "bg-[#0B1120]/90 border-blue-500/20 shadow-blue-950/20"
               : "bg-white/90 border-slate-200"
@@ -2986,12 +3365,10 @@ doc.text(
             {showFullDashboard && (
               <div className="flex items-center gap-1.5 bg-blue-500/10 p-1 rounded-2xl border border-blue-500/20">
                 <button
-                  onClick={() =>
-                    setIsInvoiceModalOpen(
-                      true
-                    )
-                  }
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
+                  onClick={() => setIsInvoiceModalOpen(true)}
+                  disabled={!isOnline}
+                  title={!isOnline ? "Connect to the internet to create an invoice" : undefined}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${
                     darkMode
                       ? "bg-blue-600 hover:bg-blue-500 text-white"
                       : "bg-blue-600 hover:bg-blue-700 text-white"
@@ -3475,12 +3852,12 @@ doc.text(
 
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
-  onClick={handleExportPDF}
-  className="px-4 py-2.5 rounded-xl border border-blue-500/30 text-blue-500 hover:bg-blue-500/10 font-bold transition flex items-center gap-1.5"
->
-  <Printer size={14} />
-  {t.exportPDF}
-</button>
+                    onClick={handleExportPDF}
+                    className="px-4 py-2.5 rounded-xl border border-blue-500/30 text-blue-500 hover:bg-blue-500/10 font-bold transition flex items-center gap-1.5"
+                  >
+                    <Printer size={14} />
+                    {t.exportPDF}
+                  </button>
 
                   <button
                     onClick={() => {

@@ -1,12 +1,11 @@
 import React, {
 
   useEffect,
-
   useMemo,
-
-  useState,
+useState,
 
 } from "react";
+import { createPortal } from "react-dom";
 
 
 
@@ -142,6 +141,7 @@ type AdmissionAccessProfile = {
   school_branch_id: string | null;
   role_name: string;
   user_id: string;
+  display_name?: string;
 };
 
 const normalizeRole = (role?: string | null) =>
@@ -735,6 +735,15 @@ const Admissions: React.FC = () => {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [accessProfile, setAccessProfile] = useState<AdmissionAccessProfile | null>(null);
   const isSchoolOwner = isSchoolOwnerRole(accessProfile?.role_name);
+  const isManager = normalizeRole(accessProfile?.role_name) === "manager";
+  const idCardSchool = school
+    ? {
+        ...school,
+        // Only a manager's own name is printed as the card signatory.
+        // Owner/registrar/other roles leave this line blank.
+        principal_name: isManager ? (accessProfile?.display_name || "") : "",
+      }
+    : null;
 
 
 
@@ -856,11 +865,22 @@ const Admissions: React.FC = () => {
     const roleRelation = (userProfile as any).roles;
     const roleName = Array.isArray(roleRelation) ? roleRelation[0]?.name : roleRelation?.name;
     if (!roleName) throw new Error("Role-ka account-kaaga lama xaqiijin karo.");
+    const userMetadata = (user.user_metadata || {}) as Record<string, any>;
+    const metadataName = [
+      userMetadata.first_name,
+      userMetadata.second_name,
+      userMetadata.last_name,
+    ].filter(Boolean).join(" ").trim();
+    const displayName =
+      metadataName ||
+      String(userMetadata.full_name || userMetadata.name || "").trim();
+
     const access: AdmissionAccessProfile = {
       school_id: userProfile.school_id,
       school_branch_id: (userProfile as any).school_branch_id || null,
       role_name: roleName,
       user_id: user.id,
+      display_name: displayName,
     };
     if (!isSchoolOwnerRole(roleName) && !["manager", "registrar"].includes(normalizeRole(roleName))) {
       throw new Error("Admission Center waxaa geli kara School Owner, Manager, ama Registrar oo keliya.");
@@ -1484,8 +1504,8 @@ if (loading) {
 
         <div className={`p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
 
-          darkMode ? "bg-gradient-to-r from-blue-950/95 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-50/40 border-blue-200"
-
+          darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
+     
         }`}>
 
           <div className="mx-auto w-full max-w-none space-y-6 animate-pulse">
@@ -2597,7 +2617,7 @@ if (loading) {
 
           student={student}
 
-          school={school}
+          school={idCardSchool || school}
 
           classInfo={student.classInfo} // <--- Halkan ayaad ku daraysaa
 
@@ -2723,11 +2743,15 @@ if (loading) {
 
 
 
-      position: absolute !important;
+      position: fixed !important;
+
+      inset: 0 auto auto 0 !important;
 
       left: 0 !important;
 
       top: 0 !important;
+
+      z-index: 2147483000 !important;
 
 
 
@@ -2795,7 +2819,7 @@ if (loading) {
 
       display: block !important;
 
-      overflow: hidden !important;
+      overflow: visible !important;
 
 
 
@@ -2867,6 +2891,8 @@ if (loading) {
 
        */
 
+      zoom: 1 !important;
+
       transform: scale(0.758) !important;
 
       transform-origin: top left !important;
@@ -2878,10 +2904,6 @@ if (loading) {
 
 
       overflow: hidden !important;
-
-
-
-      box-shadow: none !important;
 
 
 
@@ -3173,199 +3195,166 @@ if (loading) {
 
 
 
-{showPreview && previewStudent && school && (
+{/* FULL PREVIEW MODAL */}
+{showPreview && previewStudent && school &&
+  createPortal(
+    <div
+      className="fixed inset-0 z-[40] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-2 backdrop-blur-md sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          setShowPreview(false);
+        }
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="document-preview-title"
+        className={`my-auto flex max-h-[96dvh] w-full max-w-4xl min-w-0 flex-col overflow-hidden rounded-2xl border shadow-2xl transition-transform sm:max-h-[95vh] sm:rounded-3xl lg:translate-x-[100px] ${
+          darkMode
+            ? "border-blue-500/20 bg-[#111827] text-white shadow-blue-950/40"
+            : "border-slate-200 bg-white text-slate-900 shadow-slate-950/20"
+        }`}
+      >
+        {/* HEADER */}
+        <header
+          className={`relative flex shrink-0 items-center justify-between gap-3 overflow-hidden border-b px-3 py-3 sm:px-5 sm:py-4 ${
+            darkMode
+              ? "border-slate-800 bg-gradient-to-r from-blue-950/50 to-[#111827]"
+              : "border-slate-200 bg-gradient-to-r from-blue-50 to-white"
+          }`}
+        >
+          <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-blue-500/10 blur-3xl" />
 
-  <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="relative min-w-0">
+            <h3
+              id="document-preview-title"
+              className="truncate text-base font-black sm:text-lg"
+            >
+              {documentType === "id"
+                ? t.studentIdCards
+                : t.examTickets}
+              {" — Live Preview"}
+            </h3>
 
-    <div className={`w-full max-w-5xl max-h-[95vh] overflow-y-auto rounded-3xl shadow-2xl border transition-colors ${
+            <p
+              className={`mt-1 truncate text-xs ${
+                darkMode ? "text-slate-400" : "text-slate-500"
+              }`}
+            >
+              {fullStudentName(previewStudent)}
+            </p>
+          </div>
 
-      darkMode ? "bg-[#111827] border-slate-800 text-white" : "bg-white border-slate-200 text-slate-900"
+          <button
+            type="button"
+            onClick={() => setShowPreview(false)}
+            aria-label="Close preview"
+            className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+              darkMode
+                ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <X size={19} />
+          </button>
+        </header>
 
-    }`}>
-
-      {/* Modal Header */}
-
-      <div className={`sticky top-0 z-20 px-5 py-4 backdrop-blur-xl border-b flex items-center justify-between ${
-
-        darkMode ? "bg-[#111827]/90 border-slate-800" : "bg-white/95 border-slate-200"
-
-      }`}>
-
-        <div>
-
-          <h3 className={`font-black ${darkMode ? "text-white" : "text-slate-900"}`}>
-
-            {documentType === "id" ? t.studentIdCards : t.examTickets}
-
-          </h3>
-
-          <p className={`text-xs mt-0.5 ${darkMode ? "text-slate-400" : "text-slate-500"}`}>
-
-            {fullStudentName(previewStudent)}
-
-          </p>
-
+        {/* BODY */}
+        <div
+          className={`min-h-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-5 ${
+            darkMode ? "bg-[#0B1120]" : "bg-slate-100"
+          }`}
+        >
+          <div className="flex min-h-full min-w-0 items-center justify-center py-5 sm:py-7">
+            {documentType === "id" ? (
+              <StudentIdCard
+                student={previewStudent}
+                school={idCardSchool || school}
+                classInfo={previewStudent.classInfo}
+                qrData={[
+                  "MAAMULX-STUDENT-ID",
+                  school.school_code || school.id,
+                  previewStudent.admission_number || previewStudent.id,
+                  fullStudentName(previewStudent),
+                ].join("|")}
+                t={t}
+                language={currentLanguage}
+              />
+            ) : (
+              <ExamTicket
+                student={previewStudent}
+                school={school}
+                exam={currentExam}
+                qrData={[
+                  "MAAMULX-EXAM-TICKET",
+                  school.school_code || school.id,
+                  previewStudent.admission_number || previewStudent.id,
+                  currentExam?.exam_code || currentExam?.id || "",
+                  currentExam?.exam_name || "",
+                ].join("|")}
+                t={t}
+                language={currentLanguage}
+              />
+            )}
+          </div>
         </div>
 
-
-
-        <button
-
-          onClick={() => setShowPreview(false)}
-
-          className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-
-            darkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-
+        {/* FOOTER */}
+        <footer
+          className={`flex shrink-0 items-center justify-between gap-3 border-t px-3 py-3 sm:px-5 ${
+            darkMode
+              ? "border-slate-800 bg-[#111827]"
+              : "border-slate-200 bg-slate-50"
           }`}
-
         >
-
-          <X className="w-5 h-5" />
-
-        </button>
-
-      </div>
-
-
-
-      {/* Modal Content Preview Container */}
-
-      <div className={`p-6 md:p-10 flex justify-center overflow-auto ${
-
-        darkMode ? "bg-[#0B1120]" : "bg-slate-100"
-
-      }`}>
-
-        {documentType === "id" ? (
-
-          <StudentIdCard
-
-            student={previewStudent}
-
-            school={school}
-
-            classInfo={previewStudent.classInfo}
-
-            qrData={[
-
-              "MAAMULX-STUDENT-ID",
-
-              school.school_code || school.id,
-
-              previewStudent.admission_number || previewStudent.id,
-
-              fullStudentName(previewStudent),
-
-            ].join("|")}
-
-            t={t}
-
-            language={currentLanguage}
-
-          />
-
-        ) : (
-
-          <ExamTicket
-
-            student={previewStudent}
-
-            school={school}
-
-            exam={currentExam}
-
-            qrData={[
-
-              "MAAMULX-EXAM-TICKET",
-
-              school.school_code || school.id,
-
-              previewStudent.admission_number || previewStudent.id,
-
-              currentExam?.exam_code || currentExam?.id || "",
-
-              currentExam?.exam_name || "",
-
-            ].join("|")}
-
-            t={t}
-
-            language={currentLanguage}
-
-          />
-
-        )}
-
-      </div>
-
-
-
-      {/* Modal Footer */}
-
-      <div className={`px-5 py-4 border-t flex justify-end gap-3 ${
-
-        darkMode ? "border-slate-800 bg-[#111827]" : "border-slate-200 bg-white"
-
-      }`}>
-
-        <button
-
-          onClick={() => setShowPreview(false)}
-
-          className={`px-5 py-2.5 rounded-xl border font-bold transition-colors ${
-
-            darkMode ? "border-slate-700 hover:bg-slate-800 text-slate-300" : "border-slate-200 hover:bg-slate-50 text-slate-700"
-
-          }`}
-
-        >
-
-          {t.close}
-
-        </button>
-
-
-
-        <button
-
-          onClick={() => {
-
-            setSelectedStudents([previewStudent.id]);
-
-            setShowPreview(false);
-
-
-
-            requestAnimationFrame(() => {
-
-              requestAnimationFrame(() => {
-
-                window.print();
-
-              });
-
-            });
-
-          }}
-
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black"
-
-        >
-
-          <Printer className="w-4 h-4" />
-
-          {t.print}
-
-        </button>
-
-      </div>
-
-    </div>
-
-  </div>
-
-)}
+          <p
+            className={`hidden text-[11px] sm:block ${
+              darkMode ? "text-slate-500" : "text-slate-400"
+            }`}
+          >
+            {documentType === "id"
+              ? t.studentIdCards
+              : t.examTickets}
+          </p>
+
+          <div className="ml-auto flex w-full items-center justify-end gap-2 sm:w-auto sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setShowPreview(false)}
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition sm:flex-none sm:px-5 ${
+                darkMode
+                  ? "border-slate-700 text-slate-300 hover:bg-slate-800"
+                  : "border-slate-200 text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <X size={16} />
+              {t.close}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedStudents([previewStudent.id]);
+                setShowPreview(false);
+
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    window.print();
+                  });
+                });
+              }}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-blue-500/20 transition hover:brightness-110 sm:flex-none sm:px-5"
+            >
+              <Printer size={16} />
+              {t.print}
+            </button>
+          </div>
+        </footer>
+      </section>
+    </div>,
+    document.body
+  )}
 
     </>
 

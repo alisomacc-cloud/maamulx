@@ -88,17 +88,12 @@ export default function RootLayout() {
   const appContext = useApp();
   const navigate = useNavigate();
 
-  // 2. Si uusan koodhku u jabin haddii collapsed uu Context-ka ka maqan yahay:
-  const [localCollapsed, setLocalCollapsed] = useState(false);
+  // Sidebar state-ka waxaa maamula RootLayout.
+  const [collapsed, setCollapsed] = useState(false);
 
-  // Isticmaal kan Context-ka haddii uu joogo, haddii kalena isticmaal Local State-ka
-  const collapsed = appContext?.collapsed !== undefined ? appContext.collapsed : localCollapsed;
-  const setCollapsed = appContext?.setCollapsed || setLocalCollapsed;
-
-  const darkMode = appContext?.darkMode ?? true;
-  const setDarkMode = appContext?.setDarkMode;
-  const language = appContext?.language || "en";
-  const setLanguage = appContext?.setLanguage;
+  // Theme iyo luqaddu waxay ka imanayaan AppContext.
+  const darkMode = appContext.darkMode;
+  const language = appContext.language;
 
   const theme = darkMode ? colors.dark : colors.light;
   const t = translations[language as "en" | "so" | "am"] || translations.en;
@@ -153,14 +148,7 @@ const handleLogout = async () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Navbar Component */}
-        <Navbar
-          darkMode={darkMode}
-          setDarkMode={setDarkMode}
-          lang={language}
-          setLang={setLanguage}
-          t={t}
-          theme={theme}
-        />
+        <Navbar />
 
         {/* Active Page View */}
         <main

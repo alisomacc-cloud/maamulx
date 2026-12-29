@@ -30,7 +30,6 @@ import {
 
 import { useApp } from "../contexts/appContext";
 import { NetworkSensor } from "../components/common/NetworkSensor";
-import { CustomLoader } from "../components/common/CustomLoader";
 
 import {
   Notification,
@@ -816,6 +815,100 @@ const getNotificationIcon = (
 /* ============================================================
    COMPONENT
 ============================================================ */
+
+function NotificationSkeleton({
+  darkMode,
+}: {
+  darkMode: boolean;
+}) {
+  const surface = darkMode
+    ? "bg-slate-700/60"
+    : "bg-slate-200/80";
+
+  return (
+    <div className="animate-pulse divide-y divide-slate-500/10">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <div
+          key={index}
+          className="flex items-start gap-4 p-4 sm:p-5"
+        >
+          <div className={`h-11 w-11 shrink-0 rounded-xl ${surface}`} />
+          <div className="min-w-0 flex-1 space-y-3 pt-1">
+            <div className={`h-3.5 w-2/5 rounded-md ${surface}`} />
+            <div className={`h-3 w-full max-w-2xl rounded-md ${surface}`} />
+            <div className={`h-3 w-4/5 max-w-xl rounded-md ${surface}`} />
+            <div className="flex flex-wrap gap-2 pt-1">
+              <div className={`h-7 w-24 rounded-lg ${surface}`} />
+              <div className={`h-7 w-28 rounded-lg ${surface}`} />
+            </div>
+          </div>
+          <div className={`hidden h-3 w-16 rounded-md sm:block ${surface}`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NotificationPageSkeleton({ darkMode }: { darkMode: boolean }) {
+  const surface = darkMode ? "bg-slate-700/60" : "bg-slate-200/80";
+  const panel = darkMode
+    ? "border-blue-500/30 bg-gradient-to-r from-[#0B1120] via-[#0B1120] to-[#0B1120]"
+    : "border-blue-200 bg-blue-50/70";
+
+  return (
+    <div
+      className={`min-h-screen w-full overflow-x-hidden px-1.5 pt-0 pb-2 sm:px-2 lg:px-3 ${
+        darkMode ? "bg-[#0B1120]" : "bg-[#F8FAFC]"
+      }`}
+    >
+      {/* Skeleton-ka wuxuu raacayaa isla container-ka page-ka dhabta ah */}
+      <div className={`w-full max-w-none rounded-2xl border p-3 shadow-sm sm:p-4 lg:p-5 ${panel}`}>
+        <div className="animate-pulse space-y-4 lg:space-y-5">
+          {/* Header skeleton */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className={`h-12 w-12 shrink-0 rounded-2xl ${surface}`} />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className={`h-3 w-28 rounded ${surface}`} />
+                <div className={`h-7 w-56 max-w-full rounded-lg ${surface}`} />
+                <div className={`h-3 w-72 max-w-full rounded ${surface}`} />
+              </div>
+            </div>
+            <div className={`h-10 w-full rounded-xl sm:w-36 ${surface}`} />
+          </div>
+
+          {/* Stats skeleton: 2 columns on mobile, last odd card spans both */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={index}
+                className={`rounded-2xl border p-4 ${
+                  darkMode ? "border-blue-500/20 bg-[#111827]/90" : "border-blue-500/15 bg-white/95"
+                } ${index === 4 ? "col-span-2 lg:col-span-1" : ""}`}
+              >
+                <div className={`h-3 w-2/3 rounded ${surface}`} />
+                <div className={`mt-4 h-7 w-1/3 rounded ${surface}`} />
+              </div>
+            ))}
+          </div>
+
+          {/* Main content skeleton inside the same page container */}
+          <div className={`overflow-hidden rounded-2xl border ${
+            darkMode ? "border-blue-500/20 bg-[#111827]/80" : "border-blue-500/15 bg-white/90"
+          }`}>
+            <div className="border-b border-slate-500/10 p-3 sm:p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className={`h-10 w-full rounded-xl ${surface}`} />
+                <div className={`h-10 w-full rounded-xl sm:w-32 ${surface}`} />
+              </div>
+            </div>
+            <NotificationSkeleton darkMode={darkMode} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function Notifications() {
   const { darkMode, language } = useApp();
@@ -1761,17 +1854,7 @@ export function Notifications() {
   ========================================================== */
 
   if (authLoading) {
-    return (
-      <div
-        className={`min-h-screen flex items-center justify-center ${
-          darkMode
-            ? "bg-[#0B1120]"
-            : "bg-[#F8FAFC]"
-        }`}
-      >
-        <CustomLoader />
-      </div>
-    );
+    return <NotificationPageSkeleton darkMode={darkMode} />;
   }
 
   /* ==========================================================
@@ -1824,8 +1907,8 @@ export function Notifications() {
   ========================================================== */
 
   return (
-   <div
-      className={`relative min-h-screen p-4 sm:p-6 md:p-8 space-y-6 transition-colors duration-300 overflow-x-hidden font-sans ${
+    <div
+      className={`relative w-full min-w-0 min-h-screen px-1.5 pt-0 pb-2 sm:px-2 lg:px-3 space-y-2 transition-colors duration-300 overflow-x-hidden font-sans ${
         darkMode ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'
       }`}
     >
@@ -1895,9 +1978,36 @@ export function Notifications() {
           </g>
         </svg>
       </div>
+
+      
       <NetworkSensor />
 
-      <div className="relative z-10 max-w-6xl mx-auto space-y-6">
+      {!online && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`relative z-10 flex items-start gap-3 rounded-xl border px-4 py-3 text-xs ${
+            darkMode
+              ? "border-amber-500/25 bg-amber-500/10 text-amber-200"
+              : "border-amber-200 bg-amber-50 text-amber-800"
+          }`}
+        >
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-bold">{t.offline}</p>
+            <p className="mt-0.5 opacity-80">{t.networkOffline}</p>
+          </div>
+          <span className="ml-auto shrink-0 rounded-full border border-current/20 px-2 py-1 text-[9px] font-black uppercase tracking-wider">
+            Local cache
+          </span>
+        </div>
+      )}
+
+      
+<div className={`w-full max-w-none p-3 sm:p-4 lg:p-5 space-y-4 lg:space-y-5 rounded-2xl border shadow-sm relative overflow-hidden -mt-1 ${
+        darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
+      }`}>
+      <div className="relative z-10 w-full min-w-0 max-w-none mx-auto space-y-4">
         {/* ====================================================
             HEADER
         ==================================================== */}
@@ -2149,6 +2259,17 @@ export function Notifications() {
             STAT CARDS
         ==================================================== */}
 
+        {loading && notifications.length === 0 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 animate-pulse">
+            {Array.from({ length: canSeePlatform ? 5 : 4 }).map((_, index, items) => (
+              <div key={index} className={`${cardClassName} p-4 space-y-3 ${index === items.length - 1 && items.length % 2 === 1 ? "col-span-2 lg:col-span-1" : ""}`}>
+
+                <div className={`h-2.5 w-2/3 rounded ${darkMode ? "bg-slate-700" : "bg-slate-200"}`} />
+                <div className={`h-7 w-1/3 rounded ${darkMode ? "bg-slate-700" : "bg-slate-200"}`} />
+              </div>
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           {[
             [
@@ -2195,10 +2316,10 @@ export function Notifications() {
               count,
               Icon,
               iconClass,
-            ]) => (
+            ], index, items) => (
               <div
                 key={String(label)}
-                className={`${cardClassName} p-4`}
+                className={`${cardClassName} p-4 ${index === items.length - 1 && items.length % 2 === 1 ? "col-span-2 lg:col-span-1" : ""}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -2226,6 +2347,7 @@ export function Notifications() {
             )
           )}
         </div>
+        )}
 
         {/* ====================================================
             SEARCH + FILTER
@@ -2368,11 +2490,14 @@ export function Notifications() {
                   : t.title}
               </h2>
 
-              <p className="text-[11px] text-slate-400 mt-1">
-                {
-                  filteredNotifications.length
-                }{" "}
-                {t.notificationsCount}
+              <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-2">
+                {filteredNotifications.length} {t.notificationsCount}
+                {loading && notifications.length > 0 && (
+                  <span className="inline-flex items-center gap-1 text-blue-400">
+                    <Loader2 size={11} className="animate-spin" />
+                    {t.loading}
+                  </span>
+                )}
               </p>
             </div>
 
@@ -2410,14 +2535,8 @@ export function Notifications() {
                 : "divide-slate-200"
             }`}
           >
-            {loading ? (
-              <div className="py-20 flex flex-col items-center justify-center">
-                <CustomLoader />
-
-                <p className="mt-4 text-xs text-slate-400">
-                  {t.loading}
-                </p>
-              </div>
+            {loading && notifications.length === 0 ? (
+              <NotificationSkeleton darkMode={darkMode} />
             ) : filteredNotifications.length ===
               0 ? (
               <div className="py-20 px-6 text-center">
@@ -2786,6 +2905,7 @@ export function Notifications() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

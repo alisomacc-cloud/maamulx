@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../../../packages/auth/supabaseClient';
+import { supabase } from '../lib/supabase';
 import { Utensils, Plus, Search, Edit, Trash2, CheckCircle2, X, Loader2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 

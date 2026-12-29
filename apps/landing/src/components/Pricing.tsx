@@ -1,13 +1,19 @@
-import { useEffect, useState } from "react";
+
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  Check,
-  Sparkles,
   ArrowRight,
   MessageCircle,
   Loader2,
   ShieldCheck,
   Zap,
+  Crown,
+  Building2,
+  Infinity,
+  AlertCircle,
+  RefreshCw,
+  Sparkles,
+  Check,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -16,45 +22,65 @@ type PricingPlan = {
   plan_name: string;
   amount: number;
   description: string | null;
-  features: string[];
+  features: any;
   is_active: boolean;
   billing_period: string;
+  duration_days: number;
   trial_days: number;
   is_popular: boolean;
   sort_order: number;
   currency: string;
+  max_users?: number | null;
+  max_branches?: number | null;
+  max_students?: number | null;
+  max_staff?: number | null;
 };
 
-type Business = {
-  id: string;
-  name: string;
-  business_type: string;
-  subscription_plan: string | null;
-  subscription_expires_at: string | null;
+const SCHOOL_APP_URL =
+  import.meta.env.VITE_SCHOOL_APP_URL || "http://localhost:5171";
+
+const formatAmount = (amount: number) =>
+  Number(amount || 0).toLocaleString("en-US");
+
+const getBillingLabel = (period: string) => {
+  switch (period?.toLowerCase()) {
+    case "monthly":
+      return "/ month";
+    case "yearly":
+    case "annual":
+      return "/ year";
+    case "lifetime":
+      return "one-time payment";
+    case "custom":
+      return "Tailored pricing";
+    default:
+      return period ? `/ ${period}` : "";
+  }
+};
+
+const getPlanIcon = (planName: string) => {
+  const name = planName.toLowerCase();
+
+  if (name.includes("lifetime")) return Infinity;
+  if (name.includes("premium")) return Crown;
+  if (name.includes("medium")) return Zap;
+  if (name.includes("standard")) return Building2;
+
+  return ShieldCheck;
 };
 
 export default function Pricing() {
   const [plans, setPlans] = useState<PricingPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectingPlan, setSelectingPlan] = useState<string | null>(null);
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [businessId, setBusinessId] = useState<string | null>(null);
+
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
-  /*
-   * -------------------------------------------------------
-   * LOAD PLANS
-   * -------------------------------------------------------
-   */
-
-  useEffect(() => {
-    loadPlans();
-    loadBusiness();
-  }, []);
-
-  const loadPlans = async () => {
+  const loadPlans = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -68,112 +94,97 @@ export default function Pricing() {
           features,
           is_active,
           billing_period,
+          duration_days,
           trial_days,
           is_popular,
           sort_order,
-          currency
+          currency,
+          max_users,
+          max_branches,
+          max_students,
+          max_staff
         `)
         .eq("is_active", true)
-        .order("sort_order", { ascending: true });
+        .eq("is_school_plan", true)
+        .order("sort_order", { ascending: true })
+        .order("amount", { ascending: true });
 
-      if (error) {
-        console.error("Failed to load pricing plans:", error);
-        setMessage({
-          type: "error",
-          text: "Unable to load pricing plans.",
-        });
-        return;
-      }
+      if (error) throw error;
 
-      const formattedPlans: PricingPlan[] = (data || []).map((plan) => ({
+      const formattedPlans: PricingPlan[] = (data || []).map((plan: any) => ({
         ...plan,
-        features: Array.isArray(plan.features) ? plan.features : [],
+        amount: Number(plan.amount || 0),
         billing_period: plan.billing_period || "monthly",
-        trial_days: plan.trial_days ?? 60,
-        is_popular: plan.is_popular ?? false,
-        sort_order: plan.sort_order ?? 0,
+        duration_days: Number(plan.duration_days || 0),
+        trial_days: Number(plan.trial_days || 0),
+        is_popular: Boolean(plan.is_popular),
+        sort_order: Number(plan.sort_order || 0),
         currency: plan.currency || "ETB",
       }));
 
       setPlans(formattedPlans);
-    } catch (error) {
-      console.error(error);
+      setMessage(null);
+    } catch (error: any) {
+      console.error("Failed to load subscription plans:", error);
 
       setMessage({
         type: "error",
-        text: "Something went wrong while loading pricing.",
+        text:
+          error?.message ||
+          "We couldn't load the available plans. Please try again.",
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  /*
-   * -------------------------------------------------------
-   * LOAD BUSINESS
-   * -------------------------------------------------------
-   *
-   * We first check the authenticated user's users table.
-   */
-
-  const loadBusiness = async () => {
+  const loadBusiness = useCallback(async () => {
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) {
-        return;
-      }
+      if (!user) return;
 
       const { data, error } = await supabase
         .from("users")
-        .select(`
-          business_id,
-          businesses (
-            id,
-            name,
-            business_type,
-            subscription_plan,
-            subscription_expires_at
-          )
-        `)
+        .select("business_id")
         .eq("id", user.id)
         .maybeSingle();
 
       if (error) {
-        console.error("Failed to load business:", error);
+        console.error("Business lookup error:", error);
         return;
       }
 
-      if (data?.businesses) {
-        setBusiness(data.businesses as unknown as Business);
-      }
+      setBusinessId(data?.business_id || null);
     } catch (error) {
       console.error("Business loading error:", error);
     }
-  };
+  }, []);
 
-  /*
-   * -------------------------------------------------------
-   * GET BUSINESS ID
-   * -------------------------------------------------------
-   *
-   * Supports your existing school setup flow as well.
-   */
+  useEffect(() => {
+    let mounted = true;
+
+    const initialize = async () => {
+      await Promise.all([loadPlans(), loadBusiness()]);
+    };
+
+    void initialize();
+
+    return () => {
+      mounted = false;
+    };
+  }, [loadPlans, loadBusiness]);
 
   const getBusinessId = async (): Promise<string | null> => {
-    if (business?.id) {
-      return business.id;
-    }
+    if (businessId) return businessId;
 
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user) {
-      return null;
-    }
+    if (!user) return null;
 
     const { data, error } = await supabase
       .from("users")
@@ -182,202 +193,44 @@ export default function Pricing() {
       .maybeSingle();
 
     if (error) {
-      console.error(error);
+      console.error("Business lookup error:", error);
       return null;
     }
 
-    return data?.business_id || null;
+    const id = data?.business_id || null;
+
+    if (id) setBusinessId(id);
+
+    return id;
   };
-
-  /*
-   * -------------------------------------------------------
-   * ADD MONTHS
-   * -------------------------------------------------------
-   */
-
-  const addDays = (date: Date, days: number) => {
-    const result = new Date(date);
-    result.setDate(result.getDate() + days);
-    return result;
-  };
-
-  /*
-   * -------------------------------------------------------
-   * SELECT PLAN
-   * -------------------------------------------------------
-   */
 
   const handleSelectPlan = async (plan: PricingPlan) => {
     setMessage(null);
 
-    /*
-     * Enterprise
-     */
-
-    if (plan.billing_period === "custom") {
-      window.location.href = "/contact";
-
-      return;
-    }
-
     try {
       setSelectingPlan(plan.id);
 
-      const businessId = await getBusinessId();
-
-      /*
-       * No business yet
-       *
-       * Send user to school setup.
-       */
-
-      if (!businessId) {
-        window.location.href = `/school/setup?plan=${encodeURIComponent(
-          plan.plan_name
-        )}&plan_id=${encodeURIComponent(plan.id)}`;
-
+      if (plan.billing_period === "custom") {
+        window.location.href = "/contact";
         return;
       }
 
-      /*
-       * Check if business already has an active subscription.
-       */
+      const selectedBusinessId = await getBusinessId();
 
-      const now = new Date();
-
-      const { data: existingSubscription, error: subscriptionCheckError } =
-        await supabase
-          .from("subscriptions")
-          .select(`
-            id,
-            plan_name,
-            status,
-            end_date
-          `)
-          .eq("business_id", businessId)
-          .eq("status", "approved")
-          .gt("end_date", now.toISOString())
-          .order("end_date", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-      if (subscriptionCheckError) {
-        console.error(subscriptionCheckError);
-      }
-
-      /*
-       * If already subscribed, don't create duplicate trial.
-       */
-
-      if (existingSubscription) {
-        setMessage({
-          type: "error",
-          text: `Your business already has an active ${existingSubscription.plan_name} subscription.`,
-        });
-
-        return;
-      }
-
-      /*
-       * ---------------------------------------------------
-       * 2 MONTH FREE TRIAL
-       * ---------------------------------------------------
-       */
-
-      const startDate = new Date();
-
-      const trialDays =
-        plan.trial_days && plan.trial_days > 0
-          ? plan.trial_days
-          : 60;
-
-      const endDate = addDays(startDate, trialDays);
-
-      /*
-       * Create subscription
-       */
-
-      const { error: insertError } = await supabase
-        .from("subscriptions")
-        .insert({
-          business_id: businessId,
-          plan_name: plan.plan_name,
-          amount: plan.amount,
-          payment_method: "trial",
-          transaction_id: `TRIAL-${Date.now()}`,
-          status: "approved",
-          start_date: startDate.toISOString(),
-          end_date: endDate.toISOString(),
-        });
-
-      if (insertError) {
-        console.error("Subscription creation error:", insertError);
-
-        setMessage({
-          type: "error",
-          text: insertError.message || "Unable to start your free trial.",
-        });
-
-        return;
-      }
-
-      /*
-       * Update business
-       */
-
-      const { error: businessUpdateError } = await supabase
-        .from("businesses")
-        .update({
-          subscription_plan: plan.plan_name,
-          subscription_expires_at: endDate.toISOString(),
-          status: "active",
-        })
-        .eq("id", businessId);
-
-      if (businessUpdateError) {
-        console.error(
-          "Business subscription update error:",
-          businessUpdateError
-        );
-
-        setMessage({
-          type: "error",
-          text: "Trial created, but business subscription status could not be updated.",
-        });
-
-        return;
-      }
-
-      /*
-       * Success
-       */
-
-      setMessage({
-        type: "success",
-        text: `${plan.plan_name} selected successfully. Your first ${Math.round(
-          trialDays / 30
-        )} months are FREE.`,
+      const planParams = new URLSearchParams({
+        plan: plan.plan_name,
+        plan_id: plan.id,
       });
 
-      setBusiness((previous) =>
-        previous
-          ? {
-              ...previous,
-              subscription_plan: plan.plan_name,
-              subscription_expires_at: endDate.toISOString(),
-            }
-          : previous
-      );
+      if (!selectedBusinessId) {
+        window.location.href = `/school/setup?${planParams.toString()}`;
+        return;
+      }
 
-      /*
-       * Redirect to School ERP
-       */
-
-      setTimeout(() => {
-        window.location.href =
-          import.meta.env.VITE_SCHOOL_APP_URL ||
-          "http://localhost:5171";
-      }, 1200);
+      // Payment and subscription activation remain in the
+      // official manual payment and platform approval workflow.
+      window.location.href =
+        `${SCHOOL_APP_URL}/subscription?${planParams.toString()}`;
     } catch (error) {
       console.error("Plan selection error:", error);
 
@@ -385,28 +238,24 @@ export default function Pricing() {
         type: "error",
         text: "Something went wrong. Please try again.",
       });
-    } finally {
+
       setSelectingPlan(null);
     }
   };
 
-  /*
-   * -------------------------------------------------------
-   * LOADING
-   * -------------------------------------------------------
-   */
+  const maxTrialDays = Math.max(
+    0,
+    ...plans.map((plan) => plan.trial_days || 0)
+  );
 
   if (loading) {
     return (
-      <section className="relative overflow-hidden bg-slate-50 py-28 sm:py-32">
-        <div className="mx-auto flex max-w-7xl items-center justify-center px-6">
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
-            <Loader2 className="animate-spin text-blue-600" size={20} />
-
-            <span className="text-sm font-semibold text-slate-600">
-              Loading plans...
-            </span>
-          </div>
+      <section className="flex min-h-[350px] items-center justify-center bg-slate-50 px-5">
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <Loader2 className="animate-spin text-blue-600" size={20} />
+          <span className="text-sm font-semibold text-slate-600">
+            Loading subscription plans...
+          </span>
         </div>
       </section>
     );
@@ -415,354 +264,290 @@ export default function Pricing() {
   return (
     <section
       id="pricing"
-      className="relative overflow-hidden bg-slate-50 py-28 sm:py-32"
+      className="relative isolate overflow-hidden bg-[#F8FAFC] py-12 sm:py-16 lg:py-20"
     >
-      {/* =====================================================
-          BACKGROUND
-      ====================================================== */}
+      {/* Background */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -top-40 left-1/2 h-[450px] w-[750px] -translate-x-1/2 rounded-full bg-blue-100/70 blur-[120px]" />
 
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-0 h-[450px] w-[800px] -translate-x-1/2 rounded-full bg-blue-100/60 blur-3xl" />
+        <div className="absolute bottom-0 right-0 h-[300px] w-[300px] rounded-full bg-orange-100/40 blur-[100px]" />
 
         <div
-          className="absolute inset-0 opacity-40"
+          className="absolute inset-0 opacity-30"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(37,99,235,0.03) 1px, transparent 1px), linear-gradient(90deg,rgba(37,99,235,0.03) 1px, transparent 1px)",
+              "linear-gradient(rgba(37,99,235,0.035) 1px, transparent 1px), linear-gradient(90deg,rgba(37,99,235,0.035) 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
 
-        {/* =====================================================
-            HEADING
-        ====================================================== */}
-
+        {/* Compact Heading */}
         <motion.div
-          initial={{ opacity: 0, y: 25 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
+          transition={{ duration: 0.5 }}
           className="mx-auto max-w-3xl text-center"
         >
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-600">
-            <Sparkles size={15} />
-
-            Launch offer
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-4 py-2 text-[11px] font-extrabold uppercase tracking-wider text-blue-700 shadow-sm">
+            <Sparkles size={14} className="text-orange-500" />
+            MaamulX Subscription Plans
           </div>
 
-          <h2 className="text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
-            Simple pricing.
-
-            <span className="block bg-gradient-to-r from-blue-600 via-indigo-600 to-orange-500 bg-clip-text text-transparent">
-              Powerful possibilities.
+          <h2 className="text-3xl font-black leading-tight tracking-tight text-slate-950 sm:text-4xl lg:text-5xl">
+            Simple plans.
+            <span className="ml-2 bg-gradient-to-r from-blue-600 to-orange-500 bg-clip-text text-transparent">
+              Bigger growth.
             </span>
           </h2>
 
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-            Choose the plan that fits your school and start managing smarter
-            with MaamulX.
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+            Choose the right plan and manage your organization with confidence.
           </p>
 
-          {/* =================================================
-              FREE TRIAL
-          ================================================= */}
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="mx-auto mt-7 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 py-2.5 text-sm font-extrabold text-emerald-700 shadow-sm"
-          >
-            <Sparkles size={16} />
-
-            Get your first 2 months FREE
-          </motion.div>
+          {maxTrialDays > 0 && (
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700">
+              <Sparkles size={14} />
+              Up to {maxTrialDays} days free trial
+            </div>
+          )}
         </motion.div>
 
-        {/* =====================================================
-            MESSAGE
-        ====================================================== */}
-
+        {/* Error Message */}
         {message && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`mx-auto mt-8 max-w-2xl rounded-2xl border px-5 py-4 text-center text-sm font-semibold ${
-              message.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-red-200 bg-red-50 text-red-700"
-            }`}
+            className="mx-auto mt-6 flex max-w-2xl items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
           >
-            {message.text}
+            <AlertCircle size={18} className="shrink-0" />
+            <span className="flex-1">{message.text}</span>
+            <button
+              type="button"
+              onClick={() => setMessage(null)}
+              aria-label="Close message"
+            >
+              ×
+            </button>
           </motion.div>
         )}
 
-        {/* =====================================================
-            PRICING CARDS
-        ====================================================== */}
+        {/* No Plans */}
+        {plans.length === 0 ? (
+          <div className="mx-auto mt-10 max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <ShieldCheck size={32} className="mx-auto text-blue-500" />
 
-        <div className="mx-auto mt-16 grid max-w-6xl gap-6 lg:grid-cols-3">
+            <h3 className="mt-4 text-lg font-extrabold text-slate-900">
+              Plans are being updated
+            </h3>
 
-          {plans.map((plan, index) => {
-            const isEnterprise =
-              plan.billing_period === "custom";
+            <p className="mt-2 text-sm text-slate-500">
+              Our subscription plans are currently unavailable.
+            </p>
 
-            const isSelecting =
-              selectingPlan === plan.id;
+            <button
+              onClick={() => void loadPlans()}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+            >
+              <RefreshCw size={16} />
+              Try again
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Compact Plan Cards */}
+            <div
+              className={`mx-auto mt-10 grid w-full items-stretch gap-4 ${
+                plans.length === 1
+                  ? "max-w-sm grid-cols-1"
+                  : plans.length === 2
+                  ? "max-w-3xl grid-cols-1 sm:grid-cols-2"
+                  : plans.length === 3
+                  ? "max-w-6xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                  : "max-w-[1500px] grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              }`}
+            >
+              {plans.map((plan, index) => {
+                const isCustom = plan.billing_period === "custom";
+                const isLifetime = plan.billing_period === "lifetime";
+                const isPopular = plan.is_popular;
+                const isSelecting = selectingPlan === plan.id;
+                const PlanIcon = getPlanIcon(plan.plan_name);
 
-            return (
-              <motion.div
-                key={plan.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  duration: 0.6,
-                  delay: index * 0.1,
-                }}
-                className={`relative rounded-3xl bg-white p-7 ${
-                  plan.is_popular
-                    ? "border-2 border-blue-600 shadow-2xl shadow-blue-600/10"
-                    : "border border-slate-200 shadow-sm"
-                }`}
-              >
+                const limits = [
+                  { label: "Users", value: plan.max_users },
+                  { label: "Branches", value: plan.max_branches },
+                  { label: "Students", value: plan.max_students },
+                  { label: "Staff", value: plan.max_staff },
+                ];
 
-                {/* =================================================
-                    POPULAR
-                ================================================== */}
+                return (
+                  <motion.article
+                    key={plan.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{
+                      duration: 0.4,
+                      delay: index * 0.06,
+                    }}
+                    className={`group relative flex min-w-0 flex-col rounded-2xl bg-white p-5 transition-all duration-300 hover:-translate-y-1 sm:p-6 ${
+                      isPopular
+                        ? "border-2 border-blue-600 shadow-xl shadow-blue-600/10"
+                        : "border border-slate-200 shadow-md shadow-slate-200/50 hover:border-blue-300 hover:shadow-lg"
+                    }`}
+                  >
+                    {/* Popular */}
+                    {isPopular && (
+                      <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
+                        <div className="flex items-center gap-1 rounded-full bg-blue-600 px-4 py-1.5 text-[9px] font-black tracking-wider text-white shadow-lg">
+                          <Zap size={11} />
+                          MOST POPULAR
+                        </div>
+                      </div>
+                    )}
 
-                {plan.is_popular && (
-                  <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
-                    <div className="flex items-center gap-1 rounded-full bg-blue-600 px-4 py-2 text-xs font-black text-white shadow-lg shadow-blue-600/25">
-                      <Zap size={12} />
+                    {/* Header */}
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="min-w-0 break-words text-lg font-black text-slate-950 sm:text-xl">
+                        {plan.plan_name}
+                      </h3>
 
-                      MOST POPULAR
+                      <div
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                          isPopular
+                            ? "bg-blue-600 text-white"
+                            : "bg-blue-50 text-blue-600"
+                        }`}
+                      >
+                        <PlanIcon size={20} />
+                      </div>
                     </div>
-                  </div>
-                )}
 
-                {/* =================================================
-                    PLAN NAME
-                ================================================== */}
+                    {/* Short Description */}
+                    {plan.description && (
+                      <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-slate-500">
+                        {plan.description}
+                      </p>
+                    )}
 
-                <div className="pt-2">
+                    {/* Price */}
+                    <div className="mt-4">
+                      {isCustom ? (
+                        <div className="text-3xl font-black text-slate-950">
+                          Custom
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <span className="text-xs font-bold text-slate-500">
+                              {plan.currency}
+                            </span>
 
-                  <h3 className="text-xl font-extrabold text-slate-950">
-                    {plan.plan_name}
-                  </h3>
+                            <span className="text-3xl font-black tracking-tight text-slate-950">
+                              {formatAmount(plan.amount)}
+                            </span>
+                          </div>
 
-                  <p className="mt-2 min-h-[48px] text-sm leading-6 text-slate-500">
-                    {plan.description}
-                  </p>
+                          <p className="mt-1 text-[11px] font-semibold text-slate-500">
+                            {getBillingLabel(plan.billing_period)}
+                          </p>
+                        </>
+                      )}
 
-                </div>
-
-                {/* =================================================
-                    PRICE
-                ================================================== */}
-
-                <div className="mt-7">
-
-                  {isEnterprise ? (
-                    <div className="text-4xl font-black text-slate-950">
-                      Custom
+                      {isLifetime && (
+                        <div className="mt-2 inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1.5 text-[10px] font-bold text-orange-700">
+                          <Infinity size={13} />
+                          Pay once. Own for life.
+                        </div>
+                      )}
                     </div>
-                  ) : (
-                    <div className="flex items-end gap-1">
 
-                      <span className="text-sm font-semibold text-slate-500">
-                        {plan.currency}
-                      </span>
+                    {/* Compact Limits */}
+                    <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3">
+                      {limits.map(({ label, value }) => (
+                        <div
+                          key={label}
+                          className="flex items-center justify-between gap-2 border-b border-slate-200/70 py-1.5 last:border-0"
+                        >
+                          <span className="text-[11px] text-slate-500">
+                            {label}
+                          </span>
 
-                      <span className="text-4xl font-black text-slate-950">
-                        {Number(plan.amount).toLocaleString()}
-                      </span>
-
-                      <span className="mb-1 text-sm text-slate-500">
-                        / month
-                      </span>
-
+                          <strong className="text-xs font-extrabold text-slate-900">
+                            {value == null
+                              ? "Unlimited"
+                              : Number(value).toLocaleString()}
+                          </strong>
+                        </div>
+                      ))}
                     </div>
-                  )}
 
-                  {/* =================================================
-                      TRIAL BADGE
-                  ================================================== */}
+                    {/* Trial */}
+                    {plan.trial_days > 0 && (
+                      <div className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+                        <Check size={13} />
+                        {plan.trial_days}-day free trial
+                      </div>
+                    )}
 
-                  {plan.trial_days > 0 && (
-                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-                      <Sparkles size={13} />
-
-                      {plan.trial_days >= 60
-                        ? "2 months free to start"
-                        : `${plan.trial_days} days free to start`}
-                    </div>
-                  )}
-
-                </div>
-
-                {/* =================================================
-                    BUTTON
-                ================================================== */}
-
-                <button
-                  onClick={() => handleSelectPlan(plan)}
-                  disabled={isSelecting}
-                  className={`group mt-7 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-70 ${
-                    plan.is_popular
-                      ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700"
-                      : "border border-slate-200 bg-white text-slate-900 hover:border-blue-200 hover:bg-blue-50"
-                  }`}
-                >
-
-                  {isSelecting ? (
-                    <>
-                      <Loader2
-                        size={17}
-                        className="animate-spin"
-                      />
-
-                      Starting...
-                    </>
-                  ) : (
-                    <>
-                      {isEnterprise
-                        ? "Talk to us"
-                        : "Start for free"}
-
-                      <ArrowRight
-                        size={17}
-                        className="transition-transform group-hover:translate-x-1"
-                      />
-                    </>
-                  )}
-
-                </button>
-
-                {/* =================================================
-                    DIVIDER
-                ================================================== */}
-
-                <div className="my-7 h-px bg-slate-100" />
-
-                <p className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  What's included
-                </p>
-
-                {/* =================================================
-                    FEATURES
-                ================================================== */}
-
-                <div className="space-y-3.5">
-
-                  {plan.features.map((feature, featureIndex) => (
-                    <div
-                      key={`${plan.id}-${featureIndex}`}
-                      className="flex items-start gap-3 text-sm text-slate-600"
+                    {/* CTA */}
+                    <button
+                      type="button"
+                      onClick={() => void handleSelectPlan(plan)}
+                      disabled={Boolean(selectingPlan)}
+                      className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-extrabold transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
+                        isPopular
+                          ? "bg-blue-600 text-white shadow-md shadow-blue-600/20 hover:bg-blue-700"
+                          : "border border-slate-200 bg-slate-50 text-slate-900 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                      }`}
                     >
+                      {isSelecting ? (
+                        <>
+                          <Loader2 size={15} className="animate-spin" />
+                          Redirecting...
+                        </>
+                      ) : (
+                        <>
+                          {isCustom ? "Talk to our team" : "Choose plan"}
+                          <ArrowRight
+                            size={15}
+                            className="transition-transform group-hover:translate-x-1"
+                          />
+                        </>
+                      )}
+                    </button>
 
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50">
-                        <Check
-                          size={12}
-                          strokeWidth={3}
-                          className="text-emerald-600"
-                        />
-                      </span>
-
-                      <span>
-                        {feature}
-                      </span>
-
+                    {/* Small Trust Footer */}
+                    <div className="mt-4 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-3 text-[10px] font-medium text-slate-400">
+                      <ShieldCheck size={13} className="text-emerald-500" />
+                      Secure payments & support
                     </div>
-                  ))}
+                  </motion.article>
+                );
+              })}
+            </div>
 
-                </div>
+            {/* Short Contact */}
+            <div className="mt-8 text-center">
+              <p className="text-xs text-slate-500">
+                Need help choosing a plan?
+              </p>
 
-                {/* =================================================
-                    SECURITY
-                ================================================== */}
-
-                <div className="mt-7 flex items-center gap-2 border-t border-slate-100 pt-5 text-xs font-medium text-slate-400">
-                  <ShieldCheck
-                    size={15}
-                    className="text-emerald-500"
-                  />
-
-                  Secure setup & support
-                </div>
-
-              </motion.div>
-            );
-          })}
-
-        </div>
-
-        {/* =====================================================
-            BOTTOM REASSURANCE
-        ====================================================== */}
-
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="mx-auto mt-12 flex max-w-4xl flex-col items-center justify-center gap-4 text-center sm:flex-row"
-        >
-
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
-            <Check
-              size={16}
-              className="text-emerald-500"
-            />
-
-            No credit card required
-          </div>
-
-          <span className="hidden text-slate-300 sm:block">
-            •
-          </span>
-
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
-            <Check
-              size={16}
-              className="text-emerald-500"
-            />
-
-            2 months free
-          </div>
-
-          <span className="hidden text-slate-300 sm:block">
-            •
-          </span>
-
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
-            <Check
-              size={16}
-              className="text-emerald-500"
-            />
-
-            Setup support included
-          </div>
-
-          <span className="hidden text-slate-300 sm:block">
-            •
-          </span>
-
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-500">
-            <MessageCircle
-              size={16}
-              className="text-blue-500"
-            />
-
-            Local support
-          </div>
-
-        </motion.div>
-
+              <a
+                href="mailto:hello@maamulx.com"
+                className="mt-2 inline-flex items-center gap-2 text-sm font-bold text-blue-600 transition hover:text-blue-800"
+              >
+                <MessageCircle size={16} />
+                Talk to our team
+                <ArrowRight size={14} />
+              </a>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

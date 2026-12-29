@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import schoolDashboard from "../assets/school-dashboard.jpg";
+import nowDashboard from "../assets/now.webp";
 
 export default function Hero() {
   return (

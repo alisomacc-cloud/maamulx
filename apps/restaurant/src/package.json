@@ -4,11 +4,11 @@ cat << 'EOF' > apps/restaurant/package.json
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
-  },
+ "scripts": {
+  "dev": "vite",
+  "build": "tsc && vite build",
+  "preview": "vite preview"
+},
   "dependencies": {
     "@maamulx/auth": "*",
     "react": "^18.2.0",

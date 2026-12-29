@@ -32,7 +32,22 @@ type SchoolClass = AnyRecord & { id: string; class_name?: string; school_id?: st
 
 type Subject = AnyRecord & { id: string; subject_name?: string; school_id?: string; school_branch_id?: string | null; status?: string };
 
-type Assignment = AnyRecord & { id: string; teacher_id: string; class_id: string; subject_id: string; school_id: string; school_branch_id: string };
+type SchoolSettings = {
+  academic_year: string | null;
+  calendar_system: 'ethiopian' | 'gregorian' | string;
+  calendar_type: 'ETH' | 'GRE' | string | null;
+};
+
+type Assignment = AnyRecord & {
+  id: string;
+  teacher_id: string;
+  class_id: string;
+  subject_id: string;
+  school_id: string;
+  school_branch_id: string;
+  academic_year: string;
+  is_acting_head?: boolean;
+};
 
 
 
@@ -77,7 +92,15 @@ const translations: Record<Language, Record<string, string>> = {
     chooseBranch: 'Choose branch', ownerScope: 'School-wide view', managerScope: 'Your assigned branch only',
 
     unassigned: 'Not assigned', lessons: 'Teaching assignments', close: 'Close', loadFailed: 'Some data could not be loaded. Check the database tables and permissions.',
-
+// en
+selectClassesHint: 'Tick the checkbox beside each class. Select up to 3 classes.',
+selectActingHeadClass: 'Choose a class for Acting Class Head',
+actingHeadClassLabel: 'Acting Class Head class',
+noActingHead: 'No Acting Class Head',
+maxThreeClasses: 'You can select a maximum of 3 classes.',
+sameSubjectHint: 'The selected subject will be assigned to every selected class.',
+actingHead: 'Acting Class Head',
+actingHeadHint: 'Mark this teacher as Acting Class Head for this class.',
   },
 
   so: {
@@ -119,7 +142,15 @@ const translations: Record<Language, Record<string, string>> = {
     chooseBranch: 'Dooro laan', ownerScope: 'Dhammaan laamaha dugsiga', managerScope: 'Kaliya laanta laguu xilsaaray',
 
     unassigned: 'Lama qoondeyn', lessons: 'Qoondeynta waxbaridda', close: 'Xir', loadFailed: 'Qaar ka mid ah xogta lama soo gelin. Hubi tables-ka iyo permissions-ka database-ka.',
-
+// so
+selectClassesHint: 'Calaamadee sanduuqa fasalka aad rabto. Waxaad dooran kartaa ilaa 3 fasal.',
+selectActingHeadClass: 'Dooro fasalka uu ka noqonayo ku-simaha madaxa',
+actingHeadClassLabel: 'Fasalka Ku-simaha Madaxa',
+noActingHead: 'Ha dooran ku-sime madaxeed',
+maxThreeClasses: 'Waxaad dooran kartaa ugu badnaan 3 fasal.',
+sameSubjectHint: 'Maaddada aad doorato waxaa loo qoondeynayaa dhammaan fasallada aad dooratay.',
+actingHead: 'Ku-simaha Madaxa Fasalka',
+actingHeadHint: 'Macallinkan u calaamadee ku-simaha madaxa fasalkan.',
   },
 
   am: {
@@ -161,7 +192,15 @@ const translations: Record<Language, Record<string, string>> = {
     chooseBranch: 'ቅርንጫፍ ይምረጡ', ownerScope: 'የትምህርት ቤቱ ሁሉም ቅርንጫፎች', managerScope: 'የተመደበልዎት ቅርንጫፍ ብቻ',
 
     unassigned: 'ያልተመደበ', lessons: 'የማስተማር ምደባዎች', close: 'ዝጋ', loadFailed: 'አንዳንድ መረጃ አልተጫነም። የዳታቤዝ ሰንጠረዦችንና ፈቃዶችን ያረጋግጡ።',
-
+// am
+selectClassesHint: 'የሚፈልጉትን ክፍል ሳጥን ይምረጡ። እስከ 3 ክፍሎች መምረጥ ይችላሉ።',
+selectActingHeadClass: 'ተጠባባቂ ኃላፊ የሚሆንበትን ክፍል ይምረጡ',
+actingHeadClassLabel: 'የተጠባባቂ ኃላፊ ክፍል',
+noActingHead: 'ተጠባባቂ ኃላፊ አይምረጡ',
+maxThreeClasses: 'ከፍተኛው 3 ክፍሎችን ብቻ መምረጥ ይችላሉ።',
+sameSubjectHint: 'የመረጡት ትምህርት ለሁሉም የተመረጡ ክፍሎች ይመደባል።',
+actingHead: 'የክፍል ተጠባባቂ ኃላፊ',
+actingHeadHint: 'ይህን መምህር የዚህ ክፍል ተጠባባቂ ኃላፊ እንደሆነ ይምረጡ።',
   },
 
 };
@@ -197,6 +236,8 @@ type TeacherAssignmentsCache = {
   subjects: Subject[];
 
   assignments: Assignment[];
+
+  schoolSettings: SchoolSettings | null;
 
   cachedAt: string;
 
@@ -306,6 +347,8 @@ export function Teachers() {
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
 
+  const [schoolSettings, setSchoolSettings] = useState<SchoolSettings | null>(null);
+
   const [selectedBranchId, setSelectedBranchId] = useState('');
 
   const [search, setSearch] = useState('');
@@ -320,7 +363,14 @@ export function Teachers() {
 
   const [deleteTarget, setDeleteTarget] = useState<Assignment | null>(null);
 
-  const [form, setForm] = useState({ teacher_id: '', class_id: '', subject_id: '', academic_year: '2026/2027' });
+const [form, setForm] = useState({
+  teacher_id: '',
+  class_ids: [] as string[],
+  subject_id: '',
+  academic_year: '',
+  is_acting_head: false,
+  acting_head_class_id: '',
+});
 
 
 
@@ -492,7 +542,7 @@ export function Teachers() {
 
       if (allowedRole !== 'owner' && allowedRole !== 'manager') {
 
-        setSchoolId(null); setUserBranchId(null); setBranches([]); setTeachers([]); setUsersById({}); setClasses([]); setSubjects([]); setAssignments([]);
+        setSchoolId(null); setUserBranchId(null); setBranches([]); setTeachers([]); setUsersById({}); setClasses([]); setSubjects([]); setAssignments([]); setSchoolSettings(null);
 
         return;
 
@@ -542,6 +592,8 @@ export function Teachers() {
 
         setAssignments(cache.assignments || []);
 
+        setSchoolSettings(cache.schoolSettings || null);
+
         setRole(cache.role || allowedRole);
 
       };
@@ -571,6 +623,19 @@ export function Teachers() {
 
 
       try {
+
+        // Academic year and calendar are controlled centrally by School Settings.
+        // Do not derive or convert the year here: store the exact canonical value
+        // configured by the school (for example, Ethiopian year 2019).
+        const { data: settingsData, error: settingsError } = await supabase
+          .from('school_settings')
+          .select('academic_year, calendar_system, calendar_type')
+          .eq('school_id', sId)
+          .maybeSingle();
+
+        if (settingsError) throw settingsError;
+        const settingsRow = settingsData as SchoolSettings | null;
+        setSchoolSettings(settingsRow);
 
         let branchQuery = supabase.from('school_branches').select('*').eq('school_id', sId);
 
@@ -674,7 +739,7 @@ export function Teachers() {
 
           branches: branchRows, teachers: teacherRows, usersById: linkedUsersMap,
 
-          classes: classRows, subjects: subjectRows, assignments: assignmentRows, cachedAt: new Date().toISOString(),
+          classes: classRows, subjects: subjectRows, assignments: assignmentRows, schoolSettings: settingsRow, cachedAt: new Date().toISOString(),
 
         };
 
@@ -756,31 +821,36 @@ export function Teachers() {
 
 
 
-  const resetForm = () => {
+const resetForm = () => {
+  setEditing(null);
+  setForm({
+    teacher_id: '',
+    class_ids: [],
+    subject_id: '',
+    academic_year: schoolSettings?.academic_year || '',
+    is_acting_head: false,
+    acting_head_class_id: '',
+  });
+};
 
-    setEditing(null);
+ const openCreate = () => {
+  resetForm();
+  setModalOpen(true);
+};
 
-    setForm({ teacher_id: '', class_id: '', subject_id: '', academic_year: '2026/2027' });
 
-  };
-
-  const openCreate = () => {
-
-    resetForm();
-
-    setModalOpen(true);
-
-  };
-
-  const openEdit = (assignment: Assignment) => {
-
-    setEditing(assignment);
-
-    setForm({ teacher_id: assignment.teacher_id, class_id: assignment.class_id, subject_id: assignment.subject_id, academic_year: assignment.academic_year || '2026/2027' });
-
-    setModalOpen(true);
-
-  };
+const openEdit = (assignment: Assignment) => {
+  setEditing(assignment);
+  setForm({
+    teacher_id: assignment.teacher_id,
+    class_ids: [assignment.class_id],
+    subject_id: assignment.subject_id,
+    academic_year: schoolSettings?.academic_year || assignment.academic_year || '',
+    is_acting_head: assignment.is_acting_head === true,
+    acting_head_class_id: assignment.is_acting_head === true ? assignment.class_id : '',
+  });
+  setModalOpen(true);
+};
 
 
 
@@ -795,144 +865,132 @@ export function Teachers() {
   }, [modalOpen, deleteTarget]);
 
   const handleSave = async (event: React.FormEvent) => {
-
     event.preventDefault();
-
     if (saving || !schoolId || !isAllowed) return;
-
     if (!form.teacher_id) return setNotice({ type: 'error', text: t.teacherRequired });
-
-    if (!form.class_id) return setNotice({ type: 'error', text: t.classRequired });
-
+    if (!form.class_ids.length && !form.acting_head_class_id) return setNotice({ type: 'error', text: t.classRequired });
+    if (form.class_ids.length > 3) return setNotice({ type: 'error', text: t.maxThreeClasses });
     if (!form.subject_id) return setNotice({ type: 'error', text: t.subjectRequired });
-
-    if (!form.academic_year.trim()) return setNotice({ type: 'error', text: t.yearRequired });
-
-
+    const currentAcademicYear = String(schoolSettings?.academic_year || '').trim();
+    if (!currentAcademicYear) return setNotice({ type: 'error', text: t.yearRequired });
+    const assignmentClassIds = [...new Set([...form.class_ids, ...(form.acting_head_class_id ? [form.acting_head_class_id] : [])])];
+    if (assignmentClassIds.length > 3) {
+      setNotice({ type: 'error', text: t.maxThreeClasses });
+      return;
+    }
+    if (editing && form.acting_head_class_id && form.acting_head_class_id !== editing.class_id) {
+      setNotice({ type: 'error', text: lang === 'so' ? 'Marka qoondeyn hore la sixayo, Acting Class Head waxaa loo dooran karaa fasalka qoondeyntan.' : 'When editing an assignment, Acting Class Head can only be set for this assignment class.' });
+      return;
+    }
 
     const selectedTeacher = teacherById[form.teacher_id] as Teacher | undefined;
-
-    const selectedClass = classById[form.class_id] as SchoolClass | undefined;
-
+    const selectedClasses = assignmentClassIds.map((id) => classById[id] as SchoolClass | undefined);
     const selectedSubject = subjectById[form.subject_id] as Subject | undefined;
-
-    if (!selectedTeacher || !selectedClass || !selectedSubject) {
-
+    if (!selectedTeacher || selectedClasses.some((item) => !item) || !selectedSubject || !isActive(selectedTeacher.status)) {
       setNotice({ type: 'error', text: t.errorSave });
-
       return;
-
     }
-
-    if (!isActive(selectedTeacher.status)) {
-
-      setNotice({ type: 'error', text: t.errorSave });
-
-      return;
-
-    }
-
-    const targetBranchId = selectedClass.school_branch_id || selectedTeacher.school_branch_id || (role === 'manager' ? userBranchId : selectedBranchId);
-
-    if (!targetBranchId || (role === 'manager' && targetBranchId !== userBranchId)) {
-
+    const validClasses = selectedClasses as SchoolClass[];
+    const targetBranchIds = [...new Set(validClasses.map((item) => item.school_branch_id || selectedTeacher.school_branch_id || (role === 'manager' ? userBranchId : selectedBranchId)))];
+    if (targetBranchIds.some((id) => !id || (role === 'manager' && id !== userBranchId)) || targetBranchIds.length !== 1) {
       setNotice({ type: 'error', text: t.missingScope });
-
       return;
-
     }
-
-    if (selectedTeacher.school_id !== schoolId || selectedClass.school_id !== schoolId || selectedSubject.school_id !== schoolId) {
-
+    const targetBranchId = targetBranchIds[0];
+    if (!targetBranchId) {
+      setNotice({ type: 'error', text: t.missingScope });
+      return;
+    }
+    if (selectedTeacher.school_id !== schoolId || selectedSubject.school_id !== schoolId || validClasses.some((item) => item.school_id !== schoolId)) {
       setNotice({ type: 'error', text: t.errorSave });
-
       return;
-
     }
-
-    if (selectedTeacher.school_branch_id !== targetBranchId) {
-
+    if (selectedTeacher.school_branch_id !== targetBranchId || (selectedSubject.school_branch_id && selectedSubject.school_branch_id !== targetBranchId) || validClasses.some((item) => item.school_branch_id && item.school_branch_id !== targetBranchId)) {
       setNotice({ type: 'error', text: t.errorSave });
-
       return;
-
     }
 
-    if (selectedSubject.school_branch_id && selectedSubject.school_branch_id !== targetBranchId) {
-
-      setNotice({ type: 'error', text: t.errorSave });
-
-      return;
-
-    }
-
-
-
-    setSaving(true); setNotice(null);
-
+    setSaving(true);
+    setNotice(null);
     try {
-
-      let duplicateQuery = supabase.from('teacher_assignments').select('id').eq('school_id', schoolId)
-
-        .eq('school_branch_id', targetBranchId).eq('teacher_id', form.teacher_id).eq('class_id', form.class_id)
-
-        .eq('subject_id', form.subject_id).eq('academic_year', form.academic_year.trim());
-
-      if (editing) duplicateQuery = duplicateQuery.neq('id', editing.id);
-
-      const { data: duplicate, error: duplicateError } = await duplicateQuery.limit(1).maybeSingle();
-
-      if (duplicateError) throw duplicateError;
-
-      if (duplicate) throw new Error('DUPLICATE_ASSIGNMENT');
-
-
-
-      const payload = {
-
+      const rows = validClasses.map((selectedClass) => ({
         school_id: schoolId,
-
         school_branch_id: targetBranchId,
-
         teacher_id: form.teacher_id,
-
-        class_id: form.class_id,
-
+        class_id: selectedClass.id,
         subject_id: form.subject_id,
+        academic_year: currentAcademicYear,
+        is_acting_head: selectedClass.id === form.acting_head_class_id && !!form.acting_head_class_id,
+      }));
 
-        academic_year: form.academic_year.trim(),
-
-      };
-
-      if (editing) {
-
-        const { error } = await supabase.from('teacher_assignments').update(payload).eq('id', editing.id).eq('school_id', schoolId).eq('school_branch_id', targetBranchId);
-
-        if (error) throw error;
-
-        setNotice({ type: 'success', text: t.successUpdate });
-
-      } else {
-
-        const { error } = await supabase.from('teacher_assignments').insert(payload);
-
-        if (error) throw error;
-
-        setNotice({ type: 'success', text: t.successCreate });
-
+      // Check duplicates for every selected class before inserting any rows.
+      for (const row of rows) {
+        let duplicateQuery = supabase.from('teacher_assignments').select('id')
+          .eq('school_id', schoolId)
+          .eq('school_branch_id', targetBranchId)
+          .eq('teacher_id', form.teacher_id)
+          .eq('class_id', row.class_id)
+          .eq('subject_id', form.subject_id)
+          .eq('academic_year', currentAcademicYear);
+        if (editing) duplicateQuery = duplicateQuery.neq('id', editing.id);
+        const { data: duplicate, error: duplicateError } = await duplicateQuery.limit(1).maybeSingle();
+        if (duplicateError) throw duplicateError;
+        if (duplicate) throw new Error('DUPLICATE_ASSIGNMENT');
       }
 
-      setModalOpen(false); resetForm();
-
+      if (editing) {
+        const { error } = await supabase.from('teacher_assignments').update(rows[0])
+          .eq('id', editing.id).eq('school_id', schoolId).eq('school_branch_id', targetBranchId);
+        if (error) throw error;
+        setNotice({ type: 'success', text: t.successUpdate });
+      } else {
+        const { error } = await supabase.from('teacher_assignments').insert(rows);
+        if (error) throw error;
+        setNotice({ type: 'success', text: t.successCreate });
+      }
+      setModalOpen(false);
+      resetForm();
       await loadPage();
-
     } catch (error: any) {
+  console.error('Teacher assignment save error:', error);
 
-      console.error('Teacher assignment save error:', error);
+  const constraint = String(error?.message || '');
 
-      setNotice({ type: 'error', text: error?.message === 'DUPLICATE_ASSIGNMENT' || error?.code === '23505' ? t.duplicate : `${t.errorSave}${error?.message ? ` (${error.message})` : ''}` });
-
-    } finally { setSaving(false); }
+  if (
+    error?.code === '23505' &&
+    constraint.includes('teacher_assignments_one_head_per_teacher_year')
+  ) {
+    setNotice({
+      type: 'error',
+      text: lang === 'so'
+        ? 'Macallinkan wuxuu hore Acting Class Head uga yahay fasal kale sannad-dugsiyeedkan.'
+        : lang === 'am'
+          ? 'ይህ መምህር በዚህ የትምህርት ዘመን የሌላ ክፍል ተጠባባቂ ኃላፊ ነው።'
+          : 'This teacher is already Acting Class Head of another class for this academic year.',
+    });
+  } else if (
+    error?.code === '23505' &&
+    constraint.includes('teacher_assignments_one_head_per_class_year')
+  ) {
+    setNotice({
+      type: 'error',
+      text: lang === 'so'
+        ? 'Fasalkan wuxuu hore u leeyahay Acting Class Head sannad-dugsiyeedkan.'
+        : lang === 'am'
+          ? 'ይህ ክፍል በዚህ የትምህርት ዘመን ተጠባባቂ ኃላፊ አለው።'
+          : 'This class already has an Acting Class Head for this academic year.',
+    });
+  } else {
+    setNotice({
+      type: 'error',
+      text: error?.code === '23505'
+        ? t.duplicate
+        : `${t.errorSave}${error?.message ? ` (${error.message})` : ''}`,
+    });
+  }
+} finally {
+  setSaving(false);
+}
 
   };
 
@@ -1026,7 +1084,7 @@ export function Teachers() {
       >
         <NetworkSensor />
 
-        <div className={`w-full p-6 sm:p-8 rounded-3xl border shadow-sm relative overflow-hidden ${
+        <div className={`w-full mt-0 p-3 sm:p-4 lg:p-5 rounded-3xl border shadow-sm relative overflow-hidden ${
           darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
         }`}>
     <div className="relative z-10 w-full space-y-4 sm:space-y-5">
@@ -1067,7 +1125,7 @@ export function Teachers() {
             </header>
 
             {/* Statistics cards skeleton */}
-            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
                 <div
                   key={index}
@@ -1200,8 +1258,6 @@ export function Teachers() {
     );
   }
 
-
-
   if (!isAllowed) {
 
     return <div className={`min-h-screen p-6 flex items-center justify-center ${pageBackground}`}>
@@ -1262,7 +1318,7 @@ export function Teachers() {
 
     </div>
 
-     <div className={`p-6 rounded-3xl border shadow-sm relative overflow-hidden ${
+     <div className={`mt-0 p-3 sm:p-4 lg:p-5 rounded-3xl border shadow-sm relative overflow-hidden ${
           darkMode ? "bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120] border-blue-500/30" : "bg-blue-10 border-blue-200"
         }`}>
     <div className="relative z-10 mx-auto w-full max-w-none space-y-4 sm:space-y-5">
@@ -1283,6 +1339,12 @@ export function Teachers() {
     </div>{t.title}</h1>
 
           <p className={`mt-2 max-w-2xl text-sm ${muted}`}>{t.subtitle}</p>
+          <div className={`mt-2 inline-flex flex-wrap items-center gap-2 text-xs ${muted}`}>
+            <CalendarDays size={14} className="text-blue-500" />
+            <span>{lang === 'so' ? 'Sannad-dugsiyeedka hadda:' : lang === 'am' ? 'የአሁኑ የትምህርት ዘመን:' : 'Current academic year:'}</span>
+            <strong className={titleColor}>{schoolSettings?.academic_year || '—'}</strong>
+            <span className="rounded-md bg-blue-500/10 px-2 py-0.5 font-bold text-blue-500">{String(schoolSettings?.calendar_type || (schoolSettings?.calendar_system === 'ethiopian' ? 'ETH' : schoolSettings?.calendar_system === 'gregorian' ? 'GRE' : '')).toUpperCase() || '—'}</span>
+          </div>
 
         </div>
 
@@ -1302,7 +1364,7 @@ export function Teachers() {
 
           <button onClick={() => void loadPage()} className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:border-blue-500 ${dark ? 'border-slate-700 bg-slate-900/70 hover:bg-slate-800' : 'border-slate-200 bg-white hover:bg-blue-50'}`}><RefreshCw size={16} /> {t.refresh}</button>
 
-          <button onClick={openCreate} disabled={!teachers.some((teacher) => isActive(teacher.status)) || classes.length === 0 || subjects.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"><Plus size={17} /> {t.add}</button>
+          <button onClick={openCreate} disabled={!schoolSettings?.academic_year || !teachers.some((teacher) => isActive(teacher.status)) || classes.length === 0 || subjects.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"><Plus size={17} /> {t.add}</button>
 
         </div>
 
@@ -1320,9 +1382,11 @@ export function Teachers() {
 
       {pageError && <div className="flex flex-col gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 sm:flex-row sm:items-center"><div className="flex flex-1 items-start gap-3 text-rose-500"><AlertCircle size={20} className="mt-0.5 shrink-0" /><div><p className="font-bold">{t.errorLoad}</p><p className="mt-1 text-sm">{pageError}</p><p className="mt-1 text-xs opacity-80">{t.loadFailed}</p></div></div><button onClick={() => void loadPage()} className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-600/40 px-3 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-600/10"><RefreshCw size={15} />{t.retry}</button></div>}
 
+      {!loading && !pageError && !schoolSettings?.academic_year && <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-600"><AlertCircle size={18} className="mt-0.5 shrink-0" /><span>{lang === 'so' ? 'School Settings kama dejin academic_year. Fadlan marka hore ku deji sannad-dugsiyeedka iyo calendar-ka Settings page-ka; qoondeyn cusub lama kaydin karo ilaa la dejiyo.' : lang === 'am' ? 'በSchool Settings academic_year አልተዘጋጀም። እባክዎ በመጀመሪያ የትምህርት ዘመኑን ያዘጋጁ።' : 'School Settings has no academic_year configured. Set the academic year and calendar in Settings before creating assignments.'}</span></div>}
 
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
 
         {statCards.map(({ label, value, icon: Icon, color, bg }) => <div key={label} className={`relative overflow-hidden rounded-2xl border p-5 transition duration-300 hover:-translate-y-0.5 ${panel}`}>
 
@@ -1346,7 +1410,13 @@ export function Teachers() {
 
         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
 
-          <div className="relative min-w-0 flex-1"><Search size={17} className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.search} className={`${inputClass} pl-10`} /></div>
+          <div className="relative min-w-0 flex-1"><Search size={17} className={`absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} /><input
+              value={search}
+              onChange={(e) => setSearch(e.target.value.replace(/(^|\\s)(\\S)/g, (_match, space, letter) => `${space}${letter.toUpperCase()}`))}
+              placeholder={t.search}
+              autoCapitalize="words"
+              className={`${inputClass} pl-10 capitalize`}
+            /></div>
 
           <div className="relative sm:w-52"><Filter size={15} className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${muted}`} /><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${inputClass} pl-9`}><option value="all">{t.allStatuses}</option><option value="active">{t.active}</option><option value="inactive">{t.inactive}</option></select></div>
 
@@ -1376,11 +1446,30 @@ export function Teachers() {
 
         <div className="flex items-center justify-between border-b border-slate-500/10 px-5 py-4"><div><h2 className="font-bold">{t.lessons}</h2><p className={`mt-1 text-xs ${muted}`}>{t.assignmentInfo}</p></div><span className="rounded-xl bg-blue-500/10 p-2 text-blue-500"><CalendarDays size={20} /></span></div>
 
-        {scopedAssignments.length === 0 ? <div className="flex flex-col items-center px-5 py-14 text-center"><div className="mb-4 rounded-2xl bg-blue-500/10 p-4 text-blue-500"><BookOpen size={28} /></div><h3 className={`font-bold ${titleColor}`}>{assignments.length === 0 ? t.noAssignments : t.noResults}</h3><p className={`mt-2 max-w-md text-sm ${muted}`}>{assignments.length === 0 ? t.noAssignmentsHint : t.noResults}</p><button type="button" onClick={openCreate} disabled={!teachers.some((teacher) => isActive(teacher.status)) || classes.length === 0 || subjects.length === 0} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Plus size={16} />{t.add}</button></div> : <>
+        {scopedAssignments.length === 0 ? <div className="flex flex-col items-center px-5 py-14 text-center"><div className="mb-4 rounded-2xl bg-blue-500/10 p-4 text-blue-500"><BookOpen size={28} /></div><h3 className={`font-bold ${titleColor}`}>{assignments.length === 0 ? t.noAssignments : t.noResults}</h3><p className={`mt-2 max-w-md text-sm ${muted}`}>{assignments.length === 0 ? t.noAssignmentsHint : t.noResults}</p><button type="button" onClick={openCreate} disabled={!schoolSettings?.academic_year || !teachers.some((teacher) => isActive(teacher.status)) || classes.length === 0 || subjects.length === 0} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Plus size={16} />{t.add}</button></div> : <>
 
-          <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[900px] text-left"><thead><tr className={`border-b text-[11px] uppercase tracking-wider ${dark ? 'border-slate-700/70 bg-slate-900/40 text-slate-400' : 'border-slate-200 bg-slate-50/80 text-slate-500'}`}><th className="px-5 py-3">{t.teacher}</th><th className="px-5 py-3">{t.class}</th><th className="px-5 py-3">{t.subject}</th><th className="px-5 py-3">{t.branch}</th><th className="px-5 py-3">{t.academicYear}</th><th className="px-5 py-3 text-right">{t.actions}</th></tr></thead><tbody className="divide-y divide-slate-500/10">{scopedAssignments.map((assignment) => { const teacher = teacherById[assignment.teacher_id] as Teacher | undefined; const cls = classById[assignment.class_id] as SchoolClass | undefined; const subject = subjectById[assignment.subject_id] as Subject | undefined; const user = teacher?.user_id ? usersById[teacher.user_id] : undefined; const branch = branchById[assignment.school_branch_id]; return <tr key={assignment.id} className={`${dark ? 'hover:bg-blue-500/[0.04]' : 'hover:bg-blue-50/70'} transition-colors`}><td className="px-5 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/10 font-bold text-blue-500">{teacherName(teacher || { id: '' }, user).split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div><div><p className={`font-bold ${titleColor}`}>{teacher ? teacherName(teacher, user) : '—'}</p><p className={`mt-0.5 text-xs ${muted}`}>{teacher?.employee_number || '—'}</p></div></div></td><td className="px-5 py-4"><span className="inline-flex items-center gap-2 text-sm font-semibold"><GraduationCap size={16} className="text-blue-500" />{className(cls)}</span></td><td className="px-5 py-4"><span className={`inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${dark ? 'border-violet-500/20 bg-violet-500/10 text-violet-300' : 'border-violet-200 bg-violet-50 text-violet-700'}`}>{subjectName(subject)}</span></td><td className={`px-5 py-4 text-sm ${muted}`}>{branch?.branch_name || branch?.branch_code || '—'}</td><td className={`px-5 py-4 text-sm font-medium ${titleColor}`}>{assignment.academic_year || '—'}</td><td className="px-5 py-4"><div className="flex justify-end gap-2"><button title={t.edit} onClick={() => openEdit(assignment)} className="rounded-lg border border-blue-600/30 bg-blue-600/10 p-2 text-blue-600 hover:bg-blue-600/20"><Pencil size={15} /></button><button title={t.confirmDelete} onClick={() => setDeleteTarget(assignment)} className="rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-500 hover:bg-rose-500/20"><Trash2 size={15} /></button></div></td></tr>; })}</tbody></table></div>
+          <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[900px] text-left"><thead><tr className={`border-b text-[11px] uppercase tracking-wider ${dark ? 'border-slate-700/70 bg-slate-900/40 text-slate-400' : 'border-slate-200 bg-slate-50/80 text-slate-500'}`}><th className="px-5 py-3">{t.teacher}</th><th className="px-5 py-3">{t.class}</th><th className="px-5 py-3">{t.subject}</th><th className="px-5 py-3">{t.branch}</th>
+          
+<th className="px-5 py-3">{t.academicYear}</th><th className="px-5 py-3 text-right">{t.actions}</th></tr></thead><tbody className="divide-y divide-slate-500/10">{scopedAssignments.map((assignment) => { const teacher = teacherById[assignment.teacher_id] as Teacher | undefined; const cls = classById[assignment.class_id] as SchoolClass | undefined; const subject = subjectById[assignment.subject_id] as Subject | undefined; const user = teacher?.user_id ? usersById[teacher.user_id] : undefined; const branch = branchById[assignment.school_branch_id]; return <tr key={assignment.id} className={`${dark ? 'hover:bg-blue-500/[0.04]' : 'hover:bg-blue-50/70'} transition-colors`}><td className="px-5 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-500/10 font-bold text-blue-500">{teacherName(teacher || { id: '' }, user).split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div><div><p className={`font-bold ${titleColor}`}>{teacher ? teacherName(teacher, user) : '—'}</p><p className={`mt-0.5 text-xs ${muted}`}>{teacher?.employee_number || '—'}</p></div></div></td><td className="px-5 py-4"><span className="inline-flex items-center gap-2 text-sm font-semibold"><GraduationCap size={16} className="text-blue-500" />{className(cls)}</span></td><td className="px-5 py-4">
+<span className={`inline-flex rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${dark ? 'border-violet-500/20 bg-violet-500/10 text-violet-300' : 'border-violet-200 bg-violet-50 text-violet-700'}`}><>
+  {subjectName(subject)}
+  {assignment.is_acting_head && (
+    <span className="ml-2 inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-500">
+      {t.actingHead}
+    </span>
+  )}
+</>
+</span></td><td className={`px-5 py-4 text-sm ${muted}`}>{branch?.branch_name || branch?.branch_code || '—'}</td><td className={`px-5 py-4 text-sm font-medium ${titleColor}`}>{assignment.academic_year || '—'}</td><td className="px-5 py-4"><div className="flex justify-end gap-2"><button title={t.edit} onClick={() => openEdit(assignment)} className="rounded-lg border border-blue-600/30 bg-blue-600/10 p-2 text-blue-600 hover:bg-blue-600/20"><Pencil size={15} /></button><button title={t.confirmDelete} onClick={() => setDeleteTarget(assignment)} className="rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-rose-500 hover:bg-rose-500/20"><Trash2 size={15} /></button></div></td></tr>; })}</tbody></table></div>
 
-          <div className="space-y-3 p-3 md:hidden">{scopedAssignments.map((assignment) => { const teacher = teacherById[assignment.teacher_id] as Teacher | undefined; const cls = classById[assignment.class_id] as SchoolClass | undefined; const subject = subjectById[assignment.subject_id] as Subject | undefined; const user = teacher?.user_id ? usersById[teacher.user_id] : undefined; return <article key={assignment.id} className={`rounded-xl border p-4 ${dark ? 'border-slate-700 bg-slate-900/50' : 'border-slate-200 bg-white/80'}`}><div className="flex items-start gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 font-bold text-blue-500">{teacherName(teacher || { id: '' }, user).split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div><div className="min-w-0 flex-1"><h3 className="break-words font-bold">{teacher ? teacherName(teacher, user) : '—'}</h3><p className={`mt-1 text-xs ${muted}`}>{teacher?.employee_number || '—'}</p></div><div className="flex gap-1"><button aria-label={t.edit} onClick={() => openEdit(assignment)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-600/10"><Pencil size={16} /></button><button aria-label={t.confirmDelete} onClick={() => setDeleteTarget(assignment)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-600/10"><Trash2 size={16} /></button></div></div><div className={`mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-sm ${dark ? 'border-slate-700' : 'border-slate-100'}`}><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.class}</p><p className="font-semibold">{className(cls)}</p></div><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.subject}</p><p className="font-semibold">{subjectName(subject)}</p></div><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.branch}</p><p>{branchById[assignment.school_branch_id]?.branch_name || '—'}</p></div><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.academicYear}</p><p>{assignment.academic_year || '—'}</p></div></div></article>; })}</div>
+          <div className="space-y-3 p-3 md:hidden">{scopedAssignments.map((assignment) => { const teacher = teacherById[assignment.teacher_id] as Teacher | undefined; const cls = classById[assignment.class_id] as SchoolClass | undefined; const subject = subjectById[assignment.subject_id] as Subject | undefined; const user = teacher?.user_id ? usersById[teacher.user_id] : undefined; return <article key={assignment.id} className={`rounded-xl border p-4 ${dark ? 'border-slate-700 bg-slate-900/50' : 'border-slate-200 bg-white/80'}`}><div className="flex items-start gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 font-bold text-blue-500">{teacherName(teacher || { id: '' }, user).split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div><div className="min-w-0 flex-1"><h3 className="break-words font-bold">{teacher ? teacherName(teacher, user) : '—'}</h3><p className={`mt-1 text-xs ${muted}`}>{teacher?.employee_number || '—'}</p></div><div className="flex gap-1"><button aria-label={t.edit} onClick={() => openEdit(assignment)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-600/10"><Pencil size={16} /></button><button aria-label={t.confirmDelete} onClick={() => setDeleteTarget(assignment)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-600/10"><Trash2 size={16} /></button></div></div><div className={`mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-sm ${dark ? 'border-slate-700' : 'border-slate-100'}`}><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.class}</p><p className="font-semibold">{className(cls)}</p></div><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.subject}</p>
+          <p className="font-semibold">
+  {subjectName(subject)}
+  {assignment.is_acting_head && (
+    <span className="mt-1 block text-xs font-bold text-amber-500">
+      {t.actingHead}
+    </span>
+  )}
+</p></div><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.branch}</p><p>{branchById[assignment.school_branch_id]?.branch_name || '—'}</p></div><div><p className={`mb-1 text-[10px] font-bold uppercase ${muted}`}>{t.academicYear}</p><p>{assignment.academic_year || '—'}</p></div></div></article>; })}</div>
 
         </>}
 
@@ -1388,7 +1477,7 @@ export function Teachers() {
 
 
 
-    {modalOpen && createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) { setModalOpen(false); resetForm(); } }}><section role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title" className={`max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border shadow-2xl sm:max-h-[calc(100dvh-3rem)] ${dark ? 'border-blue-400/20 bg-[#151A24]/95 text-slate-100 shadow-[0_0_45px_rgba(37,99,235,0.30),0_0_90px_rgba(14,165,233,0.12)] backdrop-blur-xl' : 'border-slate-200 bg-white/95 text-slate-900 shadow-[0_20px_70px_rgba(15,23,42,0.18),0_8px_28px_rgba(15,23,42,0.10)] backdrop-blur-xl'}`}>
+    {modalOpen && createPortal(<div className="fixed inset-0 z-[40] flex items-center justify-center overflow-hidden bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) { setModalOpen(false); resetForm(); } }}><section role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title" className={`max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border shadow-2xl sm:max-h-[calc(100dvh-3rem)] ${dark ? 'border-blue-400/20 bg-[#151A24]/95 text-slate-100 shadow-[0_0_45px_rgba(37,99,235,0.30),0_0_90px_rgba(14,165,233,0.12)] backdrop-blur-xl' : 'border-slate-200 bg-white/95 text-slate-900 shadow-[0_20px_70px_rgba(15,23,42,0.18),0_8px_28px_rgba(15,23,42,0.10)] backdrop-blur-xl'}`}>
 
         <div className={`flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6 ${dark ? 'border-slate-700' : 'border-slate-100'}`}><div><div className="mb-1 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-500"><Link2 size={14} />{t.assignmentInfo}</div><h2 id="assignment-modal-title" className="text-lg font-black">{editing ? t.edit : t.add}</h2><p className={`mt-1 text-xs ${muted}`}>{t.assignmentNote}</p></div><button disabled={saving} onClick={() => { setModalOpen(false); resetForm(); }} className={`rounded-xl p-2 ${dark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'}`} aria-label={t.close}><X size={20} /></button></div>
 
@@ -1396,19 +1485,32 @@ export function Teachers() {
 
           <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.teacher} <span className="text-rose-500">*</span></label><select required value={form.teacher_id} onChange={(e) => setForm((prev) => ({ ...prev, teacher_id: e.target.value }))} className={inputClass}><option value="">{t.selectTeacher}</option>{teachers.filter((teacher) => isActive(teacher.status)).map((teacher) => <option key={teacher.id} value={teacher.id}>{teacherName(teacher, teacher.user_id ? usersById[teacher.user_id] : undefined)}{teacher.employee_number ? ` · ${teacher.employee_number}` : ''}</option>)}</select><p className={`mt-1.5 text-xs ${muted}`}>{t.totalTeachers}: {teachers.length} · {t.activeTeachers}: {activeTeacherCount}</p></div>
 
-          <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.class} <span className="text-rose-500">*</span></label><select required value={form.class_id} onChange={(e) => setForm((prev) => ({ ...prev, class_id: e.target.value }))} className={inputClass}><option value="">{t.selectClass}</option>{classes.map((item) => <option key={item.id} value={item.id}>{className(item)}</option>)}</select>{classes.length === 0 && <p className="mt-1 text-xs text-amber-500">{t.noClasses}</p>}</div>
+          <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.class} <span className="text-rose-500">*</span></label><div className={`${inputClass} max-h-52 space-y-1 overflow-y-auto p-2.5`} role="group" aria-label={t.class}>{classes.map((item) => { const checked = form.class_ids.includes(item.id); return <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition ${checked ? 'bg-blue-500/10' : dark ? 'hover:bg-white/5' : 'hover:bg-slate-100'} ${editing ? 'cursor-not-allowed opacity-60' : ''}`}><input type="checkbox" checked={checked} disabled={!!editing || (!checked && form.class_ids.length >= 3)} onChange={(e) => setForm((prev) => ({ ...prev, class_ids: e.target.checked ? [...prev.class_ids, item.id] : prev.class_ids.filter((id) => id !== item.id) }))} className="h-4 w-4 rounded accent-blue-600" /><span className="font-medium">{className(item)}</span></label>; })}{classes.length === 0 && <p className="px-2 py-2 text-xs text-amber-500">{t.noClasses}</p>}</div><p className={`mt-1 text-xs ${muted}`}>{t.selectClassesHint} ({form.class_ids.length}/3)</p></div>
 
-          <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.subject} <span className="text-rose-500">*</span></label><select required value={form.subject_id} onChange={(e) => setForm((prev) => ({ ...prev, subject_id: e.target.value }))} className={inputClass}><option value="">{t.selectSubject}</option>{subjects.map((item) => <option key={item.id} value={item.id}>{subjectName(item)}{item.subject_code ? ` · ${item.subject_code}` : ''}</option>)}</select>{subjects.length === 0 && <p className="mt-1 text-xs text-amber-500">{t.noSubjects}</p>}</div>
+          <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.subject} <span className="text-rose-500">*</span></label><select required value={form.subject_id} onChange={(e) => setForm((prev) => ({ ...prev, subject_id: e.target.value }))} className={inputClass}><option value="">{t.selectSubject}</option>{subjects.map((item) => <option key={item.id} value={item.id}>{subjectName(item)}{item.subject_code ? ` · ${item.subject_code}` : ''}</option>)}</select><p className={`mt-1 text-xs ${muted}`}>{t.sameSubjectHint}</p>{subjects.length === 0 && <p className="mt-1 text-xs text-amber-500">{t.noSubjects}</p>}</div>
 
-          <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.academicYear} <span className="text-rose-500">*</span></label><input required value={form.academic_year} onChange={(e) => setForm((prev) => ({ ...prev, academic_year: e.target.value }))} placeholder={t.yearPlaceholder} className={inputClass} /></div>
+          <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.actingHeadClassLabel}</label><select value={form.acting_head_class_id} onChange={(e) => setForm((prev) => ({ ...prev, acting_head_class_id: e.target.value }))} className={inputClass}><option value="">{t.noActingHead}</option>{classes.map((item) => <option key={item.id} value={item.id}>{className(item)}</option>)}</select><p className={`mt-1.5 text-xs ${muted}`}>{t.actingHeadHint} {lang === 'so' ? 'Fasalka la doortay si toos ah ayaa loogu dari doonaa qoondeynta maaddada haddii uusan hore ugu jirin fasallada kore.' : 'The selected class will automatically receive this subject assignment if it is not already selected above.'}</p></div>
 
-        </div><div className={`flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:justify-end ${dark ? 'border-slate-700' : 'border-slate-100'}`}><button type="button" disabled={saving} onClick={() => { setModalOpen(false); resetForm(); }} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${dark ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-slate-50'}`}>{t.cancel}</button><button type="submit" disabled={saving || classes.length === 0 || subjects.length === 0 || !teachers.some((teacher) => isActive(teacher.status))} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 disabled:opacity-50">{saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}{saving ? t.saving : editing ? t.update : t.create}</button></div></form>
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.academicYear}</label>
+            <div className={`${inputClass} flex min-h-[42px] items-center justify-between gap-3 ${!schoolSettings?.academic_year ? 'border-amber-500/50' : ''}`}>
+              <span className="font-bold">{schoolSettings?.academic_year || (lang === 'so' ? 'Sannad-dugsiyeed laguma dejin School Settings' : lang === 'am' ? 'በSchool Settings የትምህርት ዘመን አልተዘጋጀም' : 'Academic year is not configured in School Settings')}</span>
+              <span className="shrink-0 rounded-lg bg-blue-500/10 px-2.5 py-1 text-xs font-black text-blue-500">
+                {String(schoolSettings?.calendar_type || (schoolSettings?.calendar_system === 'ethiopian' ? 'ETH' : schoolSettings?.calendar_system === 'gregorian' ? 'GRE' : '')).toUpperCase() || '—'}
+              </span>
+            </div>
+            <p className={`mt-1.5 text-xs ${muted}`}>
+              {lang === 'so' ? 'Sannad-dugsiyeedka iyo calendar-ka waxaa laga maamulaa School Settings. Qoondeyntan waxay kaydinaysaa isla academic_year-ka dugsiga.' : lang === 'am' ? 'የትምህርት ዘመንና ካሌንደር ከSchool Settings ይመጣሉ።' : 'Academic year and calendar are controlled by School Settings. This assignment saves the school’s exact academic_year value.'}
+            </p>
+          </div>
+
+        </div><div className={`flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:justify-end ${dark ? 'border-slate-700' : 'border-slate-100'}`}><button type="button" disabled={saving} onClick={() => { setModalOpen(false); resetForm(); }} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${dark ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-slate-50'}`}>{t.cancel}</button><button type="submit" disabled={saving || !schoolSettings?.academic_year || classes.length === 0 || subjects.length === 0 || !teachers.some((teacher) => isActive(teacher.status))} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 disabled:opacity-50">{saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}{saving ? t.saving : editing ? t.update : t.create}</button></div></form>
 
       </section></div>, document.body)}
 
 
 
-      {deleteTarget && createPortal(<div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"><section role="alertdialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${dark ? 'border-blue-400/20 bg-[#151A24]/95 text-white shadow-[0_0_35px_rgba(37,99,235,0.22)] backdrop-blur-xl' : 'border-slate-200 bg-white/95 text-slate-900 shadow-[0_20px_70px_rgba(15,23,42,0.18)] backdrop-blur-xl'}`}><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"><Trash2 size={22} /></div><h2 className="text-lg font-black">{t.deleteTitle}</h2><p className={`mt-2 text-sm ${muted}`}>{t.deleteHint}</p><div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button onClick={() => setDeleteTarget(null)} className={`rounded-xl border border-blue-600/40 px-4 py-2.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10`}>{t.cancel}</button><button onClick={() => void handleDelete()} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">{t.confirmDelete}</button></div></section></div>, document.body)}
+      {deleteTarget && createPortal(<div className="fixed inset-0 z-[40] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"><section role="alertdialog" aria-modal="true" className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${dark ? 'border-blue-400/20 bg-[#151A24]/95 text-white shadow-[0_0_35px_rgba(37,99,235,0.22)] backdrop-blur-xl' : 'border-slate-200 bg-white/95 text-slate-900 shadow-[0_20px_70px_rgba(15,23,42,0.18)] backdrop-blur-xl'}`}><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"><Trash2 size={22} /></div><h2 className="text-lg font-black">{t.deleteTitle}</h2><p className={`mt-2 text-sm ${muted}`}>{t.deleteHint}</p><div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button onClick={() => setDeleteTarget(null)} className={`rounded-xl border border-blue-600/40 px-4 py-2.5 text-sm font-semibold text-blue-600 hover:bg-blue-600/10`}>{t.cancel}</button><button onClick={() => void handleDelete()} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700">{t.confirmDelete}</button></div></section></div>, document.body)}
 
     </div>
 

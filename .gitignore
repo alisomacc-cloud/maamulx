@@ -35,3 +35,11 @@ build
 !.env.example
 .turbo/
 *.glb
+
+# Environment files across all apps
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example

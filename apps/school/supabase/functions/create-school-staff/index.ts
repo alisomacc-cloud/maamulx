@@ -557,15 +557,18 @@ Deno.serve(async (req) => {
     const isOwner =
       isOwnerRole(callerRole);
 
+  const isCashier = callerRole === "cashier";
+
     const canManageStaff =
       isSuperAdmin ||
       isOwner ||
       permissions.includes("manage_staff") ||
       permissions.includes("manage_users") ||
-      permissions.includes("manage_school_staff");
+      permissions.includes("manage_school_staff") ||
+      (isCashier && action === "list_staff"); // <--- Waxaan u oggolaanay Cashier-ka action-ka list_staff
 
-    const managerBranchId =
-      !isSuperAdmin && !isOwner && callerRole === "manager"
+  const managerBranchId =
+      !isSuperAdmin && !isOwner && (callerRole === "manager" || callerRole === "cashier")
         ? caller.school_branch_id ?? null
         : null;
 
