@@ -863,7 +863,7 @@ export default function AIInsights() {
         await writeAiInsightsCache(
           resolvedSchoolId,
           user.id,
-          resolvedRole,
+          (role === "owner" || role === "manager" ? role : "manager") as Role,
           resolvedRole === "owner" ? (queryBranchId || "all") : resolvedBranchId,
           nextData,
         );
@@ -927,7 +927,7 @@ export default function AIInsights() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [cachedProfile, branchFilter, t.assignedBranch]);
+  }, [cachedProfile, branchFilter, role, schoolId, branchId, t.assignedBranch, t.cachedFallback, t.loginRequired, t.managerBranchMissing, t.offlineNoCache, t.schoolIdMissing, t.analyticsReadError]);
 
   useEffect(() => {
     void fetchAiData(true);
@@ -1260,7 +1260,7 @@ export default function AIInsights() {
     ];
 
     return items.filter((item) => item.visible);
-  }, [data, role, currentLang]);
+  }, [data, role, currentLang, t.active, t.absences, t.attendance30Days, t.draftResultsDetail, t.paymentRecords, t.pendingPaymentsLabel, t.unpublishedExamsLabel, t.visibleStudents]);
 
   const colorMap: Record<string, string> = {
     blue: "bg-blue-500/10 text-blue-500 ring-blue-500/20",

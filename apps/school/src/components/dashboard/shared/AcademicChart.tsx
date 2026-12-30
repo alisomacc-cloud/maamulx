@@ -24,7 +24,7 @@ interface AcademicChartData {
   [courseName: string]: string | number | null | undefined;
 }
 
-interface AcademicChartProps {
+export interface AcademicChartProps {
   data: AcademicChartData[] | Record<string, any>;
   courses?: string[];
   courseKeys?: string[];
@@ -34,6 +34,7 @@ interface AcademicChartProps {
   title: string;
   subtitle: string;
   noDataText?: string;
+  filtersNode?: React.ReactNode;
 }
 
 type TopFilter = "top1" | "top3" | "top5" | "top10" | "all";
@@ -93,6 +94,7 @@ export default function AcademicChart({
   title,
   subtitle,
   noDataText = "There is no academic performance data",
+  filtersNode,
 }: AcademicChartProps) {
   const [topFilter, setTopFilter] = useState<TopFilter>("top5");
   const [manualHidden, setManualHidden] = useState<Record<string, boolean>>({});
@@ -194,13 +196,12 @@ export default function AcademicChart({
         }
 
         const avgValue = Number(item?.average);
-        normalizedRow.average =
-          item?.average !== null &&
-          item?.average !== undefined &&
-          item?.average !== "" &&
-          Number.isFinite(avgValue)
-            ? Math.max(0, Math.min(100, avgValue))
-            : 0;
+       normalizedRow.average =
+  item?.average !== null &&
+  item?.average !== undefined &&
+  Number.isFinite(avgValue)
+    ? Math.max(0, Math.min(100, avgValue))
+    : 0;
 
         return normalizedRow;
       })
@@ -305,7 +306,6 @@ export default function AcademicChart({
   }, [detectedCourses.length, topFilter, visibleSeries.length]);
 
   const toggleCourseVisibility = (courseKey: string) => {
-    // If user clicks a course outside current Top N, switch to All or unhide it
     if (!topSelectedSet.has(courseKey)) {
       setTopFilter("all");
       setManualHidden((prev) => ({ ...prev, [courseKey]: false }));
@@ -343,7 +343,7 @@ export default function AcademicChart({
   const renderTrendDot =
     (baseColor: string, seriesKey: string) =>
     (props: any) => {
-      if (isDenseSeries) return null; // Avoid dot clutter when 10-30 lines are shown
+      if (isDenseSeries) return null;
 
       const { cx, cy, payload, value } = props;
       if (cx == null || cy == null || value === null || value === undefined) {
@@ -356,13 +356,7 @@ export default function AcademicChart({
 
       return (
         <g key={`${seriesKey}-${payload?.month}`}>
-          <circle
-            cx={cx}
-            cy={cy}
-            r={7}
-            fill={baseColor}
-            opacity={0.14}
-          />
+          <circle cx={cx} cy={cy} r={7} fill={baseColor} opacity={0.14} />
           <circle
             cx={cx}
             cy={cy}
@@ -499,6 +493,10 @@ export default function AcademicChart({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {filtersNode && (
+            <div className="flex flex-wrap items-center gap-2">{filtersNode}</div>
+          )}
+
           {/* TOP 1 / TOP 3 / TOP 5 / TOP 10 / ALL */}
           {hasCourseSeries && (
             <div

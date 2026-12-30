@@ -1,8 +1,10 @@
 export type AppLanguage = "so" | "en" | "am";
+export type Language = AppLanguage;
 
 export type AppTheme = "light" | "dark";
 
 export type AdmissionPrintMode = "id-card" | "exam-ticket" | "both";
+export type DocumentType = "id" | "exam";
 
 export interface SchoolInfo {
   id: string;
@@ -58,10 +60,12 @@ export interface SchoolInfo {
   };
 }
 
+export type School = SchoolInfo;
+
 export interface SchoolBranch {
   id: string;
 
-  school_id: string;
+  school_id?: string;
 
   branch_name: string;
 
@@ -81,6 +85,8 @@ export interface SchoolBranch {
 
   status?: string | null;
 }
+
+export type Branch = SchoolBranch;
 
 export interface Student {
   id: string;
@@ -117,6 +123,8 @@ export interface Student {
 
   admission_date?: string | null;
 
+  issue_date?: string | null;
+
   status?: string | null;
 
   school_branch_id?: string | null;
@@ -146,6 +154,22 @@ export interface SchoolClass {
   school_branch_id?: string | null;
 
   status?: string | null;
+}
+
+export interface StudentClass {
+  id: string;
+
+  student_id: string;
+
+  class_id: string;
+
+  academic_year?: string | null;
+
+  school_branch_id?: string | null;
+
+  status?: string | null;
+
+  assigned_at?: string | null;
 }
 
 export interface Exam {
@@ -210,6 +234,81 @@ export interface StudentWithRelations extends Student {
   classInfo?: SchoolClass | null;
 }
 
+export type StudentWithClass = StudentWithRelations;
+
+export interface AdmissionTranslation {
+  documentCenter: string;
+  title: string;
+  subtitle: string;
+  students: string;
+  classes: string;
+  selected: string;
+  studentIdCards: string;
+  studentIdDescription: string;
+  examTickets: string;
+  examTicketDescription: string;
+  search: string;
+  allClasses: string;
+  allBranches: string;
+  selectExam: string;
+  selectAll: string;
+  clear: string;
+  printIdCards: string;
+  printExamTickets: string;
+  studentList: string;
+  studentsFound: string;
+  ready: string;
+  student: string;
+  studentId: string;
+  class: string;
+  branch: string;
+  action: string;
+  preview: string;
+  noStudents: string;
+  noStudentsDescription: string;
+  officialDocument: string;
+  studentIdCard: string;
+  academicYear: string;
+  dateOfBirth: string;
+  section: string;
+  gender: string;
+  issueDate: string;
+  scanVerify: string;
+  officialIdentification: string;
+  generatedBy: string;
+  principal: string;
+  poweredBy: string;
+  schoolErp: string;
+  candidate: string;
+  examination: string;
+  examinationEntry: string;
+  ticketNumber: string;
+  examDate: string;
+  subject: string;
+  room: string;
+  duration: string;
+  examinationTime: string;
+  verifyTicket: string;
+  instructions: string;
+  studentSignature: string;
+  principalOfficer: string;
+  close: string;
+  print: string;
+  tryAgain: string;
+  logoMissing: string;
+  logoMissingDescription: string;
+  openSettings: string;
+  errorTitle: string;
+  selectStudentFirst: string;
+  selectExamFirst: string;
+  mainBranch: string;
+  notAssigned: string;
+  roomNotAssigned: string;
+  allSubjects: string;
+  loadingTitle: string;
+  loadingDescription: string;
+}
+
 export interface StudentIdCardProps {
   student: StudentWithRelations;
 
@@ -271,3 +370,45 @@ export interface AdmissionPrintAreaProps {
 
   autoPrint?: boolean;
 }
+```[cite: 14, 15]
+
+---
+
+### 2. `src/layouts/RootLayout.tsx` (Isbeddelka Sidebar & Navbar)
+
+```tsx
+      {/* =================================================
+          SIDEBAR
+      ================================================= */}
+
+      <Sidebar
+        collapsed={collapsed}
+        setCollapsed={setCollapsed}
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
+        navItems={schoolNavItems}
+        darkMode={darkMode}
+        theme={theme}
+        onLogout={handleLogout}
+        userProfile={{
+          name: userDisplayName,
+          role: userDisplayRole,
+        }}
+      />
+
+      {/* =================================================
+          MAIN CONTENT
+      ================================================= */}
+
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+        <Navbar
+          darkMode={darkMode}
+          toggleTheme={toggleTheme}
+          language={language}
+          setLanguage={setLanguage}
+          theme={theme}
+          userProfile={{
+            name: userDisplayName,
+            role: userDisplayRole,
+          }}
+        />

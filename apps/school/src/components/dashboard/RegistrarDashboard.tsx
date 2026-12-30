@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import {
   Activity,
   BarChart3,
@@ -190,7 +190,7 @@ const translations = {
   },
 } as const;
 
-const pageVariants = {
+const pageVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -198,19 +198,19 @@ const pageVariants = {
   },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { opacity: 0, y: 18 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.45, ease: "easeOut" },
+    transition: { duration: 0.45, ease: "easeOut" as const },
   },
 };
 
 const cardHover = {
   y: -4,
   scale: 1.01,
-  transition: { duration: 0.2, ease: "easeOut" },
+  transition: { duration: 0.2, ease: "easeOut" as const },
 };
 
 interface GlowCardProps {
@@ -271,35 +271,20 @@ export default function RegistrarDashboard({
 }: RegistrarDashboardProps) {
   const appContext = useApp();
 
-  const rawLanguage = appContext?.language || "en";
-  const language =
-    rawLanguage === "somali"
+  const rawLanguage: string = String(appContext?.language || "en").toLowerCase();
+  const language: "en" | "so" | "am" =
+    rawLanguage === "somali" || rawLanguage === "so" || rawLanguage.startsWith("so-")
       ? "so"
-      : rawLanguage === "amharic"
+      : rawLanguage === "amharic" || rawLanguage === "am" || rawLanguage.startsWith("am-")
       ? "am"
-      : rawLanguage === "english"
-      ? "en"
-      : rawLanguage === "so" || rawLanguage === "am"
-      ? rawLanguage
       : "en";
 
-  const tr =
-    translations[language as keyof typeof translations] ||
-    translations.en;
+  const tr = translations[language] || translations.en;
 
   const translate = (
     key: keyof typeof translations.en,
     fallback?: string
   ) => {
-    try {
-      if (typeof appContext?.t === "function") {
-        const result = appContext.t(key);
-        if (result && result !== key) return result;
-      }
-    } catch {
-      // Use the local translation below.
-    }
-
     return tr[key] ?? fallback ?? translations.en[key];
   };
 
@@ -359,7 +344,6 @@ export default function RegistrarDashboard({
     ? academicPerformanceData
     : [];
 
-  // Same course/subject key detection used by ManagerDashboard.
   const academicCourseKeys = Array.from(
     new Set(
       safeAcademicData.flatMap((row: any) =>
@@ -926,4 +910,3 @@ export default function RegistrarDashboard({
     </motion.div>
   );
 }
-

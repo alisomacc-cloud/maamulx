@@ -69,6 +69,26 @@ const translations = {
     noReportRecords: "Ma jiraan warbixinno muddadan ah.",
     individualHistory: "Taariikhda Xaadirka Ardayga",
     noHistory: "Ma jiraan diiwaanno hore oo ardaygan ah.",
+    waModalTitle: "WhatsApp Linked Device — Kalfadhiga Dugsiga",
+    waModalSubtitle: "Ku xir WhatsApp-ka dugsiga gudaha modal-ka adigoon bogga ka bixin",
+    waConnectedBanner: "Linked Device waa ku xiran yahay — Fariimuhu si toos ah ayay u baxayaan marka Save la riixo",
+    waWaitingBanner: "Sugaya ku xirnaansho (Scan QR ama geli Pairing Code)",
+    waUnlinkDevice: "Ka fur Qalabka",
+    waTabQr: "1. Scan QR Code (Linked Device)",
+    waTabPhone: "2. Ku xir Nambar Telefoon",
+    waHowToScanTitle: "Sida loo Scan-gareeyo:",
+    waScanStep1: "Ka fur WhatsApp taleefanka dugsiga.",
+    waScanStep2: "Taabo Menu (⋮) ama Settings → Linked Devices.",
+    waScanStep3: "Taabo Link a Device oo ku toosi kamaradda QR Code-ka dhinaca midig.",
+    waLoadingQr: "QR Code-ka ayaa la soo dejinayaa...",
+    waWaitingQr: "Sugaya QR Code...",
+    waPhoneLabel: "Geli Lambarka WhatsApp-ka Dugsiga (Country Code + Number)",
+    waGetCode: "Hel Code",
+    waWaitShort: "Sug...",
+    waPairingInstructionsPrefix: "Taleefanka ka fur",
+    waPairingInstructionsPath: "Linked Devices → Link a Device → Link with phone number instead",
+    waPairingInstructionsSuffix: "oo geli code-kan:",
+    waDone: "Dhammaad",
   },
   en: {
     title: "Attendance Management",
@@ -130,6 +150,26 @@ const translations = {
     noReportRecords: "No report records found for this timeframe.",
     individualHistory: "Individual Attendance History",
     noHistory: "No historical records available for this student.",
+    waModalTitle: "WhatsApp Linked Device — School Session",
+    waModalSubtitle: "Link the school WhatsApp inside this modal without leaving the page",
+    waConnectedBanner: "Linked Device is connected — Messages send automatically when Save is clicked",
+    waWaitingBanner: "Waiting for connection (Scan QR or enter Pairing Code)",
+    waUnlinkDevice: "Unlink Device",
+    waTabQr: "1. Scan QR Code (Linked Device)",
+    waTabPhone: "2. Link with Phone Number",
+    waHowToScanTitle: "How to Scan:",
+    waScanStep1: "Open WhatsApp on the school phone.",
+    waScanStep2: "Tap Menu (⋮) or Settings → Linked Devices.",
+    waScanStep3: "Tap Link a Device and point the camera at the QR Code on the right.",
+    waLoadingQr: "Loading QR Code...",
+    waWaitingQr: "Waiting for QR Code...",
+    waPhoneLabel: "Enter School WhatsApp Number (Country Code + Number)",
+    waGetCode: "Get Code",
+    waWaitShort: "Wait...",
+    waPairingInstructionsPrefix: "On your phone, open",
+    waPairingInstructionsPath: "Linked Devices → Link a Device → Link with phone number instead",
+    waPairingInstructionsSuffix: "and enter this code:",
+    waDone: "Done",
   },
   am: {
     title: "የተገኙበት አስተዳደር",
@@ -191,6 +231,26 @@ const translations = {
     noReportRecords: "ለዚህ ጊዜ የሪፖርት መዝገቦች የሉም።",
     individualHistory: "የግል የመገኘት ታሪክ",
     noHistory: "ለዚህ ተማሪ የቀድሞ መዝገቦች የሉም።",
+    waModalTitle: "ዋትስአፕ የተገናኘ መሣሪያ — የትምህርት ቤት ክፍለ ጊዜ",
+    waModalSubtitle: "ገጹን ሳይለቁ በዚህ ሞዳል ውስጥ የትምህርት ቤቱን ዋትስአፕ ያገናኙ",
+    waConnectedBanner: "የተገናኘ መሣሪያ ተገናኝቷል — Save ሲጫኑ መልዕክቶች በራስ-ሰር ይላካሉ",
+    waWaitingBanner: "ግንኙነት በመጠባበቅ ላይ (QR ይቃኙ ወይም Pairing Code ያስገቡ)",
+    waUnlinkDevice: "መሣሪያ ያላቅቁ",
+    waTabQr: "1. QR Code ይቃኙ (Linked Device)",
+    waTabPhone: "2. በስልክ ቁጥር ያገናኙ",
+    waHowToScanTitle: "እንዴት መቃኘት እንደሚቻል:",
+    waScanStep1: "በትምህርት ቤቱ ስልክ ላይ WhatsApp ይክፈቱ።",
+    waScanStep2: "Menu (⋮) ወይም Settings → Linked Devices ይንኩ።",
+    waScanStep3: "Link a Device ይንኩ እና በቀኝ በኩል ያለውን QR Code ያስተካክሉ።",
+    waLoadingQr: "QR Code በመጫን ላይ...",
+    waWaitingQr: "QR Code በመጠባበቅ ላይ...",
+    waPhoneLabel: "የትምህርት ቤቱን የWhatsApp ቁጥር ያስገቡ (Country Code + Number)",
+    waGetCode: "ኮድ ያግኙ",
+    waWaitShort: "ይጠብቁ...",
+    waPairingInstructionsPrefix: "በስልክዎ ላይ",
+    waPairingInstructionsPath: "Linked Devices → Link a Device → Link with phone number instead",
+    waPairingInstructionsSuffix: "ይክፈቱ እና ይህንን ኮድ ያስገቡ:",
+    waDone: "ተጠናቋል",
   }
 };
 
@@ -225,7 +285,7 @@ interface WhatsappDispatchItem {
 const WA_BRIDGE_URL = import.meta.env.VITE_WHATSAPP_BRIDGE_URL || "http://localhost:4000";
 
 export function Attendance() {
-  const { darkMode, language, user } = useApp();
+  const { darkMode, language, currentUser } = useApp();
   const t = translations[language] || translations["so"];
 
   const [activeTab, setActiveTab] = useState<'take' | 'view'>('take');
@@ -300,7 +360,7 @@ export function Attendance() {
   const [showWhatsappDrawer, setShowWhatsappDrawer] = useState(false);
   const [whatsappItems, setWhatsappItems] = useState<WhatsappDispatchItem[]>([]);
 
-  const isTeacher = user?.role === 'teacher';
+  const isTeacher = currentUser?.role === 'teacher';
 
   // Database dates remain Gregorian ISO; only user-facing labels follow the school's calendar.
   const formatAttendanceDate = (isoDate: string, options: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' }) => {
@@ -354,7 +414,7 @@ export function Attendance() {
       try {
         setWaLoadingSession(true);
         setWaStatusError('');
-        const schoolKey = user?.school_id || 'default_school';
+        const schoolKey = currentUser?.school_id || 'default_school';
         const res = await fetch(`${WA_BRIDGE_URL}/api/whatsapp/status?schoolId=${schoolKey}`);
         const data = await res.json();
         if (!active) return;
@@ -387,7 +447,7 @@ export function Attendance() {
       active = false;
       clearInterval(interval);
     };
-  }, [showWhatsappSetupModal, user?.school_id]);
+  }, [showWhatsappSetupModal, currentUser?.school_id]);
 
  const fetchSchoolSettingsAndInit = async () => {
     try {
@@ -400,18 +460,18 @@ export function Attendance() {
 
       // Ka soo akhri magaca rasmiga ah table-ka public.schools
       let schoolRow: any = null;
-      if (user?.school_id) {
+      if (currentUser?.school_id) {
         const { data } = await supabase
           .from('schools')
           .select('id, school_name, academic_year')
-          .eq('id', user.school_id)
+          .eq('id', currentUser.school_id)
           .maybeSingle();
         schoolRow = data;
-      } else if (user?.business_id) {
+      } else if (currentUser?.business_id) {
         const { data } = await supabase
           .from('schools')
           .select('id, school_name, academic_year')
-          .eq('business_id', user.business_id)
+          .eq('business_id', currentUser.business_id)
           .limit(1)
           .maybeSingle();
         schoolRow = data;
@@ -439,8 +499,8 @@ export function Attendance() {
       if (branchRes.data) setBranchesList(branchRes.data);
       if (classRes.data) {
         setClassesList(classRes.data);
-        if (isTeacher && user?.id) {
-          const teacherClass = classRes.data.find((c: any) => c.teacher_id === user.id || c.assigned_teacher_id === user.id);
+        if (isTeacher && currentUser?.id) {
+          const teacherClass = classRes.data.find((c: any) => c.teacher_id === currentUser.id || c.assigned_teacher_id === currentUser.id);
           if (teacherClass) setSelectedClass(teacherClass.id);
         }
       }
@@ -452,12 +512,12 @@ export function Attendance() {
   const checkHoliday = async () => {
     try {
       setHolidayInfo(null);
-      if (!user?.school_id) return;
+      if (!currentUser?.school_id) return;
 
       const { data, error } = await supabase
         .from('school_calendar')
         .select('title, event_type, school_branch_id')
-        .eq('school_id', user.school_id)
+        .eq('school_id', currentUser.school_id)
         .eq('event_type', 'holiday')
         .eq('event_date', selectedDate);
 
@@ -787,7 +847,7 @@ export function Attendance() {
     const resolvedSchoolName =
       schoolName ||
       schoolSettings?.school_name ||
-      user?.school_name ||
+      currentUser?.school_name ||
       "School";
     const schoolTag = `${String(resolvedSchoolName).trim()}@maamulX`;
 
@@ -820,7 +880,7 @@ export function Attendance() {
       } catch {
         // ignore storage errors
       }
-      const schoolKey = user?.school_id || 'default_school';
+      const schoolKey = currentUser?.school_id || 'default_school';
       const res = await fetch(`${WA_BRIDGE_URL}/api/whatsapp/pair-phone`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -841,7 +901,7 @@ export function Attendance() {
       await fetch(`${WA_BRIDGE_URL}/api/whatsapp/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ schoolId: user?.school_id || 'default_school' }),
+        body: JSON.stringify({ schoolId: currentUser?.school_id || 'default_school' }),
       });
     } catch {
       // ignore network error on disconnect
@@ -891,14 +951,14 @@ export function Attendance() {
                 : `Your child ${student.first_name} ${student.last_name} was marked absent today (${formatAttendanceDate(selectedDate)}).`,
             category: 'attendance',
             priority: (consecutiveAbsences[student.id] || 0) >= 2 ? 'high' : 'normal',
-            school_id: student.school_id || user?.school_id || null,
+            school_id: student.school_id || currentUser?.school_id || null,
             school_branch_id: student.school_branch_id || null,
             entity_type: 'student',
             entity_id: student.id,
             source: 'school',
           };
         })
-        .filter(Boolean);
+        .filter((row): row is NonNullable<typeof row> => row !== null);
 
       if (notificationRows.length > 0) {
         const { error: notifErr } = await supabase.from('notifications').insert(notificationRows);
@@ -940,7 +1000,7 @@ export function Attendance() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            schoolId: user?.school_id || 'default_school',
+            schoolId: currentUser?.school_id || 'default_school',
             messages: sendable.map((m) => ({
               phone: m.phone,
               text: m.message,
@@ -1003,11 +1063,11 @@ export function Attendance() {
       }, {});
 
       await supabase.from('audit_logs').insert({
-        user_id: user?.id || null,
+        user_id: currentUser?.id || null,
         action: 'attendance_bulk_save',
         table_name: 'attendance',
         record_id: selectedClass !== 'all' ? selectedClass : selectedDate,
-        school_id: user?.school_id || null,
+        school_id: currentUser?.school_id || null,
         branch_id: null,
         school_branch_id: selectedBranch !== 'all' ? selectedBranch : null,
         new_data: { date: selectedDate, class_id: selectedClass, counts },
@@ -2078,9 +2138,9 @@ export function Attendance() {
                   <div className="flex items-center gap-2.5">
                     <QrCode size={20} />
                     <div>
-                      <h2 className="text-sm font-black tracking-wide">WhatsApp Linked Device — School Session</h2>
+                      <h2 className="text-sm font-black tracking-wide">{t.waModalTitle}</h2>
                       <p className="text-[11px] text-emerald-100">
-                        Ku xir WhatsApp-ka dugsiga gudaha modal-ka adigoon bogga ka bixin
+                        {t.waModalSubtitle}
                       </p>
                     </div>
                   </div>
@@ -2109,8 +2169,8 @@ export function Attendance() {
                       />
                       <span>
                         {whatsappConnected
-                          ? "Linked Device waa ku xiran yahay — Fariimuhu si toos ah ayay u baxayaan marka Save la riixo"
-                          : "Sugaya ku xirnaansho (Scan QR ama geli Pairing Code)"}
+                          ? t.waConnectedBanner
+                          : t.waWaitingBanner}
                       </span>
                     </div>
                     {whatsappConnected && (
@@ -2119,7 +2179,7 @@ export function Attendance() {
                         onClick={handleDisconnectWhatsappWeb}
                         className="text-rose-400 hover:underline cursor-pointer"
                       >
-                        Unlink Device
+                        {t.waUnlinkDevice}
                       </button>
                     )}
                   </div>
@@ -2136,7 +2196,7 @@ export function Attendance() {
                               : "text-slate-400 hover:text-white"
                           }`}
                         >
-                          1. Scan QR Code (Linked Device)
+                          {t.waTabQr}
                         </button>
                         <button
                           type="button"
@@ -2147,7 +2207,7 @@ export function Attendance() {
                               : "text-slate-400 hover:text-white"
                           }`}
                         >
-                          2. Link with Phone Number
+                          {t.waTabPhone}
                         </button>
                       </div>
 
@@ -2160,11 +2220,11 @@ export function Attendance() {
                       {waSetupMode === 'qr' ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
                           <div className="space-y-2.5 text-xs">
-                            <p className="font-black text-sm">Sida loo Scan-gareeyo:</p>
+                            <p className="font-black text-sm">{t.waHowToScanTitle}</p>
                             <ol className="list-decimal list-inside space-y-1.5 text-slate-400">
-                              <li>Ka fur <strong>WhatsApp</strong> taleefanka dugsiga.</li>
-                              <li>Taabo <strong>Menu (⋮)</strong> ama <strong>Settings</strong> → <strong>Linked Devices</strong>.</li>
-                              <li>Taabo <strong>Link a Device</strong> oo ku toosi kamaradda QR Code-ka dhinaca midig.</li>
+                              <li>{t.waScanStep1}</li>
+                              <li>{t.waScanStep2}</li>
+                              <li>{t.waScanStep3}</li>
                             </ol>
                           </div>
 
@@ -2179,7 +2239,7 @@ export function Attendance() {
                               <div className="text-center text-slate-600 space-y-2">
                                 <Loader2 className="animate-spin mx-auto text-emerald-600" size={28} />
                                 <p className="text-xs font-bold">
-                                  {waLoadingSession ? "QR Code-ka ayaa la soo dejinayaa..." : "Sugaya QR Code..."}
+                                  {waLoadingSession ? t.waLoadingQr : t.waWaitingQr}
                                 </p>
                               </div>
                             )}
@@ -2189,7 +2249,7 @@ export function Attendance() {
                         <div className="space-y-4">
                           <div className="space-y-1.5">
                             <label className="block text-xs font-bold text-slate-400 uppercase">
-                              Geli Lambarka WhatsApp-ka Dugsiga (Country Code + Number)
+                              {t.waPhoneLabel}
                             </label>
                             <div className="flex gap-2">
                               <input
@@ -2209,7 +2269,7 @@ export function Attendance() {
                                 disabled={waLoadingSession}
                                 className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
                               >
-                                {waLoadingSession ? "Sug..." : "Hel Code"}
+                                {waLoadingSession ? t.waWaitShort : t.waGetCode}
                               </button>
                             </div>
                           </div>
@@ -2217,7 +2277,7 @@ export function Attendance() {
                           {waPairingCode && (
                             <div className="p-4 rounded-2xl bg-slate-900 border border-emerald-500/40 text-center space-y-2">
                               <p className="text-xs text-slate-400">
-                                Taleefanka ka fur <strong>Linked Devices → Link a Device → Link with phone number instead</strong> oo geli code-kan:
+                                {t.waPairingInstructionsPrefix} <strong>{t.waPairingInstructionsPath}</strong> {t.waPairingInstructionsSuffix}
                               </p>
                               <div className="text-2xl font-black tracking-[0.25em] text-emerald-400 py-2">
                                 {waPairingCode}
@@ -2235,7 +2295,7 @@ export function Attendance() {
                       onClick={() => setShowWhatsappSetupModal(false)}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer"
                     >
-                      <Check size={14} /> Done
+                      <Check size={14} /> {t.waDone}
                     </button>
                   </div>
                 </div>

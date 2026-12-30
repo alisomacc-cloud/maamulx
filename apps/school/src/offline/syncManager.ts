@@ -194,7 +194,7 @@ async function syncStudentMutation(
   ======================================================= */
 
   if (mutation.type === "create") {
-    let payload = {
+    const payload: any = {
       ...mutation.studentPayload,
       id: mutation.studentId,
       school_id: mutation.schoolId,
@@ -268,7 +268,7 @@ async function syncStudentMutation(
   ======================================================= */
 
   if (mutation.type === "update") {
-    let payload = {
+    const payload: any = {
       ...mutation.studentPayload,
       school_id: mutation.schoolId,
     };
@@ -382,7 +382,7 @@ async function syncStudentMutation(
 async function syncSchoolSettings(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = { ...(item.payload || {}) };
+  const payload: any = { ...(item.payload || {}) };
 
   delete payload.id;
   delete payload.created_at;
@@ -409,7 +409,7 @@ async function syncSchoolSettings(
 async function syncSchool(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = { ...(item.payload || {}) };
+  const payload: any = { ...(item.payload || {}) };
 
   delete payload.cached_at;
 
@@ -455,7 +455,7 @@ async function syncSchool(
 async function syncExamMutation(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = { ...(item.payload || {}) };
+  const payload: any = { ...(item.payload || {}) };
 
   delete payload.cached_at;
   delete payload.updated_at;
@@ -524,7 +524,7 @@ async function syncExamMutation(
 async function syncExamPaperUpload(
   item: SyncQueueItem
 ): Promise<void> {
-  const raw = { ...(item.payload || {}) };
+  const raw: any = { ...(item.payload || {}) };
 
   const file = raw._offline_file_blob;
   const bucket = String(
@@ -605,7 +605,7 @@ async function syncExamPaperUpload(
 async function syncGeneric(
   item: SyncQueueItem
 ): Promise<void> {
-  const payload = { ...(item.payload || {}) };
+  const payload: any = { ...(item.payload || {}) };
 
   delete payload.cached_at;
   delete payload.updated_at;

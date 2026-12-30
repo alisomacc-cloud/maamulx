@@ -219,7 +219,7 @@ export default function PaymentStatusChart({
             </Pie>
 
             <Tooltip
-              formatter={(value: number) =>
+              formatter={(value: any) =>
                 `ETB ${Number(value).toLocaleString()}`
               }
               contentStyle={{

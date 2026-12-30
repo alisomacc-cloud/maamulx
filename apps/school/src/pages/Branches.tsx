@@ -405,7 +405,11 @@ const Branches: React.FC = () => {
   const isOwner = currentRole === "school owner" || currentRole === "owner";
 
   const schoolId =
-    profile?.school_id || profile?.schoolId || user?.school_id || user?.schoolId || null;
+    (profile as any)?.school_id ||
+    (profile as any)?.schoolId ||
+    (user as any)?.school_id ||
+    (user as any)?.schoolId ||
+    null;
 
   // STATE MANAGEMENT
   const [branches, setBranches] = useState<SchoolBranch[]>([]);
@@ -481,13 +485,13 @@ const Branches: React.FC = () => {
       }
 
       const cached = await getOfflineBranches(schoolId);
-      setBranches(cached as SchoolBranch[]);
+      setBranches(cached as unknown as SchoolBranch[]);
     } catch (error: any) {
       console.error("FETCH SCHOOL BRANCHES ERROR:", error);
       if (!navigator.onLine) {
         try {
           const cached = await getOfflineBranches(schoolId);
-          setBranches(cached as SchoolBranch[]);
+          setBranches(cached as unknown as SchoolBranch[]);
           setErrorMessage("");
           return;
         } catch (cacheError) {
@@ -534,7 +538,7 @@ const Branches: React.FC = () => {
       setIsOnline(false);
       if (schoolId) {
         getOfflineBranches(schoolId)
-          .then((cached) => setBranches(cached as SchoolBranch[]))
+          .then((cached) => setBranches(cached as unknown as SchoolBranch[]))
           .catch((err) => console.error(err));
       }
     };
@@ -1017,7 +1021,7 @@ const Branches: React.FC = () => {
           {!isOnline && (
             <div className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${darkMode?'border-amber-500/25 bg-amber-500/10 text-amber-200':'border-amber-200 bg-amber-50 text-amber-800'}`}>
               <WifiOff size={18}/>
-              <div>{t.offline}{pendingCount>0&&<p className="mt-1 text-xs">{t.pending}</p>}</div>
+              <div>{t.offline}{pendingSync>0&&<p className="mt-1 text-xs">{t.pending}</p>}</div>
             </div>
           )}
 

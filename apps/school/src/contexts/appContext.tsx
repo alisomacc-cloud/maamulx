@@ -251,7 +251,9 @@ export const AppProvider: React.FC<{
       email: profile.email || session.user?.email,
       role: normalizedRole,
       schoolId: profile.school_id || profile.business_id || '',
-      branchId: profile.school_branch_id || profile.branch_id || undefined,
+      branchId: profile.school_branch_id || profile.branch_id
+  ? String(profile.school_branch_id || profile.branch_id)
+  : undefined,
       isSuperAdmin: !!profile.is_super_admin,
       permissionOverrides: profile.permissionOverrides,
     };

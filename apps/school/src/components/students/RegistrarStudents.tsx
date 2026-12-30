@@ -793,7 +793,7 @@ export default function RegistrarStudents() {
     await addToSyncQueue({
       entity: "students",
       recordId: mutation.studentId,
-      schoolId: profile!.school_id,
+      schoolId: profile?.school_id || "",
       branchId: mutation.branchId,
       operation: mutation.type,
       status: "pending",
@@ -820,7 +820,7 @@ export default function RegistrarStudents() {
     await addToSyncQueue({
       entity: "parents",
       recordId: parent.id,
-      schoolId: profile!.school_id,
+      schoolId: profile?.school_id || "",
       branchId,
       operation: "create",
       status: "pending",

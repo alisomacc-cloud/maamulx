@@ -1103,7 +1103,7 @@ export default function OwnerManagerStudents({
       setStudents(cachedStudents as Student[]);
       setBranches(cachedBranches as SchoolBranch[]);
       setClasses(cachedClasses as SchoolClass[]);
-      setParents(cachedParents as ParentOption[]);
+      setParents(cachedParents as unknown as ParentOption[]);
       setStudentClassMap(relationMap);
       setClassEnrollmentCounts(recalculateCounts(relationMap, cachedStudents as Student[]));
       await updatePendingCount();

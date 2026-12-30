@@ -701,7 +701,7 @@ export default function TeacherStudents() {
 
       const assignedClassIdsFromAssignments = (teacherAssignmentResult.data || [])
         .map((row: any) => row.class_id)
-        .filter((id): id is string => Boolean(id));
+        .filter((id: string): id is string => Boolean(id));
 
       const classTeacherIds = resolvedTeacherId
         ? allClasses

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Wifi, WifiOff } from "lucide-react";
 
-export function NetworkSensor({ darkMode }: { darkMode: boolean }) {
+export function NetworkSensor({ darkMode = true }: { darkMode?: boolean }) {
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [showToast, setShowToast] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string>("");

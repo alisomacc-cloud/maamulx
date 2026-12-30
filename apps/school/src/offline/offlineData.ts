@@ -197,7 +197,7 @@ export async function updateStudentOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.students.get(studentId);
+  const existing: any = await db.students.get(studentId);
 
   if (!existing || existing.school_id !== schoolId) {
     throw new Error(
@@ -207,7 +207,7 @@ export async function updateStudentOffline(
 
   const timestamp = now();
 
-  const updatedData = {
+  const updatedData: any = {
     ...existing.data,
     ...updates,
     id: existing.id,
@@ -259,7 +259,7 @@ export async function deleteStudentOffline(
   studentId: string,
   schoolId: string
 ): Promise<void> {
-  const existing = await db.students.get(studentId);
+  const existing: any = await db.students.get(studentId);
 
   if (!existing || existing.school_id !== schoolId) {
     return;
@@ -395,7 +395,7 @@ export async function updateBranchOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.branches.get(branchId);
+  const existing: any = await db.branches.get(branchId);
 
   if (!existing || existing.school_id !== schoolId) {
     throw new Error(
@@ -405,7 +405,7 @@ export async function updateBranchOffline(
 
   const timestamp = now();
 
-  const updatedData = {
+  const updatedData: any = {
     ...existing.data,
     ...updates,
     id: existing.id,
@@ -450,7 +450,7 @@ export async function deleteBranchOffline(
   branchId: string,
   schoolId: string
 ): Promise<void> {
-  const existing = await db.branches.get(branchId);
+  const existing: any = await db.branches.get(branchId);
 
   if (!existing || existing.school_id !== schoolId) {
     return;
@@ -558,7 +558,7 @@ export async function updateSchoolProfileOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.schools.get(schoolId);
+  const existing: any = await db.schools.get(schoolId);
 
   if (!existing) {
     throw new Error(
@@ -687,7 +687,7 @@ export async function updateSchoolSettingsOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.schoolSettings.get(settingsId);
+  const existing: any = await db.schoolSettings.get(settingsId);
 
   if (!existing || existing.school_id !== schoolId) {
     throw new Error(
@@ -821,7 +821,7 @@ export async function updateClassOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.classes.get(classId);
+  const existing: any = await db.classes.get(classId);
 
   if (!existing || existing.school_id !== schoolId) {
     throw new Error(
@@ -830,7 +830,7 @@ export async function updateClassOffline(
   }
 
   const timestamp = now();
-  const updatedData = {
+  const updatedData: any = {
     ...existing.data,
     ...updates,
     id: classId,
@@ -868,7 +868,7 @@ export async function deleteClassOffline(
   classId: string,
   schoolId: string
 ): Promise<void> {
-  const existing = await db.classes.get(classId);
+  const existing: any = await db.classes.get(classId);
 
   if (!existing || existing.school_id !== schoolId) {
     return;
@@ -990,7 +990,7 @@ export async function updateStudentClassOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.studentClasses.get(relationId);
+  const existing: any = await db.studentClasses.get(relationId);
 
   if (!existing || existing.school_id !== schoolId) {
     throw new Error(
@@ -999,7 +999,7 @@ export async function updateStudentClassOffline(
   }
 
   const timestamp = now();
-  const updatedData = {
+  const updatedData: any = {
     ...existing.data,
     ...updates,
   };
@@ -1033,7 +1033,7 @@ export async function deleteStudentClassOffline(
   relationId: string,
   schoolId: string
 ): Promise<void> {
-  const existing = await db.studentClasses.get(relationId);
+  const existing: any = await db.studentClasses.get(relationId);
 
   if (!existing || existing.school_id !== schoolId) {
     return;
@@ -1152,7 +1152,7 @@ export async function updateParentOffline(
   schoolId: string,
   updates: Record<string, any>
 ): Promise<void> {
-  const existing = await db.parents.get(parentId);
+  const existing: any = await db.parents.get(parentId);
 
   if (!existing || existing.school_id !== schoolId) {
     throw new Error(
@@ -1161,7 +1161,7 @@ export async function updateParentOffline(
   }
 
   const timestamp = now();
-  const updatedData = {
+  const updatedData: any = {
     ...existing.data,
     ...updates,
   };
@@ -1197,7 +1197,7 @@ export async function deleteParentOffline(
   parentId: string,
   schoolId: string
 ): Promise<void> {
-  const existing = await db.parents.get(parentId);
+  const existing: any = await db.parents.get(parentId);
 
   if (!existing || existing.school_id !== schoolId) {
     return;

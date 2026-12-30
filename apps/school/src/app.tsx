@@ -44,7 +44,7 @@ import Unauthorized from "./pages/Unauthorized";
 import { initializeOfflineSync } from "./offline";
 import { FinancialReports } from "./pages/FinancialReports";
 import { ChangePassword } from "./pages/ChangePassword";
-import Reports from "./pages/reports";
+import Reports from "./pages/Reports";
 
 import { CustomLoader } from "./components/common/CustomLoader";
 import { useApp } from "./contexts/appContext";

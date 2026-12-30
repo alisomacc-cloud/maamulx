@@ -540,7 +540,7 @@ function normalizeOfflineStudent(
       school_id: data.school_id || row.school_id || "",
       school_branch_id:
         data.school_branch_id ??
-        data.branch_id ??
+        (data as any).branch_id ??
         row.school_branch_id ??
         row.branch_id ??
         null,
@@ -1185,7 +1185,7 @@ export default function CashierStudents() {
       const cachedRows =
         (await getOfflineStudents(
           profile.school_id
-        )) as OfflineStudentRow[];
+        )) as unknown as OfflineStudentRow[];
 
       const normalized =
         cachedRows

@@ -807,10 +807,9 @@ export function Calendar() {
                 <label className={`mb-1.5 block text-xs font-bold ${textMuted}`}>{t.eventName}</label>
                 <input required maxLength={160} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className={`w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none focus:border-sky-500 ${inputClass}`} placeholder="Ex: Parent Meeting / Sports Day" />
               </div>
-              <div className="w-full">
+            <div className="w-full">
                 <label className={`mb-1.5 block text-xs font-bold ${textMuted}`}>{t.eventDate}</label>
                 <CalendarDatePicker
-                  required
                   value={formData.event_date}
                   calendarType={calendarType}
                   inputClass={`w-full rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none focus:border-sky-500 ${inputClass}`}
