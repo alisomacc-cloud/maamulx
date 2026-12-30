@@ -703,15 +703,19 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
             PAGE ROUTE OUTLET
         ================================================= */}
 
-      <main
+     <main
   className="
     relative z-0 isolate
     flex-1 min-h-0 min-w-0
-    overflow-auto
-    p-4 sm:p-6
+    overflow-y-auto overflow-x-hidden
+    overscroll-y-contain
+    touch-pan-y
+    p-3 sm:p-6
   "
   style={{
     backgroundColor: theme.bg,
+    WebkitOverflowScrolling: "touch",
+    scrollbarGutter: "stable",
   }}
 >
           {/* SUBSCRIPTION RESTRICTED SCREEN */}
