@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -81,6 +82,9 @@ type WaDispatchItem = {
 const WA_BRIDGE_URL =
   import.meta.env.VITE_WHATSAPP_BRIDGE_URL || "http://localhost:4000";
 
+const CUSTOMER_REGISTRATION_URL = "https://maamulx.vercel.app/";
+const AGENT_PORTAL_URL = "https://maamulx-platform.vercel.app/";
+
 const initialForm: AgentForm = {
   full_name: "",
   username: "",
@@ -93,10 +97,13 @@ const usernameRegex = /^[a-z0-9._-]{3,30}$/;
 
 function normalizeWaPhone(raw?: string | null) {
   if (!raw) return "";
+
   let digits = String(raw).replace(/\D/g, "");
+
   if (digits.startsWith("0") && digits.length === 10) {
     digits = `251${digits.slice(1)}`;
   }
+
   return digits;
 }
 
@@ -104,6 +111,7 @@ async function getFunctionError(error: any, data: any) {
   if (data?.error) return data.error;
 
   const context = error?.context;
+
   if (context && typeof context.json === "function") {
     try {
       const body = await context.json();
@@ -112,11 +120,13 @@ async function getFunctionError(error: any, data: any) {
       // ignore
     }
   }
+
   return error?.message || "Something went wrong. Please try again.";
 }
 
 function formatDate(value?: string) {
   if (!value) return "—";
+
   return new Date(value).toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
@@ -156,16 +166,20 @@ export default function AgentsPage() {
   const [deleteError, setDeleteError] = useState("");
 
   // Reset password
-  const [resettingAgentId, setResettingAgentId] = useState<number | null>(null);
+  const [resettingAgentId, setResettingAgentId] = useState<number | null>(
+    null
+  );
 
-  // WhatsApp Bridge Setup & Drawer (same pattern as Attendance)
+  // WhatsApp Bridge Setup & Drawer
   const schoolKey = user?.school_id || "platform_agents";
+
   const [waSetupOpen, setWaSetupOpen] = useState(false);
   const [waSetupMode, setWaSetupMode] = useState<"qr" | "phone">("qr");
   const [waQrDataUrl, setWaQrDataUrl] = useState("");
   const [waPairingCode, setWaPairingCode] = useState("");
   const [waLoadingSession, setWaLoadingSession] = useState(false);
   const [waStatusError, setWaStatusError] = useState("");
+
   const [waPhoneInput, setWaPhoneInput] = useState(() => {
     try {
       return localStorage.getItem("maamulx_agent_wa_phone") || "";
@@ -173,13 +187,17 @@ export default function AgentsPage() {
       return "";
     }
   });
+
   const [waConnected, setWaConnected] = useState<boolean>(() => {
     try {
-      return localStorage.getItem("maamulx_agent_wa_connected") === "true";
+      return (
+        localStorage.getItem("maamulx_agent_wa_connected") === "true"
+      );
     } catch {
       return false;
     }
   });
+
   const [waDrawerOpen, setWaDrawerOpen] = useState(false);
   const [waQueue, setWaQueue] = useState<WaDispatchItem[]>([]);
 
@@ -198,6 +216,10 @@ export default function AgentsPage() {
   const softButtonClass = dark
     ? "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50";
+
+  // ============================================================
+  // LOAD AGENTS
+  // ============================================================
 
   const loadAgents = useCallback(async () => {
     setLoading(true);
@@ -223,33 +245,49 @@ export default function AgentsPage() {
     loadAgents();
   }, [loadAgents]);
 
-  // Poll WhatsApp bridge status while modal is open
+  // ============================================================
+  // WHATSAPP STATUS POLLING
+  // ============================================================
+
   useEffect(() => {
     if (!waSetupOpen) return;
+
     let active = true;
 
     const poll = async () => {
       try {
         setWaLoadingSession(true);
         setWaStatusError("");
+
         const res = await fetch(
-          `${WA_BRIDGE_URL}/api/whatsapp/status?schoolId=${encodeURIComponent(schoolKey)}`
+          `${WA_BRIDGE_URL}/api/whatsapp/status?schoolId=${encodeURIComponent(
+            schoolKey
+          )}`
         );
+
         const data = await res.json();
+
         if (!active) return;
 
         if (data.connected) {
           setWaConnected(true);
           setWaQrDataUrl("");
           setWaPairingCode("");
+
           try {
-            localStorage.setItem("maamulx_agent_wa_connected", "true");
+            localStorage.setItem(
+              "maamulx_agent_wa_connected",
+              "true"
+            );
           } catch {
             // ignore
           }
         } else {
           setWaConnected(false);
-          if (data.qr) setWaQrDataUrl(data.qr);
+
+          if (data.qr) {
+            setWaQrDataUrl(data.qr);
+          }
         }
       } catch {
         if (active) {
@@ -258,39 +296,71 @@ export default function AgentsPage() {
           );
         }
       } finally {
-        if (active) setWaLoadingSession(false);
+        if (active) {
+          setWaLoadingSession(false);
+        }
       }
     };
 
     poll();
+
     const timer = window.setInterval(poll, 4000);
+
     return () => {
       active = false;
       window.clearInterval(timer);
     };
   }, [waSetupOpen, schoolKey]);
 
+  // ============================================================
+  // WHATSAPP PAIRING CODE
+  // ============================================================
+
   const handleRequestPairingCode = async () => {
     const cleanPhone = normalizeWaPhone(waPhoneInput);
+
     if (!cleanPhone) {
-      setWaStatusError("Fadlan geli lambarka WhatsApp-ka (tusaale: 251915000000).");
+      setWaStatusError(
+        "Fadlan geli lambarka WhatsApp-ka (tusaale: 251915000000)."
+      );
       return;
     }
+
     try {
       setWaLoadingSession(true);
       setWaStatusError("");
+
       try {
-        localStorage.setItem("maamulx_agent_wa_phone", waPhoneInput);
+        localStorage.setItem(
+          "maamulx_agent_wa_phone",
+          waPhoneInput
+        );
       } catch {
         // ignore
       }
-      const res = await fetch(`${WA_BRIDGE_URL}/api/whatsapp/pair-phone`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ schoolId: schoolKey, phone: cleanPhone }),
-      });
+
+      const res = await fetch(
+        `${WA_BRIDGE_URL}/api/whatsapp/pair-phone`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            schoolId: schoolKey,
+            phone: cleanPhone,
+          }),
+        }
+      );
+
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to generate pairing code");
+
+      if (!res.ok) {
+        throw new Error(
+          data.error || "Failed to generate pairing code"
+        );
+      }
+
       setWaPairingCode(data.pairingCode || "");
     } catch (err: any) {
       setWaStatusError(err.message || "Khalad ayaa dhacay.");
@@ -299,19 +369,29 @@ export default function AgentsPage() {
     }
   };
 
+  // ============================================================
+  // DISCONNECT WHATSAPP
+  // ============================================================
+
   const handleDisconnectWhatsapp = async () => {
     try {
       await fetch(`${WA_BRIDGE_URL}/api/whatsapp/logout`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ schoolId: schoolKey }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          schoolId: schoolKey,
+        }),
       });
     } catch {
       // ignore
     }
+
     setWaConnected(false);
     setWaQrDataUrl("");
     setWaPairingCode("");
+
     try {
       localStorage.removeItem("maamulx_agent_wa_connected");
     } catch {
@@ -319,28 +399,72 @@ export default function AgentsPage() {
     }
   };
 
+  // ============================================================
+  // WHATSAPP CREDENTIAL MESSAGE
+  // ============================================================
+
   const buildCredentialsMessage = (creds: Credentials) => {
     const loginLine = creds.email
       ? `Email / Login: *${creds.email}*\nUsername: *${creds.username}*`
       : `Username: *${creds.username}*`;
-    const refLine = creds.referralCode ? `\nReferral Code: *${creds.referralCode}*` : "";
+
+    const referralLine = creds.referralCode
+      ? `*Referral Code:* ${creds.referralCode}`
+      : "*Referral Code:* Lama helin. Fadlan la xiriir maamulka.";
+
     const actionLabel =
       creds.mode === "reset"
-        ? "Password-kaaga login-ka waa la reset gareeyay."
-        : "Akoonkaaga Agent-ka waa la sameeyay.";
+        ? "Password-kaaga Agent Portal-ka waa la reset gareeyay."
+        : "Hambalyo! Akoonkaaga MaamulX Agent si guul leh ayaa loo sameeyay.";
 
     return [
-      `Asc *${creds.agentName}*, ${actionLabel}`,
+      `Asc *${creds.agentName}*,`,
       ``,
+      `🎉 ${actionLabel}`,
+      ``,
+      `━━━━━━━━━━━━━━━━━━`,
+      `🔐 *XOGTA AKOONKAAGA*`,
+      `━━━━━━━━━━━━━━━━━━`,
       loginLine,
-      `Password: *${creds.password}*${refLine}`,
+      `Password: *${creds.password}*`,
       ``,
-      `Fadlan markaad marka hore gasho beddel password-ka ku-meel-gaarka ah.`,
-      `— *maamulX*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `🎯 *REFERRAL CODE-KAAGA*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      referralLine,
+      ``,
+      `📌 Referral Code-kan isticmaal markaad macaamiil cusub u diiwaangelinayso MaamulX.`,
+      ``,
+      `━━━━━━━━━━━━━━━━━━`,
+      `🔗 *LINKIYADA MUHIIMKA AH*`,
+      `━━━━━━━━━━━━━━━━━━`,
+      ``,
+      `🌐 *Customer Registration:*`,
+      CUSTOMER_REGISTRATION_URL,
+      ``,
+      `💼 *Agent Portal – Login:*`,
+      AGENT_PORTAL_URL,
+      ``,
+      `━━━━━━━━━━━━━━━━━━`,
+      `⚠️ *AMNIGA AKOONKA*`,
+      `1. Marka ugu horreysa ee aad gasho, beddel password-ka ku-meel-gaarka ah.`,
+      `2. Ha la wadaagin password-kaaga qof kale.`,
+      `3. Referral Code-kaaga si sax ah ugu isticmaal diiwaangelinta macaamiisha.`,
+      ``,
+      `Waxaan kuu rajaynaynaa guul iyo wada-shaqayn miro-dhal ah!`,
+      ``,
+      `*MaamulX Team*`,
+      `Powered by Softvance`,
     ].join("\n");
   };
 
-  const dispatchAgentCredentialsWhatsApp = async (creds: Credentials) => {
+  // ============================================================
+  // SEND AGENT CREDENTIALS THROUGH WHATSAPP
+  // ============================================================
+
+  const dispatchAgentCredentialsWhatsApp = async (
+    creds: Credentials
+  ) => {
     const phone = normalizeWaPhone(creds.phone);
     const message = buildCredentialsMessage(creds);
     const itemId = `${Date.now()}-${creds.username}`;
@@ -359,62 +483,105 @@ export default function AgentsPage() {
     if (!phone) return;
 
     setSendingWa(true);
+
     try {
-      const res = await fetch(`${WA_BRIDGE_URL}/api/whatsapp/send-bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          schoolId: schoolKey,
-          messages: [{ phone, text: message }],
-        }),
-      });
+      const res = await fetch(
+        `${WA_BRIDGE_URL}/api/whatsapp/send-bulk`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            schoolId: schoolKey,
+            messages: [
+              {
+                phone,
+                text: message,
+              },
+            ],
+          }),
+        }
+      );
+
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "WhatsApp dispatch failed");
+
+      if (!res.ok) {
+        throw new Error(
+          data.error || "WhatsApp dispatch failed"
+        );
+      }
 
       const first = data.results?.[0];
+
       setWaQueue((prev) =>
         prev.map((row) =>
           row.id === itemId
             ? {
                 ...row,
-                status: first?.sent ? "dispatched" : "failed",
-                error: first?.sent ? undefined : first?.error || "Could not send",
+                status: first?.sent
+                  ? "dispatched"
+                  : "failed",
+                error: first?.sent
+                  ? undefined
+                  : first?.error || "Could not send",
               }
             : row
         )
       );
+
       if (first?.sent) {
-        setPageSuccess(`Credentials-kii ${creds.agentName} WhatsApp ayaa loo diray.`);
+        setPageSuccess(
+          `Credentials-kii ${creds.agentName} WhatsApp ayaa loo diray.`
+        );
       }
     } catch (err: any) {
       setWaQueue((prev) =>
         prev.map((row) =>
           row.id === itemId
-            ? { ...row, status: "failed", error: err?.message || "Bridge error" }
+            ? {
+                ...row,
+                status: "failed",
+                error: err?.message || "Bridge error",
+              }
             : row
         )
       );
+
       setPageError(
-        err?.message || "WhatsApp dirista ayaa fashilantay. Hubi Setup WhatsApp."
+        err?.message ||
+          "WhatsApp dirista ayaa fashilantay. Hubi Setup WhatsApp."
       );
     } finally {
       setSendingWa(false);
     }
   };
 
-  // Statistics
+  // ============================================================
+  // STATISTICS
+  // ============================================================
+
   const activeCount = agents.filter((a) => a.is_active).length;
   const inactiveCount = agents.length - activeCount;
   const linkedCount = agents.filter((a) => Boolean(a.user_id)).length;
+
   const pendingPasswordCount = agents.filter(
     (a) => a.user_id && a.must_change_password
   ).length;
 
   const filteredAgents = useMemo(() => {
     const term = search.trim().toLowerCase();
+
     if (!term) return agents;
+
     return agents.filter((a) =>
-      [a.full_name, a.username, a.referral_code, a.email, a.phone]
+      [
+        a.full_name,
+        a.username,
+        a.referral_code,
+        a.email,
+        a.phone,
+      ]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(term))
     );
@@ -422,19 +589,37 @@ export default function AgentsPage() {
 
   const linkedAgents = filteredAgents.filter((a) => a.user_id);
 
-  const updateForm = (key: keyof AgentForm, value: string | boolean) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+  // ============================================================
+  // FORM HELPERS
+  // ============================================================
+
+  const updateForm = (
+    key: keyof AgentForm,
+    value: string | boolean
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
   };
 
   const copyText = async (value: string, label: string) => {
     try {
       await navigator.clipboard.writeText(value);
+
       setCopied(label);
+
       window.setTimeout(() => setCopied(""), 1800);
     } catch {
-      setModalError("Unable to copy. Please copy the value manually.");
+      setModalError(
+        "Unable to copy. Please copy the value manually."
+      );
     }
   };
+
+  // ============================================================
+  // OPEN CREATE MODAL
+  // ============================================================
 
   const openCreateModal = () => {
     setEditingAgent(null);
@@ -443,8 +628,13 @@ export default function AgentsPage() {
     setModalOpen(true);
   };
 
+  // ============================================================
+  // OPEN EDIT MODAL
+  // ============================================================
+
   const openEditModal = (agent: Agent) => {
     setEditingAgent(agent);
+
     setForm({
       full_name: agent.full_name || "",
       username: agent.username || "",
@@ -452,22 +642,29 @@ export default function AgentsPage() {
       phone: agent.phone || "",
       is_active: agent.is_active,
     });
+
     setModalError("");
     setModalOpen(true);
   };
 
   const closeAgentModal = () => {
     if (saving) return;
+
     setModalOpen(false);
     setEditingAgent(null);
     setModalError("");
   };
+
+  // ============================================================
+  // CREDENTIALS MODAL
+  // ============================================================
 
   const openCredentialsModal = async (value: Credentials) => {
     setCredentials(value);
     setShowPassword(false);
     setCopied("");
     setCredentialsOpen(true);
+
     if (autoSendWa) {
       await dispatchAgentCredentialsWhatsApp(value);
     }
@@ -480,8 +677,15 @@ export default function AgentsPage() {
     setCopied("");
   };
 
-  const saveAgent = async (event: React.FormEvent<HTMLFormElement>) => {
+  // ============================================================
+  // CREATE / UPDATE AGENT
+  // ============================================================
+
+  const saveAgent = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
+
     setModalError("");
     setPageSuccess("");
 
@@ -490,8 +694,14 @@ export default function AgentsPage() {
     const email = form.email.trim().toLowerCase() || null;
     const phone = form.phone.trim() || null;
 
-    if (!fullName) return setModalError("Agent full name is required.");
-    if (!username) return setModalError("Username is required.");
+    if (!fullName) {
+      return setModalError("Agent full name is required.");
+    }
+
+    if (!username) {
+      return setModalError("Username is required.");
+    }
+
     if (!usernameRegex.test(username)) {
       return setModalError(
         "Invalid username format. Use 3–30 lowercase letters, numbers, dots, underscores or hyphens."
@@ -499,8 +709,10 @@ export default function AgentsPage() {
     }
 
     setSaving(true);
+
     try {
       const action = editingAgent ? "update" : "create";
+
       const body: Record<string, any> = {
         action,
         full_name: fullName,
@@ -509,18 +721,27 @@ export default function AgentsPage() {
         phone,
         is_active: form.is_active,
       };
-      if (editingAgent) body.agent_id = editingAgent.id;
 
-      const { data, error } = await supabase.functions.invoke("create-agent", {
-        body,
-      });
+      if (editingAgent) {
+        body.agent_id = editingAgent.id;
+      }
+
+      const { data, error } =
+        await supabase.functions.invoke("create-agent", {
+          body,
+        });
+
       if (error || !data?.success) {
-        throw new Error(await getFunctionError(error, data));
+        throw new Error(
+          await getFunctionError(error, data)
+        );
       }
 
       const wasEditing = Boolean(editingAgent);
+
       setModalOpen(false);
       setEditingAgent(null);
+
       await loadAgents();
 
       if (data.default_password) {
@@ -528,24 +749,45 @@ export default function AgentsPage() {
           agentName: fullName,
           phone,
           email: data.email || email,
-          referralCode: data.referral_code || editingAgent?.referral_code || null,
+
+          // Referral code returned by Edge Function.
+          referralCode:
+            data.referral_code ||
+            editingAgent?.referral_code ||
+            null,
+
           username: data.username || username,
           password: data.default_password,
-          title: wasEditing ? "Login Account Created" : "Agent Created Successfully",
+
+          title: wasEditing
+            ? "Login Account Created"
+            : "Agent Created Successfully",
+
           description: wasEditing
             ? "The Agent profile was updated and a login account was created."
             : "Your new Agent has been created. Credentials can also be sent via WhatsApp.",
+
           mode: "create",
         });
       } else {
-        setPageSuccess(wasEditing ? "Agent updated successfully." : "Agent created successfully.");
+        setPageSuccess(
+          wasEditing
+            ? "Agent updated successfully."
+            : "Agent created successfully."
+        );
       }
     } catch (err: any) {
-      setModalError(err.message || "Could not save Agent.");
+      setModalError(
+        err.message || "Could not save Agent."
+      );
     } finally {
       setSaving(false);
     }
   };
+
+  // ============================================================
+  // RESET AGENT PASSWORD
+  // ============================================================
 
   const resetAgentPassword = async (agent: Agent) => {
     if (!agent.user_id) {
@@ -554,60 +796,107 @@ export default function AgentsPage() {
       );
       return;
     }
-    if (!window.confirm(`Reset the login password for ${agent.full_name}?`)) return;
+
+    if (
+      !window.confirm(
+        `Reset the login password for ${agent.full_name}?`
+      )
+    ) {
+      return;
+    }
 
     setPageError("");
     setPageSuccess("");
     setResettingAgentId(agent.id);
 
     try {
-      const { data, error } = await supabase.functions.invoke("create-agent", {
-        body: { action: "reset_password", agent_id: agent.id },
-      });
+      const { data, error } =
+        await supabase.functions.invoke("create-agent", {
+          body: {
+            action: "reset_password",
+            agent_id: agent.id,
+          },
+        });
+
       if (error || !data?.success) {
-        throw new Error(await getFunctionError(error, data));
+        throw new Error(
+          await getFunctionError(error, data)
+        );
       }
 
       await loadAgents();
+
       await openCredentialsModal({
         agentName: agent.full_name,
         phone: agent.phone,
         email: data.email || agent.email,
+
+        // Preserve the agent's existing referral code.
         referralCode: agent.referral_code,
+
         username: data.username || agent.username || "",
         password: data.temporary_password,
+
         title: "Password Reset Successfully",
+
         description:
           "A new temporary password has been generated. Share it securely with the Agent.",
+
         mode: "reset",
       });
     } catch (err: any) {
-      setPageError(err.message || "Password reset failed.");
+      setPageError(
+        err.message || "Password reset failed."
+      );
     } finally {
       setResettingAgentId(null);
     }
   };
 
+  // ============================================================
+  // DELETE AGENT
+  // ============================================================
+
   const confirmDelete = async () => {
     if (!deleteAgent) return;
+
     setDeleting(true);
     setDeleteError("");
+
     try {
-      const { data, error } = await supabase.functions.invoke("create-agent", {
-        body: { action: "delete", agent_id: deleteAgent.id },
-      });
+      const { data, error } =
+        await supabase.functions.invoke("create-agent", {
+          body: {
+            action: "delete",
+            agent_id: deleteAgent.id,
+          },
+        });
+
       if (error || !data?.success) {
-        throw new Error(await getFunctionError(error, data));
+        throw new Error(
+          await getFunctionError(error, data)
+        );
       }
+
       setDeleteAgent(null);
-      setPageSuccess(`${deleteAgent.full_name} was deleted successfully.`);
+
+      setPageSuccess(
+        `${deleteAgent.full_name} was deleted successfully.`
+      );
+
       await loadAgents();
     } catch (err: any) {
-      setDeleteError(err.message || "Could not delete Agent.");
+      setDeleteError(
+        err.message || "Could not delete Agent."
+      );
     } finally {
       setDeleting(false);
     }
   };
+
+  // ============================================================
+  // STATUS COMPONENTS
+  // ============================================================
 
   const Status = ({ active }: { active: boolean }) => (
     <span
@@ -622,6 +911,7 @@ export default function AgentsPage() {
           active ? "bg-emerald-500" : "bg-slate-400"
         }`}
       />
+
       {active ? "Active" : "Inactive"}
     </span>
   );
@@ -634,7 +924,12 @@ export default function AgentsPage() {
           : "bg-amber-500/10 text-amber-500"
       }`}
     >
-      {agent.user_id ? <ShieldCheck size={13} /> : <AlertCircle size={13} />}
+      {agent.user_id ? (
+        <ShieldCheck size={13} />
+      ) : (
+        <AlertCircle size={13} />
+      )}
+
       {agent.user_id ? "Linked" : "Not linked"}
     </span>
   );
@@ -649,6 +944,7 @@ export default function AgentsPage() {
       >
         <Edit3 size={16} />
       </button>
+
       <button
         type="button"
         onClick={() => {
@@ -663,6 +959,10 @@ export default function AgentsPage() {
     </div>
   );
 
+  // ============================================================
+  // PAGE UI
+  // ============================================================
+
   return (
     <div
       className={`relative min-h-screen overflow-hidden p-3 sm:p-5 lg:p-7 ${
@@ -670,23 +970,28 @@ export default function AgentsPage() {
       }`}
     >
       <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-emerald-600/10 blur-[120px]" />
+
       <div className="pointer-events-none absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-emerald-500/10 blur-[110px]" />
 
       <div className="relative z-10 mx-auto max-w-[1600px] space-y-6">
-        {/* Header */}
+        {/* HEADER */}
+
         <div
           className={`flex flex-col justify-between gap-4 rounded-2xl border p-5 shadow-xl sm:flex-row sm:items-center ${cardClass}`}
         >
           <div>
             <div className="mb-2 flex items-center gap-2 text-emerald-600">
               <Users size={19} />
+
               <span className="text-xs font-bold uppercase tracking-[0.18em]">
                 Platform Management
               </span>
             </div>
+
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
               Agents Management
             </h1>
+
             <p className={`mt-1 text-sm ${mutedClass}`}>
               Manage Agents, referral profiles, login accounts and WhatsApp credential dispatch.
             </p>
@@ -703,10 +1008,14 @@ export default function AgentsPage() {
               }`}
             >
               <Settings size={16} />
+
               Setup WhatsApp
+
               <span
                 className={`h-2 w-2 rounded-full ${
-                  waConnected ? "bg-emerald-400 animate-pulse" : "bg-slate-500"
+                  waConnected
+                    ? "bg-emerald-400 animate-pulse"
+                    : "bg-slate-500"
                 }`}
               />
             </button>
@@ -728,7 +1037,11 @@ export default function AgentsPage() {
               disabled={loading}
               className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${softButtonClass}`}
             >
-              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
+
               Refresh
             </button>
 
@@ -743,12 +1056,21 @@ export default function AgentsPage() {
           </div>
         </div>
 
-        {/* Notifications */}
+        {/* NOTIFICATIONS */}
+
         {pageError && (
           <div className="flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500">
-            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <AlertCircle
+              size={18}
+              className="mt-0.5 shrink-0"
+            />
+
             <p className="flex-1">{pageError}</p>
-            <button onClick={() => setPageError("")}>
+
+            <button
+              type="button"
+              onClick={() => setPageError("")}
+            >
               <X size={16} />
             </button>
           </div>
@@ -756,23 +1078,49 @@ export default function AgentsPage() {
 
         {pageSuccess && (
           <div className="flex items-start gap-3 rounded-xl border border-emerald-600/20 bg-emerald-600/10 p-4 text-sm text-emerald-600">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+            <CheckCircle2
+              size={18}
+              className="mt-0.5 shrink-0"
+            />
+
             <p className="flex-1">{pageSuccess}</p>
-            <button onClick={() => setPageSuccess("")}>
+
+            <button
+              type="button"
+              onClick={() => setPageSuccess("")}
+            >
               <X size={16} />
             </button>
           </div>
         )}
 
-        {/* Stats */}
+        {/* STATISTICS */}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Total Agents", value: agents.length, icon: Users },
-            { label: "Active Agents", value: activeCount, icon: UserCheck },
-            { label: "Inactive Agents", value: inactiveCount, icon: UserX },
-            { label: "Login Accounts", value: linkedCount, icon: ShieldCheck },
+            {
+              label: "Total Agents",
+              value: agents.length,
+              icon: Users,
+            },
+            {
+              label: "Active Agents",
+              value: activeCount,
+              icon: UserCheck,
+            },
+            {
+              label: "Inactive Agents",
+              value: inactiveCount,
+              icon: UserX,
+            },
+            {
+              label: "Login Accounts",
+              value: linkedCount,
+              icon: ShieldCheck,
+            },
           ].map((item) => {
             const Icon = item.icon;
+
             return (
               <div
                 key={item.label}
@@ -783,10 +1131,12 @@ export default function AgentsPage() {
                     <p className={`text-sm font-medium ${mutedClass}`}>
                       {item.label}
                     </p>
+
                     <p className="mt-2 text-3xl font-black tabular-nums">
                       {item.value}
                     </p>
                   </div>
+
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-600">
                     <Icon size={23} />
                   </div>
@@ -796,7 +1146,8 @@ export default function AgentsPage() {
           })}
         </div>
 
-        {/* Tabs */}
+        {/* TABS */}
+
         <div
           className={`flex flex-wrap items-center gap-2 rounded-2xl border p-2 ${cardClass}`}
         >
@@ -813,7 +1164,9 @@ export default function AgentsPage() {
             }`}
           >
             <LayoutList size={17} />
+
             Agents Info
+
             <span className="rounded-full bg-black/15 px-2 py-0.5 text-xs">
               {agents.length}
             </span>
@@ -832,28 +1185,38 @@ export default function AgentsPage() {
             }`}
           >
             <Lock size={17} />
+
             Login Accounts
+
             <span className="rounded-full bg-black/15 px-2 py-0.5 text-xs">
               {linkedCount}
             </span>
           </button>
         </div>
 
-        {/* Agents Info Tab */}
+        {/* AGENTS INFO TAB */}
+
         {activeTab === "agents" && (
-          <div className={`overflow-hidden rounded-2xl border shadow-xl ${cardClass}`}>
+          <div
+            className={`overflow-hidden rounded-2xl border shadow-xl ${cardClass}`}
+          >
             <div className="flex flex-col justify-between gap-4 border-b border-inherit p-5 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-lg font-bold">Agents Information</h2>
+                <h2 className="text-lg font-bold">
+                  Agents Information
+                </h2>
+
                 <p className={`mt-1 text-xs ${mutedClass}`}>
                   Agent profiles, contact details and referral codes.
                 </p>
               </div>
+
               <div className="relative w-full sm:max-w-sm">
                 <Search
                   size={17}
                   className={`absolute left-3 top-1/2 -translate-y-1/2 ${mutedClass}`}
                 />
+
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -873,29 +1236,71 @@ export default function AgentsPage() {
                   }
                 >
                   <tr>
-                    <th className="px-5 py-4 font-semibold">Agent</th>
-                    <th className="px-5 py-4 font-semibold">Username</th>
-                    <th className="px-5 py-4 font-semibold">Referral Code</th>
-                    <th className="px-5 py-4 font-semibold">Contact</th>
-                    <th className="px-5 py-4 font-semibold">Login</th>
-                    <th className="px-5 py-4 font-semibold">Status</th>
-                    <th className="px-5 py-4 font-semibold">Created</th>
-                    <th className="px-5 py-4 text-right font-semibold">Actions</th>
+                    <th className="px-5 py-4 font-semibold">
+                      Agent
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Username
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Referral Code
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Contact
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Login
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Status
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Created
+                    </th>
+
+                    <th className="px-5 py-4 text-right font-semibold">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-inherit">
                   {loading ? (
                     <tr>
-                      <td colSpan={8} className="px-5 py-16 text-center">
-                        <Loader2 className="mx-auto animate-spin text-emerald-600" size={28} />
-                        <p className={`mt-3 text-sm ${mutedClass}`}>Loading agents...</p>
+                      <td
+                        colSpan={8}
+                        className="px-5 py-16 text-center"
+                      >
+                        <Loader2
+                          className="mx-auto animate-spin text-emerald-600"
+                          size={28}
+                        />
+
+                        <p className={`mt-3 text-sm ${mutedClass}`}>
+                          Loading agents...
+                        </p>
                       </td>
                     </tr>
                   ) : filteredAgents.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-5 py-16 text-center">
-                        <Users size={34} className={`mx-auto ${mutedClass}`} />
-                        <p className="mt-3 font-semibold">No agents found</p>
+                      <td
+                        colSpan={8}
+                        className="px-5 py-16 text-center"
+                      >
+                        <Users
+                          size={34}
+                          className={`mx-auto ${mutedClass}`}
+                        />
+
+                        <p className="mt-3 font-semibold">
+                          No agents found
+                        </p>
                       </td>
                     </tr>
                   ) : (
@@ -903,47 +1308,79 @@ export default function AgentsPage() {
                       <tr
                         key={agent.id}
                         className={`transition ${
-                          dark ? "hover:bg-white/[0.025]" : "hover:bg-slate-50"
+                          dark
+                            ? "hover:bg-white/[0.025]"
+                            : "hover:bg-slate-50"
                         }`}
                       >
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 font-bold text-white">
-                              {agent.full_name?.charAt(0)?.toUpperCase() || "A"}
+                              {agent.full_name
+                                ?.charAt(0)
+                                ?.toUpperCase() || "A"}
                             </div>
+
                             <div>
-                              <p className="font-bold">{agent.full_name}</p>
-                              <p className={`mt-0.5 text-xs ${mutedClass}`}>Agent #{agent.id}</p>
+                              <p className="font-bold">
+                                {agent.full_name}
+                              </p>
+
+                              <p
+                                className={`mt-0.5 text-xs ${mutedClass}`}
+                              >
+                                Agent #{agent.id}
+                              </p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 font-medium">{agent.username || "—"}</td>
+
+                        <td className="px-5 py-4 font-medium">
+                          {agent.username || "—"}
+                        </td>
+
                         <td className="px-5 py-4">
                           <span className="rounded-lg bg-emerald-600/10 px-3 py-1.5 font-mono text-xs font-bold text-emerald-600">
                             {agent.referral_code}
                           </span>
                         </td>
+
                         <td className="px-5 py-4">
                           <div className="space-y-1">
                             <p className="flex items-center gap-2 text-xs">
-                              <Phone size={13} className={mutedClass} />
+                              <Phone
+                                size={13}
+                                className={mutedClass}
+                              />
+
                               {agent.phone || "No phone"}
                             </p>
+
                             <p className="flex items-center gap-2 text-xs">
-                              <Mail size={13} className={mutedClass} />
+                              <Mail
+                                size={13}
+                                className={mutedClass}
+                              />
+
                               {agent.email || "No email"}
                             </p>
                           </div>
                         </td>
+
                         <td className="px-5 py-4">
                           <LoginStatus agent={agent} />
                         </td>
+
                         <td className="px-5 py-4">
                           <Status active={agent.is_active} />
                         </td>
-                        <td className={`px-5 py-4 text-xs ${mutedClass}`}>
+
+                        <td
+                          className={`px-5 py-4 text-xs ${mutedClass}`}
+                        >
                           {formatDate(agent.created_at)}
                         </td>
+
                         <td className="px-5 py-4">
                           <AgentActions agent={agent} />
                         </td>
@@ -956,20 +1393,28 @@ export default function AgentsPage() {
           </div>
         )}
 
-        {/* Login Accounts Tab */}
+        {/* LOGIN ACCOUNTS TAB */}
+
         {activeTab === "login" && (
-          <div className={`overflow-hidden rounded-2xl border shadow-xl ${cardClass}`}>
+          <div
+            className={`overflow-hidden rounded-2xl border shadow-xl ${cardClass}`}
+          >
             <div className="flex flex-col justify-between gap-4 border-b border-inherit p-5 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-lg font-bold">Agent Login Accounts</h2>
+                <h2 className="text-lg font-bold">
+                  Agent Login Accounts
+                </h2>
+
                 <p className={`mt-1 text-xs ${mutedClass}`}>
                   Manage usernames, account status and password resets.
                 </p>
               </div>
+
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-xl bg-emerald-600/10 px-3 py-2 text-xs font-bold text-emerald-600">
                   {linkedCount} linked accounts
                 </span>
+
                 <span className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-500">
                   {pendingPasswordCount} password changes pending
                 </span>
@@ -986,26 +1431,59 @@ export default function AgentsPage() {
                   }
                 >
                   <tr>
-                    <th className="px-5 py-4 font-semibold">Agent</th>
-                    <th className="px-5 py-4 font-semibold">Username</th>
-                    <th className="px-5 py-4 font-semibold">Account</th>
-                    <th className="px-5 py-4 font-semibold">Password Status</th>
-                    <th className="px-5 py-4 font-semibold">Agent Status</th>
-                    <th className="px-5 py-4 text-right font-semibold">Actions</th>
+                    <th className="px-5 py-4 font-semibold">
+                      Agent
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Username
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Account
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Password Status
+                    </th>
+
+                    <th className="px-5 py-4 font-semibold">
+                      Agent Status
+                    </th>
+
+                    <th className="px-5 py-4 text-right font-semibold">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-inherit">
                   {loading ? (
                     <tr>
-                      <td colSpan={6} className="px-5 py-16 text-center">
-                        <Loader2 size={28} className="mx-auto animate-spin text-emerald-600" />
+                      <td
+                        colSpan={6}
+                        className="px-5 py-16 text-center"
+                      >
+                        <Loader2
+                          size={28}
+                          className="mx-auto animate-spin text-emerald-600"
+                        />
                       </td>
                     </tr>
                   ) : linkedAgents.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-5 py-16 text-center">
-                        <Lock size={34} className={`mx-auto ${mutedClass}`} />
-                        <p className="mt-3 font-semibold">No login accounts found</p>
+                      <td
+                        colSpan={6}
+                        className="px-5 py-16 text-center"
+                      >
+                        <Lock
+                          size={34}
+                          className={`mx-auto ${mutedClass}`}
+                        />
+
+                        <p className="mt-3 font-semibold">
+                          No login accounts found
+                        </p>
                       </td>
                     </tr>
                   ) : (
@@ -1013,14 +1491,23 @@ export default function AgentsPage() {
                       <tr
                         key={agent.id}
                         className={`transition ${
-                          dark ? "hover:bg-white/[0.025]" : "hover:bg-slate-50"
+                          dark
+                            ? "hover:bg-white/[0.025]"
+                            : "hover:bg-slate-50"
                         }`}
                       >
-                        <td className="px-5 py-4 font-bold">{agent.full_name}</td>
-                        <td className="px-5 py-4 font-semibold">{agent.username || "—"}</td>
+                        <td className="px-5 py-4 font-bold">
+                          {agent.full_name}
+                        </td>
+
+                        <td className="px-5 py-4 font-semibold">
+                          {agent.username || "—"}
+                        </td>
+
                         <td className="px-5 py-4 text-xs font-semibold text-emerald-600">
                           Auth linked
                         </td>
+
                         <td className="px-5 py-4">
                           {agent.must_change_password ? (
                             <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-500">
@@ -1032,24 +1519,35 @@ export default function AgentsPage() {
                             </span>
                           )}
                         </td>
+
                         <td className="px-5 py-4">
                           <Status active={agent.is_active} />
                         </td>
+
                         <td className="px-5 py-4">
                           <div className="flex justify-end gap-2">
                             <button
                               type="button"
-                              onClick={() => resetAgentPassword(agent)}
-                              disabled={resettingAgentId === agent.id}
+                              onClick={() =>
+                                resetAgentPassword(agent)
+                              }
+                              disabled={
+                                resettingAgentId === agent.id
+                              }
                               className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
                             >
                               {resettingAgentId === agent.id ? (
-                                <Loader2 size={15} className="animate-spin" />
+                                <Loader2
+                                  size={15}
+                                  className="animate-spin"
+                                />
                               ) : (
                                 <KeyRound size={15} />
                               )}
+
                               Reset Password
                             </button>
+
                             <button
                               type="button"
                               onClick={() => openEditModal(agent)}
@@ -1069,25 +1567,42 @@ export default function AgentsPage() {
         )}
       </div>
 
-      {/* CREATE / EDIT MODAL */}
+      {/* ========================================================
+          CREATE / EDIT MODAL
+      ======================================================== */}
+
       {modalOpen && (
         <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/75 px-3 pb-8 pt-8 backdrop-blur-sm sm:pt-16">
-          <div className={`my-auto w-full max-w-xl overflow-hidden rounded-2xl border shadow-2xl ${cardClass}`}>
+          <div
+            className={`my-auto w-full max-w-xl overflow-hidden rounded-2xl border shadow-2xl ${cardClass}`}
+          >
             <div className="flex items-center justify-between border-b border-inherit bg-emerald-600/5 p-5">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                  {editingAgent ? <Edit3 size={20} /> : <UserRound size={20} />}
+                  {editingAgent ? (
+                    <Edit3 size={20} />
+                  ) : (
+                    <UserRound size={20} />
+                  )}
                 </div>
+
                 <div>
                   <h2 className="text-lg font-black">
                     {editingAgent ? "Edit Agent" : "Create Agent"}
                   </h2>
+
                   <p className={`text-xs ${mutedClass}`}>
                     Agent information and login configuration.
                   </p>
                 </div>
               </div>
-              <button type="button" onClick={closeAgentModal} disabled={saving} className="rounded-xl p-2">
+
+              <button
+                type="button"
+                onClick={closeAgentModal}
+                disabled={saving}
+                className="rounded-xl p-2"
+              >
                 <X size={20} />
               </button>
             </div>
@@ -1101,10 +1616,15 @@ export default function AgentsPage() {
                 )}
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold">Full Name *</label>
+                  <label className="mb-1.5 block text-sm font-semibold">
+                    Full Name *
+                  </label>
+
                   <input
                     value={form.full_name}
-                    onChange={(e) => updateForm("full_name", e.target.value)}
+                    onChange={(e) =>
+                      updateForm("full_name", e.target.value)
+                    }
                     placeholder="Enter Agent full name"
                     className={inputClass}
                     required
@@ -1112,62 +1632,101 @@ export default function AgentsPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold">Phone Number (WhatsApp)</label>
+                  <label className="mb-1.5 block text-sm font-semibold">
+                    Phone Number (WhatsApp)
+                  </label>
+
                   <input
                     value={form.phone}
-                    onChange={(e) => updateForm("phone", e.target.value)}
+                    onChange={(e) =>
+                      updateForm("phone", e.target.value)
+                    }
                     placeholder="+2519..."
                     className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold">Email Address</label>
+                  <label className="mb-1.5 block text-sm font-semibold">
+                    Email Address
+                  </label>
+
                   <input
                     type="email"
                     value={form.email}
-                    onChange={(e) => updateForm("email", e.target.value)}
+                    onChange={(e) =>
+                      updateForm("email", e.target.value)
+                    }
                     placeholder="agent@example.com"
                     className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-semibold">Username *</label>
+                  <label className="mb-1.5 block text-sm font-semibold">
+                    Username *
+                  </label>
+
                   <input
                     value={form.username}
-                    onChange={(e) => updateForm("username", e.target.value.toLowerCase())}
+                    onChange={(e) =>
+                      updateForm(
+                        "username",
+                        e.target.value.toLowerCase()
+                      )
+                    }
                     placeholder="e.g. ahmed.agent"
                     className={inputClass}
                     required
                   />
                 </div>
 
-                <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold">
                   <input
                     type="checkbox"
                     checked={autoSendWa}
-                    onChange={(e) => setAutoSendWa(e.target.checked)}
+                    onChange={(e) =>
+                      setAutoSendWa(e.target.checked)
+                    }
                     className="h-4 w-4 accent-emerald-600"
                   />
+
                   Auto-send credentials via WhatsApp after create / reset
                 </label>
 
                 <div className="flex items-center justify-between rounded-xl border border-inherit p-4">
                   <div className="flex items-center gap-3">
-                    <Power size={18} className={form.is_active ? "text-emerald-600" : "text-slate-400"} />
+                    <Power
+                      size={18}
+                      className={
+                        form.is_active
+                          ? "text-emerald-600"
+                          : "text-slate-400"
+                      }
+                    />
+
                     <div>
-                      <p className="text-sm font-bold">Agent Status</p>
+                      <p className="text-sm font-bold">
+                        Agent Status
+                      </p>
+
                       <p className={`text-xs ${mutedClass}`}>
-                        {form.is_active ? "Agent is active." : "Agent is inactive."}
+                        {form.is_active
+                          ? "Agent is active."
+                          : "Agent is inactive."}
                       </p>
                     </div>
                   </div>
+
                   <button
                     type="button"
-                    onClick={() => updateForm("is_active", !form.is_active)}
+                    onClick={() =>
+                      updateForm("is_active", !form.is_active)
+                    }
                     className={`relative h-7 w-12 rounded-full transition ${
-                      form.is_active ? "bg-emerald-600" : "bg-slate-500"
+                      form.is_active
+                        ? "bg-emerald-600"
+                        : "bg-slate-500"
                     }`}
                   >
                     <span
@@ -1188,13 +1747,24 @@ export default function AgentsPage() {
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   disabled={saving}
                   className="flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  {saving && <Loader2 size={17} className="animate-spin" />}
-                  {saving ? "Saving..." : editingAgent ? "Save Changes" : "Create Agent"}
+                  {saving && (
+                    <Loader2
+                      size={17}
+                      className="animate-spin"
+                    />
+                  )}
+
+                  {saving
+                    ? "Saving..."
+                    : editingAgent
+                    ? "Save Changes"
+                    : "Create Agent"}
                 </button>
               </div>
             </form>
@@ -1202,57 +1772,99 @@ export default function AgentsPage() {
         </div>
       )}
 
-      {/* CREDENTIALS SUCCESS MODAL */}
+      {/* ========================================================
+          CREDENTIALS SUCCESS MODAL
+      ======================================================== */}
+
       {credentialsOpen && credentials && (
         <div className="fixed inset-0 z-[10001] flex items-center justify-center overflow-y-auto bg-black/75 px-3 py-6 backdrop-blur-md">
-          <div className={`my-auto w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl ${cardClass}`}>
+          <div
+            className={`my-auto w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl ${cardClass}`}
+          >
             <div className="bg-emerald-600 px-6 py-7 text-center text-white">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15">
                 <CheckCircle2 size={34} />
               </div>
-              <h2 className="mt-4 text-xl font-black">{credentials.title}</h2>
-              <p className="mt-2 text-sm text-emerald-50">{credentials.description}</p>
+
+              <h2 className="mt-4 text-xl font-black">
+                {credentials.title}
+              </h2>
+
+              <p className="mt-2 text-sm text-emerald-50">
+                {credentials.description}
+              </p>
             </div>
 
             <div className="space-y-4 p-6">
               {credentials.email && (
                 <div>
-                  <label className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}>
+                  <label
+                    className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}
+                  >
                     Email
                   </label>
+
                   <div className="flex gap-2">
-                    <input readOnly value={credentials.email} className={inputClass} />
+                    <input
+                      readOnly
+                      value={credentials.email}
+                      className={inputClass}
+                    />
+
                     <button
                       type="button"
-                      onClick={() => copyText(credentials.email!, "email")}
+                      onClick={() =>
+                        copyText(credentials.email!, "email")
+                      }
                       className="rounded-xl bg-emerald-600 px-4 text-white"
                     >
-                      {copied === "email" ? <Check size={18} /> : <Copy size={18} />}
+                      {copied === "email" ? (
+                        <Check size={18} />
+                      ) : (
+                        <Copy size={18} />
+                      )}
                     </button>
                   </div>
                 </div>
               )}
 
               <div>
-                <label className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}>
+                <label
+                  className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}
+                >
                   Username
                 </label>
+
                 <div className="flex gap-2">
-                  <input readOnly value={credentials.username} className={inputClass} />
+                  <input
+                    readOnly
+                    value={credentials.username}
+                    className={inputClass}
+                  />
+
                   <button
                     type="button"
-                    onClick={() => copyText(credentials.username, "username")}
+                    onClick={() =>
+                      copyText(credentials.username, "username")
+                    }
                     className="rounded-xl bg-emerald-600 px-4 text-white"
                   >
-                    {copied === "username" ? <Check size={18} /> : <Copy size={18} />}
+                    {copied === "username" ? (
+                      <Check size={18} />
+                    ) : (
+                      <Copy size={18} />
+                    )}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}>
+                <label
+                  className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}
+                >
                   Temporary Password
                 </label>
+
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <input
@@ -1261,32 +1873,98 @@ export default function AgentsPage() {
                       value={credentials.password}
                       className={`${inputClass} pr-11 font-mono`}
                     />
+
                     <button
                       type="button"
-                      onClick={() => setShowPassword((v) => !v)}
+                      onClick={() =>
+                        setShowPassword((v) => !v)
+                      }
                       className={`absolute right-3 top-1/2 -translate-y-1/2 ${mutedClass}`}
                     >
-                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      {showPassword ? (
+                        <EyeOff size={17} />
+                      ) : (
+                        <Eye size={17} />
+                      )}
                     </button>
                   </div>
+
                   <button
                     type="button"
-                    onClick={() => copyText(credentials.password, "password")}
+                    onClick={() =>
+                      copyText(credentials.password, "password")
+                    }
                     className="rounded-xl bg-emerald-600 px-4 text-white"
                   >
-                    {copied === "password" ? <Check size={18} /> : <Copy size={18} />}
+                    {copied === "password" ? (
+                      <Check size={18} />
+                    ) : (
+                      <Copy size={18} />
+                    )}
                   </button>
+                </div>
+              </div>
+
+              {/* REFERRAL CODE */}
+
+              <div>
+                <label
+                  className={`mb-1 block text-xs font-bold uppercase ${mutedClass}`}
+                >
+                  Agent Referral Code
+                </label>
+
+                <div className="flex gap-2">
+                  <input
+                    readOnly
+                    value={
+                      credentials.referralCode ||
+                      "Referral code unavailable"
+                    }
+                    className={`${inputClass} font-mono`}
+                  />
+
+                  {credentials.referralCode && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText(
+                          credentials.referralCode!,
+                          "referral"
+                        )
+                      }
+                      className="rounded-xl bg-emerald-600 px-4 text-white"
+                    >
+                      {copied === "referral" ? (
+                        <Check size={18} />
+                      ) : (
+                        <Copy size={18} />
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
 
               <button
                 type="button"
                 disabled={sendingWa}
-                onClick={() => dispatchAgentCredentialsWhatsApp(credentials)}
+                onClick={() =>
+                  dispatchAgentCredentialsWhatsApp(credentials)
+                }
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
-                {sendingWa ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
-                {sendingWa ? "Sending WhatsApp..." : "Send via WhatsApp"}
+                {sendingWa ? (
+                  <Loader2
+                    size={17}
+                    className="animate-spin"
+                  />
+                ) : (
+                  <Send size={17} />
+                )}
+
+                {sendingWa
+                  ? "Sending WhatsApp..."
+                  : "Send via WhatsApp"}
               </button>
 
               <button
@@ -1301,20 +1979,30 @@ export default function AgentsPage() {
         </div>
       )}
 
-      {/* WHATSAPP SETUP MODAL */}
+      {/* ========================================================
+          WHATSAPP SETUP MODAL
+      ======================================================== */}
+
       {waSetupOpen && (
         <div className="fixed inset-0 z-[10002] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
-          <div className={`w-full max-w-2xl overflow-hidden rounded-2xl border shadow-2xl ${cardClass}`}>
+          <div
+            className={`w-full max-w-2xl overflow-hidden rounded-2xl border shadow-2xl ${cardClass}`}
+          >
             <div className="flex items-center justify-between bg-emerald-600 px-5 py-3.5 text-white">
               <div className="flex items-center gap-2.5">
                 <QrCode size={20} />
+
                 <div>
-                  <h2 className="text-sm font-black">WhatsApp Linked Device — Agents</h2>
+                  <h2 className="text-sm font-black">
+                    WhatsApp Linked Device — Agents
+                  </h2>
+
                   <p className="text-[11px] text-emerald-100">
                     Ku xir WhatsApp-ka si credentials-ka loogu diro agent-yada
                   </p>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setWaSetupOpen(false)}
@@ -1337,6 +2025,7 @@ export default function AgentsPage() {
                     ? "Linked Device waa ku xiran yahay"
                     : "Sugaya ku xirnaansho (Scan QR ama Pairing Code)"}
                 </span>
+
                 {waConnected && (
                   <button
                     type="button"
@@ -1355,16 +2044,21 @@ export default function AgentsPage() {
                       type="button"
                       onClick={() => setWaSetupMode("qr")}
                       className={`flex-1 rounded-lg py-2 text-xs font-bold ${
-                        waSetupMode === "qr" ? "bg-emerald-600 text-white" : "text-slate-400"
+                        waSetupMode === "qr"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-400"
                       }`}
                     >
                       1. Scan QR Code
                     </button>
+
                     <button
                       type="button"
                       onClick={() => setWaSetupMode("phone")}
                       className={`flex-1 rounded-lg py-2 text-xs font-bold ${
-                        waSetupMode === "phone" ? "bg-emerald-600 text-white" : "text-slate-400"
+                        waSetupMode === "phone"
+                          ? "bg-emerald-600 text-white"
+                          : "text-slate-400"
                       }`}
                     >
                       2. Link with Phone Number
@@ -1378,14 +2072,24 @@ export default function AgentsPage() {
                   )}
 
                   {waSetupMode === "qr" ? (
-                    <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-300 bg-white p-4 min-h-[210px]">
+                    <div className="flex min-h-[210px] flex-col items-center justify-center rounded-2xl border border-slate-300 bg-white p-4">
                       {waQrDataUrl ? (
-                        <img src={waQrDataUrl} alt="WhatsApp QR" className="h-48 w-48 object-contain" />
+                        <img
+                          src={waQrDataUrl}
+                          alt="WhatsApp QR"
+                          className="h-48 w-48 object-contain"
+                        />
                       ) : (
                         <div className="text-center text-slate-600">
-                          <Loader2 className="mx-auto animate-spin text-emerald-600" size={28} />
+                          <Loader2
+                            className="mx-auto animate-spin text-emerald-600"
+                            size={28}
+                          />
+
                           <p className="mt-2 text-xs font-bold">
-                            {waLoadingSession ? "QR Code-ka ayaa soo degaya..." : "Sugaya QR Code..."}
+                            {waLoadingSession
+                              ? "QR Code-ka ayaa soo degaya..."
+                              : "Sugaya QR Code..."}
                           </p>
                         </div>
                       )}
@@ -1395,10 +2099,13 @@ export default function AgentsPage() {
                       <div className="flex gap-2">
                         <input
                           value={waPhoneInput}
-                          onChange={(e) => setWaPhoneInput(e.target.value)}
+                          onChange={(e) =>
+                            setWaPhoneInput(e.target.value)
+                          }
                           placeholder="251915000000"
                           className={inputClass}
                         />
+
                         <button
                           type="button"
                           onClick={handleRequestPairingCode}
@@ -1408,6 +2115,7 @@ export default function AgentsPage() {
                           Hel Code
                         </button>
                       </div>
+
                       {waPairingCode && (
                         <div className="rounded-xl border border-emerald-500/40 bg-slate-900 p-4 text-center text-2xl font-black tracking-[0.25em] text-emerald-400">
                           {waPairingCode}
@@ -1424,7 +2132,8 @@ export default function AgentsPage() {
                   onClick={() => setWaSetupOpen(false)}
                   className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white"
                 >
-                  <Check size={14} /> Done
+                  <Check size={14} />
+                  Done
                 </button>
               </div>
             </div>
@@ -1432,7 +2141,10 @@ export default function AgentsPage() {
         </div>
       )}
 
-      {/* RIGHT-SIDE WHATSAPP DISPATCH DRAWER */}
+      {/* ========================================================
+          RIGHT-SIDE WHATSAPP DISPATCH DRAWER
+      ======================================================== */}
+
       {waDrawerOpen &&
         createPortal(
           <div className="fixed inset-0 z-[10003] flex justify-end bg-black/70 backdrop-blur-md">
@@ -1446,14 +2158,22 @@ export default function AgentsPage() {
               <div className="space-y-4 overflow-y-auto">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <MessageSquare size={18} className="text-emerald-400" />
+                    <MessageSquare
+                      size={18}
+                      className="text-emerald-400"
+                    />
+
                     <div>
-                      <h3 className="text-sm font-black">Agent WhatsApp Dispatch</h3>
+                      <h3 className="text-sm font-black">
+                        Agent WhatsApp Dispatch
+                      </h3>
+
                       <p className="text-[11px] text-slate-400">
                         {waQueue.length} credential message(s)
                       </p>
                     </div>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => setWaDrawerOpen(false)}
@@ -1471,16 +2191,21 @@ export default function AgentsPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-xs font-bold">{item.agentName}</p>
+                          <p className="text-xs font-bold">
+                            {item.agentName}
+                          </p>
+
                           <p className="text-[11px] text-slate-400">
                             {item.phone || "No phone in DB"}
                           </p>
                         </div>
+
                         <span
                           className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                             item.status === "dispatched"
                               ? "bg-emerald-500/15 text-emerald-400"
-                              : item.status === "failed" || item.status === "no_phone"
+                              : item.status === "failed" ||
+                                item.status === "no_phone"
                               ? "bg-rose-500/15 text-rose-400"
                               : "bg-amber-500/15 text-amber-400"
                           }`}
@@ -1494,6 +2219,7 @@ export default function AgentsPage() {
                             : "Queued"}
                         </span>
                       </div>
+
                       <pre className="whitespace-pre-wrap rounded-lg bg-black/25 p-2 text-[11px] text-slate-300">
                         {item.message}
                       </pre>
@@ -1502,7 +2228,7 @@ export default function AgentsPage() {
                 </div>
               </div>
 
-              <div className="border-t border-slate-800 pt-4 flex justify-end">
+              <div className="flex justify-end border-t border-slate-800 pt-4">
                 <button
                   type="button"
                   onClick={() => setWaDrawerOpen(false)}
@@ -1516,19 +2242,29 @@ export default function AgentsPage() {
           document.body
         )}
 
-      {/* DELETE MODAL */}
+      {/* ========================================================
+          DELETE MODAL
+      ======================================================== */}
+
       {deleteAgent && (
         <div className="fixed inset-0 z-[10004] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm">
-          <div className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${cardClass}`}>
-            <h3 className="text-center text-xl font-black">Delete Agent?</h3>
+          <div
+            className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${cardClass}`}
+          >
+            <h3 className="text-center text-xl font-black">
+              Delete Agent?
+            </h3>
+
             <p className={`mt-2 text-center text-sm ${mutedClass}`}>
               Delete <strong>{deleteAgent.full_name}</strong>?
             </p>
+
             {deleteError && (
               <div className="mt-3 rounded-xl bg-red-500/10 p-3 text-xs text-red-500">
                 {deleteError}
               </div>
             )}
+
             <div className="mt-6 grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -1538,6 +2274,7 @@ export default function AgentsPage() {
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 onClick={confirmDelete}

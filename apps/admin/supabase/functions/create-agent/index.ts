@@ -28,7 +28,7 @@ function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Referral code wuxuu ka bilaabmaa labada xaraf ee magaca koowaad.
+// Generate unique referral code using first two letters of first name.
 function generateReferralCode(fullName: string) {
   const firstName = fullName
     .trim()
@@ -103,7 +103,8 @@ Deno.serve(async (req) => {
 
     const token = req.headers
       .get("Authorization")
-      ?.replace(/^Bearer\s+/i, "");
+      ?.replace(/^Bearer\s+/i, "")
+      .trim();
 
     if (!token) {
       return json({ error: "Unauthorized" }, 401);
@@ -139,20 +140,25 @@ Deno.serve(async (req) => {
     // SUPER ADMIN AUTHORIZATION
     // =====================================================
 
-    const { data: platformUser, error: permissionError } = await admin
-      .from("users")
-      .select("id, is_super_admin")
-      .eq("id", authData.user.id)
-      .maybeSingle();
+    const { data: platformUser, error: permissionError } =
+      await admin
+        .from("users")
+        .select("id, is_super_admin")
+        .eq("id", authData.user.id)
+        .maybeSingle();
 
     if (
       permissionError ||
       platformUser?.is_super_admin !== true
     ) {
-      return json({ error: "Super Admin permission required" }, 403);
+      return json(
+        { error: "Super Admin permission required" },
+        403,
+      );
     }
 
     const body = await req.json();
+
     const action = String(body.action || "create")
       .trim()
       .toLowerCase();
@@ -175,33 +181,39 @@ Deno.serve(async (req) => {
         .toLowerCase();
 
       if (!fullName || !username || !email) {
-        return json({
-          error: "Full name, username and email are required",
-        }, 400);
+        return json(
+          {
+            error:
+              "Full name, username and email are required",
+          },
+          400,
+        );
       }
 
       if (!validUsername(username)) {
-        return json({
-          error: "Invalid username format",
-        }, 400);
+        return json(
+          { error: "Invalid username format" },
+          400,
+        );
       }
 
       if (!validEmail(email)) {
-        return json({
-          error: "Invalid email address",
-        }, 400);
+        return json(
+          { error: "Invalid email address" },
+          400,
+        );
       }
 
       if (await getUsernameConflict(admin, username)) {
-        return json({
-          error: "Username already exists",
-        }, 409);
+        return json(
+          { error: "Username already exists" },
+          409,
+        );
       }
 
       const referralCode = generateReferralCode(fullName);
 
-      // Supabase Auth wuxuu isticmaalayaa email-ka field-ka.
-      // Username-ku waa field madax-bannaan.
+      // Create Supabase Auth account.
       const { data: created, error: createError } =
         await admin.auth.admin.createUser({
           email,
@@ -215,66 +227,81 @@ Deno.serve(async (req) => {
         });
 
       if (createError || !created.user) {
-        return json({
-          error: createError?.message ||
-            "Auth account creation failed",
-        }, 400);
+        return json(
+          {
+            error:
+              createError?.message ||
+              "Auth account creation failed",
+          },
+          400,
+        );
       }
 
-      const { data: agent, error: insertError } = await admin
-        .from("platform_agents")
-        .insert({
-          full_name: fullName,
-          username,
-          referral_code: referralCode,
-          phone,
-          email,
-          user_id: created.user.id,
-          is_active: true,
-          must_change_password: true,
-        })
-        .select()
-        .single();
+      // Save Agent profile and referral code.
+      const { data: agent, error: insertError } =
+        await admin
+          .from("platform_agents")
+          .insert({
+            full_name: fullName,
+            username,
+            referral_code: referralCode,
+            phone,
+            email,
+            user_id: created.user.id,
+            is_active: true,
+            must_change_password: true,
+          })
+          .select()
+          .single();
 
       if (insertError || !agent) {
         await admin.auth.admin.deleteUser(created.user.id);
 
-        return json({
-          error: insertError?.message ||
-            "Agent profile creation failed",
-        }, 500);
+        return json(
+          {
+            error:
+              insertError?.message ||
+              "Agent profile creation failed",
+          },
+          500,
+        );
       }
 
+      // IMPORTANT: Return referral_code directly.
       return json({
         success: true,
         action: "create",
         message: "Agent created successfully",
         agent,
+        agent_id: agent.id,
         username,
         email,
+        referral_code: agent.referral_code,
         default_password: DEFAULT_PASSWORD,
       });
     }
 
     // =====================================================
     // UPDATE AGENT
-    // Also creates login for existing agent if missing
+    // Also creates login if existing Agent has no account.
     // =====================================================
 
     if (action === "update") {
       const agentId = Number(body.agent_id);
 
       if (!Number.isInteger(agentId) || agentId <= 0) {
-        return json({
-          error: "Valid agent_id is required",
-        }, 400);
+        return json(
+          { error: "Valid agent_id is required" },
+          400,
+        );
       }
 
-      const { data: existingAgent, error: fetchError } = await admin
-        .from("platform_agents")
-        .select("*")
-        .eq("id", agentId)
-        .maybeSingle();
+      const { data: existingAgent, error: fetchError } =
+        await admin
+          .from("platform_agents")
+          .select("*")
+          .eq("id", agentId)
+          .maybeSingle();
 
       if (fetchError || !existingAgent) {
         return json({ error: "Agent not found" }, 404);
@@ -298,40 +325,52 @@ Deno.serve(async (req) => {
           : existingAgent.is_active;
 
       const usernameProvided =
-        Object.prototype.hasOwnProperty.call(body, "username");
+        Object.prototype.hasOwnProperty.call(
+          body,
+          "username",
+        );
 
       const username = usernameProvided
         ? String(body.username || "").trim().toLowerCase()
-        : String(existingAgent.username || "").trim().toLowerCase();
+        : String(existingAgent.username || "")
+            .trim()
+            .toLowerCase();
 
       if (!fullName) {
-        return json({
-          error: "Full name is required",
-        }, 400);
+        return json(
+          { error: "Full name is required" },
+          400,
+        );
       }
 
       if (!username) {
-        return json({
-          error: "Username is required",
-        }, 400);
+        return json(
+          { error: "Username is required" },
+          400,
+        );
       }
 
       if (!validUsername(username)) {
-        return json({
-          error: "Invalid username format",
-        }, 400);
+        return json(
+          { error: "Invalid username format" },
+          400,
+        );
       }
 
       if (!email || !validEmail(email)) {
-        return json({
-          error: "A valid email address is required",
-        }, 400);
+        return json(
+          { error: "A valid email address is required" },
+          400,
+        );
       }
 
-      if (await getUsernameConflict(admin, username, agentId)) {
-        return json({
-          error: "Username already exists",
-        }, 409);
+      if (
+        await getUsernameConflict(admin, username, agentId)
+      ) {
+        return json(
+          { error: "Username already exists" },
+          409,
+        );
       }
 
       let createdAuthUserId: string | null = null;
@@ -358,10 +397,14 @@ Deno.serve(async (req) => {
           });
 
         if (createError || !created.user) {
-          return json({
-            error: createError?.message ||
-              "Could not create agent login",
-          }, 400);
+          return json(
+            {
+              error:
+                createError?.message ||
+                "Could not create agent login",
+            },
+            400,
+          );
         }
 
         createdAuthUserId = created.user.id;
@@ -371,14 +414,22 @@ Deno.serve(async (req) => {
         // UPDATE EXISTING AUTH EMAIL + USERNAME METADATA
         // ================================================
 
-        const { data: linkedUser, error: linkedUserError } =
-          await admin.auth.admin.getUserById(existingAgent.user_id);
+        const {
+          data: linkedUser,
+          error: linkedUserError,
+        } = await admin.auth.admin.getUserById(
+          existingAgent.user_id,
+        );
 
         if (linkedUserError || !linkedUser.user) {
-          return json({
-            error: linkedUserError?.message ||
-              "Could not retrieve linked Auth account",
-          }, 400);
+          return json(
+            {
+              error:
+                linkedUserError?.message ||
+                "Could not retrieve linked Auth account",
+            },
+            400,
+          );
         }
 
         const authUpdate: Record<string, unknown> = {
@@ -390,7 +441,6 @@ Deno.serve(async (req) => {
           },
         };
 
-        // Auth email-ku wuxuu raacayaa Email field-ka.
         if (email !== linkedUser.user.email) {
           authUpdate.email = email;
           authUpdate.email_confirm = true;
@@ -403,14 +453,16 @@ Deno.serve(async (req) => {
           );
 
         if (authUpdateError) {
-          return json({
-            error: authUpdateError.message,
-          }, 400);
+          return json(
+            { error: authUpdateError.message },
+            400,
+          );
         }
       }
 
       // ===================================================
       // UPDATE AGENT PROFILE
+      // Do NOT change the existing referral code.
       // ===================================================
 
       const updateData: Record<string, unknown> = {
@@ -429,22 +481,26 @@ Deno.serve(async (req) => {
         updateData.must_change_password = true;
       }
 
-      const { data: updatedAgent, error: updateError } = await admin
-        .from("platform_agents")
-        .update(updateData)
-        .eq("id", agentId)
-        .select()
-        .single();
+      const { data: updatedAgent, error: updateError } =
+        await admin
+          .from("platform_agents")
+          .update(updateData)
+          .eq("id", agentId)
+          .select()
+          .single();
 
       if (updateError || !updatedAgent) {
-        // Haddii profile update fashilmo, login cusub tirtir.
         if (createdAuthUserId) {
           await admin.auth.admin.deleteUser(createdAuthUserId);
         }
 
-        return json({
-          error: updateError?.message || "Agent update failed",
-        }, 500);
+        return json(
+          {
+            error:
+              updateError?.message || "Agent update failed",
+          },
+          500,
+        );
       }
 
       return json({
@@ -452,6 +508,10 @@ Deno.serve(async (req) => {
         action: "update",
         message: "Agent updated successfully",
         agent: updatedAgent,
+
+        // IMPORTANT: Return referral code directly.
+        referral_code: updatedAgent.referral_code,
+
         ...(temporaryPassword
           ? {
               username,
@@ -465,55 +525,73 @@ Deno.serve(async (req) => {
 
     // =====================================================
     // DELETE AGENT
-    // Preserve referral, commission and payout history
+    // Preserve referral, commission and payout history.
     // =====================================================
 
     if (action === "delete") {
       const agentId = Number(body.agent_id);
 
       if (!Number.isInteger(agentId) || agentId <= 0) {
-        return json({
-          error: "Valid agent_id is required",
-        }, 400);
+        return json(
+          { error: "Valid agent_id is required" },
+          400,
+        );
       }
 
-      const { data: agent, error: fetchError } = await admin
-        .from("platform_agents")
-        .select("id, full_name, user_id")
-        .eq("id", agentId)
-        .maybeSingle();
+      const { data: agent, error: fetchError } =
+        await admin
+          .from("platform_agents")
+          .select("id, full_name, user_id")
+          .eq("id", agentId)
+          .maybeSingle();
 
       if (fetchError || !agent) {
-        return json({
-          error: "Agent not found",
-        }, 404);
+        return json(
+          { error: "Agent not found" },
+          404,
+        );
       }
 
-      // Hubi in aanu jirin taariikh referral, commission ama payout.
-      const [referrals, commissions, payouts] = await Promise.all([
-        admin
-          .from("business_referrals")
-          .select("id", { count: "exact", head: true })
-          .eq("agent_id", agentId),
+      const [referrals, commissions, payouts] =
+        await Promise.all([
+          admin
+            .from("business_referrals")
+            .select("id", {
+              count: "exact",
+              head: true,
+            })
+            .eq("agent_id", agentId),
 
-        admin
-          .from("agent_commissions")
-          .select("id", { count: "exact", head: true })
-          .eq("agent_id", agentId),
+          admin
+            .from("agent_commissions")
+            .select("id", {
+              count: "exact",
+              head: true,
+            })
+            .eq("agent_id", agentId),
 
-        admin
-          .from("agent_payouts")
-          .select("id", { count: "exact", head: true })
-          .eq("agent_id", agentId),
-      ]);
+          admin
+            .from("agent_payouts")
+            .select("id", {
+              count: "exact",
+              head: true,
+            })
+            .eq("agent_id", agentId),
+        ]);
 
       const countError =
-        referrals.error || commissions.error || payouts.error;
+        referrals.error ||
+        commissions.error ||
+        payouts.error;
 
       if (countError) {
-        return json({
-          error: "Could not verify Agent history. Nothing was deleted.",
-        }, 500);
+        return json(
+          {
+            error:
+              "Could not verify Agent history. Nothing was deleted.",
+          },
+          500,
+        );
       }
 
       const historyCount =
@@ -522,28 +600,33 @@ Deno.serve(async (req) => {
         (payouts.count || 0);
 
       if (historyCount > 0) {
-        return json({
-          error:
-            "This Agent has referral, commission or payout history. Deactivate the Agent instead of deleting it.",
-          has_history: true,
-          history: {
-            referrals: referrals.count || 0,
-            commissions: commissions.count || 0,
-            payouts: payouts.count || 0,
+        return json(
+          {
+            error:
+              "This Agent has referral, commission or payout history. Deactivate the Agent instead of deleting it.",
+            has_history: true,
+            history: {
+              referrals: referrals.count || 0,
+              commissions: commissions.count || 0,
+              payouts: payouts.count || 0,
+            },
           },
-        }, 409);
+          409,
+        );
       }
 
       // Delete profile first.
-      const { error: deleteProfileError } = await admin
-        .from("platform_agents")
-        .delete()
-        .eq("id", agentId);
+      const { error: deleteProfileError } =
+        await admin
+          .from("platform_agents")
+          .delete()
+          .eq("id", agentId);
 
       if (deleteProfileError) {
-        return json({
-          error: deleteProfileError.message,
-        }, 500);
+        return json(
+          { error: deleteProfileError.message },
+          500,
+        );
       }
 
       // Delete linked Auth account.
@@ -577,47 +660,64 @@ Deno.serve(async (req) => {
       const agentId = Number(body.agent_id);
 
       if (!Number.isInteger(agentId) || agentId <= 0) {
-        return json({
-          error: "Valid agent_id is required",
-        }, 400);
+        return json(
+          { error: "Valid agent_id is required" },
+          400,
+        );
       }
 
-      const { data: agent, error: agentError } = await admin
-        .from("platform_agents")
-        .select("id, full_name, username, email, user_id, is_active")
-        .eq("id", agentId)
-        .maybeSingle();
+      // IMPORTANT: Include referral_code in SELECT.
+      const { data: agent, error: agentError } =
+        await admin
+          .from("platform_agents")
+          .select(
+            "id, full_name, username, email, user_id, is_active, referral_code",
+          )
+          .eq("id", agentId)
+          .maybeSingle();
 
       if (agentError || !agent) {
-        return json({
-          error: "Agent not found",
-        }, 404);
+        return json(
+          { error: "Agent not found" },
+          404,
+        );
       }
 
       if (!agent.user_id || !agent.username) {
-        return json({
-          error:
-            "This agent does not have a linked login account. Save a username in Edit first.",
-        }, 400);
+        return json(
+          {
+            error:
+              "This agent does not have a linked login account. Save a username in Edit first.",
+          },
+          400,
+        );
       }
 
-      const temporaryPassword = generateTemporaryPassword();
+      const temporaryPassword =
+        generateTemporaryPassword();
 
       const { error: passwordError } =
-        await admin.auth.admin.updateUserById(agent.user_id, {
-          password: temporaryPassword,
-          user_metadata: {
-            account_type: "platform_agent",
-            username: agent.username,
-            full_name: agent.full_name,
+        await admin.auth.admin.updateUserById(
+          agent.user_id,
+          {
+            password: temporaryPassword,
+            user_metadata: {
+              account_type: "platform_agent",
+              username: agent.username,
+              full_name: agent.full_name,
+            },
           },
-        });
+        );
 
       if (passwordError) {
-        return json({
-          error: passwordError.message ||
-            "Password reset failed",
-        }, 400);
+        return json(
+          {
+            error:
+              passwordError.message ||
+              "Password reset failed",
+          },
+          400,
+        );
       }
 
       const { error: flagError } = await admin
@@ -626,10 +726,13 @@ Deno.serve(async (req) => {
         .eq("id", agentId);
 
       if (flagError) {
-        return json({
-          error:
-            "Password was reset, but the password-change flag could not be updated. Please retry or check the agent record.",
-        }, 500);
+        return json(
+          {
+            error:
+              "Password was reset, but the password-change flag could not be updated. Please retry or check the agent record.",
+          },
+          500,
+        );
       }
 
       return json({
@@ -639,24 +742,34 @@ Deno.serve(async (req) => {
         agent_id: agentId,
         username: agent.username,
         email: agent.email,
+
+        // IMPORTANT: Return referral code directly.
+        referral_code: agent.referral_code,
+
         temporary_password: temporaryPassword,
         must_change_password: true,
       });
     }
 
-    return json({
-      error:
-        "Invalid action. Use create, update, delete or reset_password.",
-    }, 400);
+    return json(
+      {
+        error:
+          "Invalid action. Use create, update, delete or reset_password.",
+      },
+      400,
+    );
 
   } catch (error) {
     console.error("create-agent error:", error);
 
-    return json({
-      error:
-        error instanceof Error
-          ? error.message
-          : "Internal server error",
-    }, 500);
+    return json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Internal server error",
+      },
+      500,
+    );
   }
 });
