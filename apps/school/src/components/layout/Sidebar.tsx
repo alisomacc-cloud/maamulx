@@ -825,36 +825,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ====================================================== */}
 
       <aside
-        className={`
-          fixed
-          md:static
-          top-0
-          left-0
-          z-[65]
-          h-screen
-          flex
-          flex-col
-          shadow-2xl
-          overflow-visible
-          transition-all
-          duration-300
-          ease-in-out
+  className={`
+    fixed
+    md:static
+    top-0
+    left-0
+    z-[65]
+    h-[100vh]
+    h-[100dvh]
+    min-h-0
+    flex
+    flex-col
+    shadow-2xl
+    overflow-visible
+    transition-all
+    duration-300
+    ease-in-out
 
-          ${
-            mobileOpen
-              ? "translate-x-0"
-              : "-translate-x-full md:translate-x-0"
-          }
+    ${
+      mobileOpen
+        ? "translate-x-0"
+        : "-translate-x-full md:translate-x-0"
+    }
 
-          ${collapsed ? "md:w-20" : "md:w-64"}
+    ${collapsed ? "md:w-20" : "md:w-64"}
 
-          w-72
-        `}
-        style={{
-          background: sidebarBackground,
-          borderRight: `1px solid ${sidebarBorder}`,
-        }}
-      >
+    w-72
+  `}
+  style={{
+    background: sidebarBackground,
+    borderRight: `1px solid ${sidebarBorder}`,
+    height: "100dvh",
+  }}
+>
         {/* ====================================================
             HEADER
         ==================================================== */}

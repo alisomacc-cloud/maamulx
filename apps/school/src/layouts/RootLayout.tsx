@@ -434,15 +434,16 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
 
   return (
    <div
-  className="
-    relative
-    w-full max-w-full
-    min-h-dvh h-auto lg:h-dvh lg:min-h-dvh
-    flex
-    overflow-x-hidden overflow-y-visible lg:overflow-hidden
-    transition-colors
-    duration-300
-      "
+ className="
+  relative
+  w-full max-w-full
+  h-screen h-[100dvh]
+  min-h-0
+  flex
+  overflow-hidden
+  transition-colors
+  duration-300
+"
       style={{
         backgroundColor: theme.bg,
         color: theme.text,
@@ -486,9 +487,9 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
 
       <div
         className="
-  flex-1 min-w-0 min-h-0 lg:min-h-0
+  flex-1 min-w-0 min-h-0
   flex flex-col
-  overflow-visible lg:overflow-hidden
+  overflow-hidden
 "
       >
         <Navbar
@@ -705,11 +706,12 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
 
       <main
   className="
-    relative z-0 isolate
-    flex-1 min-h-auto min-w-0
-    overflow-visible lg:min-h-0 lg:overflow-y-auto lg:overflow-x-hidden
-    p-3 sm:p-6
-  "
+  relative z-0 isolate
+  flex-1 min-h-0 min-w-0
+  overflow-y-auto overflow-x-hidden
+  overscroll-y-contain
+  p-3 sm:p-6
+"
   style={{
     backgroundColor: theme.bg,
   }}
