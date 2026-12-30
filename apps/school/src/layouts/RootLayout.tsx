@@ -437,9 +437,9 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
   className="
     relative
     w-full max-w-full
-    h-dvh min-h-dvh
+    min-h-dvh h-auto lg:h-dvh lg:min-h-dvh
     flex
-    overflow-hidden
+    overflow-x-hidden overflow-y-visible lg:overflow-hidden
     transition-colors
     duration-300
       "
@@ -486,9 +486,9 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
 
       <div
         className="
-  flex-1 min-w-0 min-h-0
+  flex-1 min-w-0 min-h-0 lg:min-h-0
   flex flex-col
-  overflow-hidden
+  overflow-visible lg:overflow-hidden
 "
       >
         <Navbar
@@ -703,19 +703,15 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
             PAGE ROUTE OUTLET
         ================================================= */}
 
-     <main
+      <main
   className="
     relative z-0 isolate
-    flex-1 min-h-0 min-w-0
-    overflow-y-auto overflow-x-hidden
-    overscroll-y-contain
-    touch-pan-y
+    flex-1 min-h-auto min-w-0
+    overflow-visible lg:min-h-0 lg:overflow-y-auto lg:overflow-x-hidden
     p-3 sm:p-6
   "
   style={{
     backgroundColor: theme.bg,
-    WebkitOverflowScrolling: "touch",
-    scrollbarGutter: "stable",
   }}
 >
           {/* SUBSCRIPTION RESTRICTED SCREEN */}
