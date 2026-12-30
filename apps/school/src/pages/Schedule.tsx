@@ -292,7 +292,7 @@ export function Schedule() {
   const [swapFirst, setSwapFirst] = useState<{ day: string; period: number; slot: any } | null>(null);
   const [swapping, setSwapping] = useState(false);
 
-  const isOwnerOrAdmin = !!user?.isSuperAdmin || user?.role === 'owner' || user?.role === 'super_admin' || !user?.branchId;
+  const isOwnerOrAdmin = !!user?.isSuperAdmin || user?.role === 'owner' || !user?.branchId;
 
   /* ---------------- data loading + device cache ---------------- */
   // Grade/class data and timetable cache are school-wide, never branch-scoped.
@@ -901,7 +901,7 @@ export function Schedule() {
           .eq('teacher_id', formTeacher);
 
         if (daySlotsError) throw daySlotsError;
-        const databaseConflict = (daySlots || []).find(slot =>
+        const databaseConflict = ((daySlots || []) as any[]).find((slot: any) =>
           slot.id !== editing.existing?.id &&
           (slot.period_number === formPeriod ||
             timesOverlap(formStart, formEnd, slot.start_time, slot.end_time))

@@ -473,7 +473,6 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
         navItems={schoolNavItems}
         darkMode={darkMode}
         theme={theme}
-        logoutText={t.logout}
         onLogout={handleLogout}
         userProfile={{
           name: userDisplayName,
@@ -485,22 +484,26 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
           MAIN CONTENT
       ================================================= */}
 
-      <div className="
+      <div
+        className="
   flex-1 min-w-0 min-h-0
   flex flex-col
   overflow-hidden
-">
+"
+      >
         <Navbar
-          darkMode={darkMode}
-          toggleTheme={toggleTheme}
-          language={language}
-          setLanguage={setLanguage}
-          t={t}
-          theme={theme}
-          userProfile={{
-            name: userDisplayName,
-            role: userDisplayRole,
-          }}
+          {...({
+            darkMode,
+            toggleTheme,
+            language,
+            setLanguage,
+            t,
+            theme,
+            userProfile: {
+              name: userDisplayName,
+              role: userDisplayRole,
+            },
+          } as any)}
         />
 
         {/* =================================================

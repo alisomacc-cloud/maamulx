@@ -815,7 +815,7 @@ function StudentSemesterReportModal({
 }: {
   schoolInfo: any;
   calendarSystem: "ethiopian" | "gregorian";
-  gradeReportSettings: Record<string, any>;
+  gradeReportSettings?: Record<string, any> | null;
   classInfo: ClassInfo;
   student: Student;
   semester: number;
@@ -1642,7 +1642,7 @@ export default function ResultsCenter() {
   }, []);
 
   const loadPageCache = useCallback(() => {
-    const cached = getStored<Record<string, any>>(getScopedCacheKey(), null);
+    const cached = getStored<Record<string, any>>(getScopedCacheKey(), {});
     if (!cached) return;
     if (cached.exams) setExams(cached.exams);
     if (cached.allStudents) setAllStudents(cached.allStudents);

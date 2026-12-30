@@ -282,10 +282,11 @@ const paymentDateValue = (payment: Payment) =>
 function hasCashierCapability(value: unknown): boolean {
   let caps: unknown = value;
   if (typeof caps === "string") {
+    const rawCaps = String(caps);
     try {
-      caps = JSON.parse(caps);
+      caps = JSON.parse(rawCaps);
     } catch {
-      caps = caps.split(/[,;|]/).map((v) => v.trim());
+      caps = rawCaps.split(/[,;|]/).map((v: string) => v.trim());
     }
   }
   const accepted = [
@@ -297,7 +298,7 @@ function hasCashierCapability(value: unknown): boolean {
     "fees & payments",
   ];
   if (Array.isArray(caps))
-    return caps.some((v) => accepted.includes(normalizeRole(v)));
+    return caps.some((v: unknown) => accepted.includes(normalizeRole(String(v))));
   if (caps && typeof caps === "object") {
     return Object.entries(caps as Record<string, unknown>).some(
       ([key, enabled]) =>
@@ -1718,7 +1719,7 @@ if (authLoading || loading) {
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition-all duration-300 ease-out active:scale-[0.98]"
                 >
                   <FileText size={15} className="shrink-0" />
-                  <span className="truncate">{t.previewCsv}</span>
+                  <span className="truncate">{("previewCsv" in t ? t.previewCsv : "Preview CSV")}</span>
                 </button>
               </div>
             </div>

@@ -2843,13 +2843,13 @@ export function Notifications() {
         {t.subscription}
       </span>
 
-      {x.metadata?.expires_at && (
+      {Boolean((x.metadata as Record<string, unknown> | null)?.expires_at) && (
         <>
           <span>•</span>
 
           <span>
             {new Date(
-              String(x.metadata.expires_at)
+              String((x.metadata as Record<string, unknown>).expires_at)
             ).toLocaleDateString()}
           </span>
         </>

@@ -18,13 +18,14 @@ const nowIso = () => new Date().toISOString();
  * - createdAt / updatedAt => hadda
  */
 export async function addToSyncQueue(
-  item: Omit<SyncQueueItem, "id">
+  item: Omit<SyncQueueItem, "id" | "status" | "attempts" | "createdAt" | "updatedAt"> &
+    Partial<Pick<SyncQueueItem, "status" | "attempts" | "createdAt" | "updatedAt">>
 ): Promise<number> {
   const timestamp = nowIso();
 
   const queueItem: Omit<SyncQueueItem, "id"> = {
     ...item,
-    status: "pending",
+    status: item.status ?? "pending",
     attempts: item.attempts ?? 0,
     error: item.error ?? null,
     createdAt: item.createdAt ?? timestamp,

@@ -2614,18 +2614,18 @@ if (loading) {
       >
 
         <StudentIdCard
-          student={student}
-          school={idCardSchool || school}
-          classInfo={student.classInfo}
-          qrData={[
-            "MAAMULX-STUDENT-ID",
-            school.school_code || school.id,
-            student.admission_number || student.id,
-            fullStudentName(student),
-          ].join("|")}
-          language={currentLanguage}
-        />
-
+  student={student}
+  school={idCardSchool || school}
+  classInfo={student.classInfo}
+  qrData={[
+    "MAAMULX-STUDENT-ID",
+    school.school_code || school.id,
+    student.admission_number || student.id,
+    fullStudentName(student),
+  ].join("|")}
+  t={t}
+  language={currentLanguage}
+/>
       </div>
 
     ))}
@@ -3270,18 +3270,19 @@ if (loading) {
               />
             ) : (
              <ExamTicket
-          student={student}
-          school={school}
-          exam={currentExam}
-          qrData={[
-            "MAAMULX-EXAM-TICKET",
-            school.school_code || school.id,
-            student.admission_number || student.id,
-            currentExam?.exam_code || currentExam?.id || "",
-            currentExam?.exam_name || "",
-          ].join("|")}
-          language={currentLanguage}
-        />
+  student={previewStudent}
+  school={school}
+  exam={currentExam}
+  qrData={[
+    "MAAMULX-EXAM-TICKET",
+    school.school_code || school.id,
+    previewStudent.admission_number || previewStudent.id,
+    currentExam?.exam_code || currentExam?.id || "",
+    currentExam?.exam_name || "",
+  ].join("|")}
+  t={t}
+  language={currentLanguage}
+/>
             )}
           </div>
         </div>

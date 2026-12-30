@@ -2304,7 +2304,7 @@ export function FormalExamEntry({ mode = "entry" }: { mode?: "entry" | "view" })
   }, []);
 
   const loadPageCache = useCallback(() => {
-    const cached = getStored<Record<string, any>>(getScopedCacheKey(), null);
+    const cached = getStored<Record<string, any>>(getScopedCacheKey(), {});
     if (!cached) return;
     if (cached.exams) setExams(cached.exams);
     if (cached.students) setStudents(cached.students);
@@ -2615,8 +2615,10 @@ export function FormalExamEntry({ mode = "entry" }: { mode?: "entry" | "view" })
   }, []);
 
   const fetchReviews = useCallback(async (examId: string) => {
-    const cached = getStored<Record<string, Review[]>>(getScopedCacheKey(), {});
-    const cachedByExam = (cached.reviewsByExam || {}) as Record<string, Review[]>;
+    const cached = getStored<Record<string, any>>(getScopedCacheKey(), {});
+    const cachedByExam: Record<string, Review[]> = cached.reviewsByExam && !Array.isArray(cached.reviewsByExam)
+      ? cached.reviewsByExam as Record<string, Review[]>
+      : {};
 
     if (!navigator.onLine) {
       setReviews(cachedByExam[examId] || []);
@@ -4323,9 +4325,9 @@ console.log("[EXAM SUBMIT ROWS]", {
               </div>
               <div className="min-w-0">
                 <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
-                  {mode === "entry" ? lang.formalExam : lang.title}
+                  {lang.title}
                 </h1>
-                <p className={`mt-1 text-sm ${mutedText}`}>{mode === "entry" ? lang.formalExamSubtitle : lang.subtitle}</p>
+                <p className={`mt-1 text-sm ${mutedText}`}>{lang.subtitle}</p>
               </div>
             </div>}
 
@@ -4363,7 +4365,7 @@ console.log("[EXAM SUBMIT ROWS]", {
                 <span>{refreshing ? lang.refreshing : lang.refresh}</span>
               </button>
 
-              {mode !== "entry" && (
+              {(
                 <button
                   type="button"
                   onClick={printResults}
@@ -5951,8 +5953,7 @@ export function Exams() {
 
       await db.transaction(
         "rw",
-        db.exams, db.examPapers, db.examInvigilators, db.classes, db.teachers,
-        db.subjects, db.teacherSubjectAssignments,
+        [db.exams, db.examPapers, db.examInvigilators, db.classes, db.teachers, db.subjects, db.teacherSubjectAssignments],
         async () => {
           await db.exams.bulkPut(examRows.map((x: any) => ({ ...x, cached_at: now })));
           await db.examPapers.bulkPut(paperRows.map((x: any) => ({ ...x, cached_at: now })));
@@ -8092,7 +8093,7 @@ export function Exams() {
               .filter((a: any) => a.classes?.school_branch_id)
               .map((a: any) => {
                 const id = String(a.classes.school_branch_id);
-                const branch = schoolBranches.find((b: any) => b.id === id);
+                const branch = a.classes?.school_branches ?? a.classes?.school_branch ?? null;
                 return [id, { id, name: branch?.branch_name || "Branch" }];
               })
           ).values(),

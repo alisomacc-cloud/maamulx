@@ -208,7 +208,7 @@ export interface LocalReportCache {
 
   user_id: string;
 
-  role: "owner" | "manager";
+  role: string;
 
   branch_id?: string | null;
 

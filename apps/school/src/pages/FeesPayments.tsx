@@ -745,7 +745,7 @@ export function FeesPayments() {
           ""
       );
       setHasAccess(finalAllowed);
-      const mergedProfile = {
+      const mergedProfile: Record<string, any> = {
         ...userRecord,
         id: user.id,
         authUserId: user.id,

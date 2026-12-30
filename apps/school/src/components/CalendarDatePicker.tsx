@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
 type CalendarDatePickerProps = {
   value: string;
+  required?: boolean;
   calendarType: "ethiopian" | "gregorian";
   inputClass: string;
   dark: boolean;
@@ -317,10 +318,10 @@ export default function CalendarDatePicker({
   return (
     <div className="relative w-full" ref={containerRef}>
       <button
-        type="button"
-        aria-label={ariaLabel}
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
+  type="button"
+  aria-label={ariaLabel}
+  aria-expanded={isOpen}
+  onClick={() => setIsOpen((open) => !open)}
         className={`${inputClass} flex w-full items-center justify-between cursor-pointer text-left`}
       >
         <span

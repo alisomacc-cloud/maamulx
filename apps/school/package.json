@@ -1,3 +1,4 @@
+
 {
   "name": "maamulx-school",
   "private": true,
@@ -18,7 +19,8 @@
     "qrcode.react": "^4.2.0",
     "react": "^19",
     "react-dom": "^19",
-    "react-router-dom": "^7"
+    "react-router-dom": "^7",
+    "zustand": "^5.0.8"
   },
   "devDependencies": {
     "@types/react": "^19",

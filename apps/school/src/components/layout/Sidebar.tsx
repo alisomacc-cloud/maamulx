@@ -93,6 +93,7 @@ interface SidebarProps {
   };
 
   onLogout: () => void;
+  userProfile?: { name: string; role: string };
 }
 
 // ============================================================

@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 
-import { useApp } from "../contexts/AppContext";
+import { useApp } from "../contexts/appContext";
 import { supabase } from "../lib/supabase";
 
 import StudentIdCard from "../components/admissions/StudentIdCard";

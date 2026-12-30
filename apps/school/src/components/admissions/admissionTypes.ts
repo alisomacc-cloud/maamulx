@@ -1,3 +1,4 @@
+
 export type AppLanguage = "so" | "en" | "am";
 export type Language = AppLanguage;
 
@@ -5,6 +6,10 @@ export type AppTheme = "light" | "dark";
 
 export type AdmissionPrintMode = "id-card" | "exam-ticket" | "both";
 export type DocumentType = "id" | "exam";
+
+// ============================================================
+// SCHOOL INFORMATION
+// ============================================================
 
 export interface SchoolInfo {
   id: string;
@@ -22,6 +27,10 @@ export interface SchoolInfo {
   timezone?: string | null;
   currency?: string | null;
   branch_name?: string | null;
+
+  /**
+   * Custom colors for Student ID Cards.
+   */
   id_card_settings?: {
     primaryColor?: string;
     primaryDarkColor?: string;
@@ -38,6 +47,10 @@ export interface SchoolInfo {
 
 export type School = SchoolInfo;
 
+// ============================================================
+// SCHOOL BRANCH
+// ============================================================
+
 export interface SchoolBranch {
   id: string;
   school_id?: string;
@@ -53,6 +66,10 @@ export interface SchoolBranch {
 }
 
 export type Branch = SchoolBranch;
+
+// ============================================================
+// STUDENT
+// ============================================================
 
 export interface Student {
   id: string;
@@ -79,6 +96,10 @@ export interface Student {
   updated_at?: string | null;
 }
 
+// ============================================================
+// SCHOOL CLASS
+// ============================================================
+
 export interface SchoolClass {
   id: string;
   school_id: string;
@@ -92,6 +113,10 @@ export interface SchoolClass {
   status?: string | null;
 }
 
+// ============================================================
+// STUDENT CLASS
+// ============================================================
+
 export interface StudentClass {
   id: string;
   student_id: string;
@@ -101,6 +126,10 @@ export interface StudentClass {
   status?: string | null;
   assigned_at?: string | null;
 }
+
+// ============================================================
+// EXAM
+// ============================================================
 
 export interface Exam {
   id: string;
@@ -130,6 +159,10 @@ export interface Exam {
   end_time?: string | null;
 }
 
+// ============================================================
+// STUDENT RELATIONS
+// ============================================================
+
 export interface StudentWithRelations extends Student {
   school?: SchoolInfo | null;
   branch?: SchoolBranch | null;
@@ -138,6 +171,10 @@ export interface StudentWithRelations extends Student {
 }
 
 export type StudentWithClass = StudentWithRelations;
+
+// ============================================================
+// ADMISSION TRANSLATIONS
+// ============================================================
 
 export interface AdmissionTranslation {
   documentCenter: string;
@@ -212,6 +249,10 @@ export interface AdmissionTranslation {
   loadingDescription: string;
 }
 
+// ============================================================
+// STUDENT ID CARD PROPS
+// ============================================================
+
 export interface StudentIdCardProps {
   student: StudentWithRelations;
   school: SchoolInfo;
@@ -221,7 +262,12 @@ export interface StudentIdCardProps {
   theme?: AppTheme;
   qrUrl?: string | null;
   qrData?: string;
+  t?: AdmissionTranslation;
 }
+
+// ============================================================
+// EXAM TICKET PROPS
+// ============================================================
 
 export interface ExamTicketProps {
   student: StudentWithRelations;
@@ -234,6 +280,10 @@ export interface ExamTicketProps {
   qrUrl?: string | null;
   qrData?: string;
 }
+
+// ============================================================
+// ADMISSION PRINT AREA PROPS
+// ============================================================
 
 export interface AdmissionPrintAreaProps {
   mode: AdmissionPrintMode;

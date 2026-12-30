@@ -286,6 +286,11 @@ const WA_BRIDGE_URL = import.meta.env.VITE_WHATSAPP_BRIDGE_URL || "http://localh
 
 export function Attendance() {
   const { darkMode, language, currentUser } = useApp();
+  const currentUserAny = currentUser as any;
+const currentSchoolId = currentUserAny?.school_id ?? currentUserAny?.schoolId;
+const currentBusinessId = currentUserAny?.business_id ?? currentUserAny?.businessId;
+const currentUserSchoolName = currentUserAny?.school_name ?? currentUserAny?.schoolName;
+
   const t = translations[language] || translations["so"];
 
   const [activeTab, setActiveTab] = useState<'take' | 'view'>('take');
@@ -414,7 +419,7 @@ export function Attendance() {
       try {
         setWaLoadingSession(true);
         setWaStatusError('');
-        const schoolKey = currentUser?.school_id || 'default_school';
+        const schoolKey = currentUser?.schoolId || 'default_school';
         const res = await fetch(`${WA_BRIDGE_URL}/api/whatsapp/status?schoolId=${schoolKey}`);
         const data = await res.json();
         if (!active) return;
@@ -447,7 +452,7 @@ export function Attendance() {
       active = false;
       clearInterval(interval);
     };
-  }, [showWhatsappSetupModal, currentUser?.school_id]);
+  }, [showWhatsappSetupModal, currentUser?.schoolId]);
 
  const fetchSchoolSettingsAndInit = async () => {
     try {
@@ -460,19 +465,11 @@ export function Attendance() {
 
       // Ka soo akhri magaca rasmiga ah table-ka public.schools
       let schoolRow: any = null;
-      if (currentUser?.school_id) {
+      if (currentUser?.schoolId) {
         const { data } = await supabase
           .from('schools')
           .select('id, school_name, academic_year')
-          .eq('id', currentUser.school_id)
-          .maybeSingle();
-        schoolRow = data;
-      } else if (currentUser?.business_id) {
-        const { data } = await supabase
-          .from('schools')
-          .select('id, school_name, academic_year')
-          .eq('business_id', currentUser.business_id)
-          .limit(1)
+          .eq('id', currentUser.schoolId)
           .maybeSingle();
         schoolRow = data;
       } else {
@@ -512,12 +509,12 @@ export function Attendance() {
   const checkHoliday = async () => {
     try {
       setHolidayInfo(null);
-      if (!currentUser?.school_id) return;
+      if (!currentUser?.schoolId) return;
 
       const { data, error } = await supabase
         .from('school_calendar')
         .select('title, event_type, school_branch_id')
-        .eq('school_id', currentUser.school_id)
+        .eq('school_id', currentUser.schoolId)
         .eq('event_type', 'holiday')
         .eq('event_date', selectedDate);
 
@@ -847,7 +844,6 @@ export function Attendance() {
     const resolvedSchoolName =
       schoolName ||
       schoolSettings?.school_name ||
-      currentUser?.school_name ||
       "School";
     const schoolTag = `${String(resolvedSchoolName).trim()}@maamulX`;
 
@@ -880,7 +876,7 @@ export function Attendance() {
       } catch {
         // ignore storage errors
       }
-      const schoolKey = currentUser?.school_id || 'default_school';
+      const schoolKey = currentUser?.schoolId || 'default_school';
       const res = await fetch(`${WA_BRIDGE_URL}/api/whatsapp/pair-phone`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -901,7 +897,7 @@ export function Attendance() {
       await fetch(`${WA_BRIDGE_URL}/api/whatsapp/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ schoolId: currentUser?.school_id || 'default_school' }),
+        body: JSON.stringify({ schoolId: currentUser?.schoolId || 'default_school' }),
       });
     } catch {
       // ignore network error on disconnect
@@ -951,7 +947,7 @@ export function Attendance() {
                 : `Your child ${student.first_name} ${student.last_name} was marked absent today (${formatAttendanceDate(selectedDate)}).`,
             category: 'attendance',
             priority: (consecutiveAbsences[student.id] || 0) >= 2 ? 'high' : 'normal',
-            school_id: student.school_id || currentUser?.school_id || null,
+            school_id: student.school_id || currentUser?.schoolId || null,
             school_branch_id: student.school_branch_id || null,
             entity_type: 'student',
             entity_id: student.id,
@@ -1000,7 +996,7 @@ export function Attendance() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            schoolId: currentUser?.school_id || 'default_school',
+            schoolId: currentUser?.schoolId || 'default_school',
             messages: sendable.map((m) => ({
               phone: m.phone,
               text: m.message,
@@ -1067,7 +1063,7 @@ export function Attendance() {
         action: 'attendance_bulk_save',
         table_name: 'attendance',
         record_id: selectedClass !== 'all' ? selectedClass : selectedDate,
-        school_id: currentUser?.school_id || null,
+        school_id: currentUser?.schoolId || null,
         branch_id: null,
         school_branch_id: selectedBranch !== 'all' ? selectedBranch : null,
         new_data: { date: selectedDate, class_id: selectedClass, counts },

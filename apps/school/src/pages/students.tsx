@@ -35,12 +35,13 @@ export default function StudentsPage() {
    *
    */
 
+  const profileData = profile as unknown as Record<string, any> | null;
   const rawRole =
-    profile?.role ??
-    profile?.role_name ??
-    profile?.roleName ??
-    profile?.roles?.name ??
-    profile?.roles?.role ??
+    profileData?.role ??
+    profileData?.role_name ??
+    profileData?.roleName ??
+    profileData?.roles?.name ??
+    profileData?.roles?.role ??
     "";
 
   /*
