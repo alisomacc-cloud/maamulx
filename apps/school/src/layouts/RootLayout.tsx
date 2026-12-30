@@ -704,16 +704,18 @@ export default function RootLayout({ onLogout }: RootLayoutProps) {
         ================================================= */}
 
       <main
-  className="
-    relative z-0 isolate
-    flex-1 min-h-0 min-w-0
-    overflow-auto
-    p-4 sm:p-6
-  "
-  style={{
-    backgroundColor: theme.bg,
-  }}
->
+        className="
+          relative z-0 isolate
+          flex-1 min-h-0 min-w-0
+          overflow-y-auto overflow-x-hidden
+          overscroll-y-contain
+          p-4 sm:p-6
+        "
+        style={{
+          backgroundColor: theme.bg,
+          WebkitOverflowScrolling: "touch",
+        }}
+      >
           {/* SUBSCRIPTION RESTRICTED SCREEN */}
 
           {isSubscriptionRestricted ? (

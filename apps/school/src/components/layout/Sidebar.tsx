@@ -824,14 +824,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           SIDEBAR
       ====================================================== */}
 
-      <aside
+     <aside
         className={`
           fixed
           md:static
           top-0
           left-0
           z-[65]
-          h-screen
+          h-dvh
           flex
           flex-col
           shadow-2xl
@@ -1125,15 +1125,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ==================================================== */}
 
         <nav
-          className="
-            custom-sidebar-scroll
-            flex-1
-            overflow-y-auto
-            px-3
-            py-4
-            space-y-6
-          "
-        >
+  className="
+    custom-sidebar-scroll
+    flex-1
+    overflow-y-auto
+    overscroll-contain
+    px-3
+    py-4
+    space-y-6
+  "
+>
           {categoryOrder.map((cat) => {
             const itemsInCat =
               filteredNavItems.filter(

@@ -388,7 +388,7 @@ export default function LoginPage({
       `}</style>
 
       {/* Background layers */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+      <div className="pointer-events-none fixed inset-0 overflow-x-clip" aria-hidden="true">
         <img
           src={isDark ? schoolNight : schoolDay}
           alt=""
