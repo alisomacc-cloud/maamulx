@@ -11,10 +11,8 @@ import {
 } from "lucide-react";
 import landingPageLogo from "../assets/landingpagelogo.png";
 
-const SCHOOL_APP_URL = (
-  import.meta.env.VITE_SCHOOL_APP_URL ||
-  "https://maamulx-school5.vercel.app"
-).replace(/\/+$/, "");
+const SCHOOL_APP_URL =
+  import.meta.env.VITE_SCHOOL_APP_URL || "http://localhost:5171";
 
 const navLinks = [
   { label: "Solutions", href: "#solutions" },
@@ -240,12 +238,11 @@ export default function Navbar() {
           {/* DESKTOP ACTIONS */}
           <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
             <a
-  href={`${SCHOOL_APP_URL}/login`}
-  onClick={closeMenu}
-  className="flex items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[14px] font-bold text-blue-700 transition-colors hover:bg-blue-100"
->
-  Login
-</a>
+              href={`${SCHOOL_APP_URL}/login`}
+              className="rounded-xl px-4 py-2.5 text-[14px] font-bold tracking-[-0.01em] text-slate-700 transition-colors hover:bg-slate-100/80 hover:text-slate-950"
+            >
+              Login
+            </a>
 
             <a
               href="/register"
