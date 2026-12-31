@@ -11,14 +11,14 @@ import AgentChangePassword from "./pages/Agents/AgentChangePassword";
 import { CustomLoader } from "./components/CustomLoader";
 
 // USER MANAGEMENT
-import { PlatformAdmins } from "./pages/Users/platformadmins";
-import { PlatformUsers } from "./pages/Users/platformusers";
-import { RolesAndPermissions } from "./pages/Users/rolesandpermissions";
+import { PlatformAdmins } from "./pages/Users/PlatformAdmins";
+import { PlatformUsers } from "./pages/Users/PlatformUsers";
+import { RolesAndPermissions } from "./pages/Users/RolesAndPermissions";
 
 // SUBSCRIPTIONS
 import { Plans } from "./pages/Subscriptions/plans";
-import { Billing } from "./pages/Subscriptions/billing";
-import { ActiveSubscriptions } from "./pages/Subscriptions/activesubscriptions";
+import { Billing } from "./pages/Subscriptions/Billing";
+import { ActiveSubscriptions } from "./pages/Subscriptions/ActiveSubscriptions";
 
 // AUTHENTICATION
 import { AdminLogin } from "./pages/Login";
@@ -31,8 +31,8 @@ import RootLayout from "./layouts/RootLayout";
 import AllBusinesses from "./pages/businesses/allbusinesses";
 
 // SUPPORT
-import SupportTickets from "./pages/Support/SupportTickets";
-import LiveChat from "./pages/Support/LiveChat";
+import SupportTickets from "./pages/Support/supportTickets";
+import LiveChat from "./pages/Support/liveChat";
 
 // GUARDS
 import PlatformAdminGuard from "./components/PlatformAdminGuard";
