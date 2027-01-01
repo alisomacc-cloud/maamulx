@@ -175,7 +175,7 @@ const handleChangePassword = async (
           : "bg-[#F8FAFC] text-[#0F172A]"
       }`}
     >
-      {/* Background Effects */}
+     {/* Background Ambient Layers */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         {darkMode && (
           <>
@@ -207,7 +207,6 @@ const handleChangePassword = async (
         {!darkMode && (
           <>
             <div className="absolute top-[15%] -left-[100px] w-[260px] h-[260px] rounded-full bg-[#D1FAE5] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(16,185,129,0.2)]" />
-
             <div className="absolute top-[18%] -right-[80px] w-[220px] h-[220px] rounded-full bg-[#D1FAE5] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(16,185,129,0.2)]" />
           </>
         )}
@@ -234,14 +233,14 @@ const handleChangePassword = async (
         />
 
         <svg
-          className="absolute inset-0 w-full h-full"
+          className="w-full h-full"
           viewBox="0 0 1440 900"
           preserveAspectRatio="none"
           fill="none"
         >
           <defs>
             <linearGradient
-              id="agentWaveRibbonGrad"
+              id="waveRibbonGrad"
               x1="0%"
               y1="100%"
               x2="100%"
@@ -253,13 +252,7 @@ const handleChangePassword = async (
               <stop offset="100%" stopColor="#059669" stopOpacity="0.2" />
             </linearGradient>
 
-            <filter
-              id="agentGlow"
-              x="-20%"
-              y="-20%"
-              width="140%"
-              height="140%"
-            >
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
               <feGaussianBlur
                 stdDeviation={darkMode ? "6" : "2"}
                 result="blur"
@@ -273,9 +266,9 @@ const handleChangePassword = async (
           </defs>
 
           <g
-            filter="url(#agentGlow)"
+            filter="url(#glow)"
             style={{
-              stroke: "url(#agentWaveRibbonGrad)",
+              stroke: "url(#waveRibbonGrad)",
               strokeWidth: darkMode ? "2px" : "1.2px",
               fill: "none",
               opacity: darkMode ? 0.95 : 0.65,

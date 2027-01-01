@@ -135,6 +135,7 @@ export default function AdminPayoutsPage() {
   return (
     <div className="min-h-full space-y-6 text-white">
       {message && <div className="fixed right-5 top-5 z-[10000] rounded-xl border border-emerald-500/20 bg-[#10251D] px-5 py-3 text-sm shadow-2xl">{message}</div>}
+      
 
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>

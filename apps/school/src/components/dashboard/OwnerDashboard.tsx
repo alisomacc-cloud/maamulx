@@ -1151,6 +1151,7 @@ export default function OwnerDashboard({
         initial="hidden"
         animate="show"
       >
+        
         {/* HEADER */}
         <motion.section
           variants={itemVariants}

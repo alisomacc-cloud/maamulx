@@ -42,6 +42,10 @@ export interface UserProfile {
   email?: string | null;
   phone?: string | null;
   status?: string;
+  is_active?: boolean;
+  platform_role?: string | null;
+  role?: string | null;
+  user_role?: string | null;
   business_id?: string | null;
   branch_id?: number | null;
   school_id?: string | null;
@@ -65,11 +69,21 @@ export interface SubscriptionDetails {
   days_remaining?: number;
 }
 
+interface SignInResult {
+  success: boolean;
+  profile?: UserProfile;
+  error?: string;
+}
+
 interface AuthState {
   user: User | null;
   session: Session | null;
   profile: UserProfile | null;
   loading: boolean;
+
+  /* Access denial */
+  authError: string | null;
+  clearAuthError: () => void;
 
   /* Session security */
   isSessionWarning: boolean;
@@ -93,6 +107,12 @@ interface AuthState {
   subscriptionDetails: SubscriptionDetails | null;
 
   refreshSubscriptionStatus: () => Promise<void>;
+
+  /* Authentication */
+  signIn: (
+    email: string,
+    password: string
+  ) => Promise<SignInResult>;
 
   /* Actions */
   initialize: () => Promise<void>;
@@ -128,6 +148,92 @@ let activityListenersAttached = false;
 let networkListenersAttached = false;
 
 /* =========================================================
+   SCHOOL APP ROLE ACCESS
+========================================================= */
+
+const ALLOWED_SCHOOL_ROLES = [
+  "school owner",
+  "owner",
+  "teacher",
+  "manager",
+  "registrar",
+  "cashier",
+];
+
+const normalizeRole = (value: unknown): string => {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
+};
+
+/**
+ * Returns null when the account is allowed.
+ * Returns a clear explanation when access is denied.
+ */
+const getSchoolAccessDenialReason = (
+  profile: UserProfile | null
+): string | null => {
+  if (!profile) {
+    return "Profile-ka user-ka lagama helin database-ka. Fadlan la xiriir maamulka School-ka.";
+  }
+
+  /* SUPER ADMIN CHECK */
+
+  if (profile.is_super_admin === true) {
+    return "Gelitaanka waa la diiday: Akoonka Super Admin-ka waxaa loogu talagalay Platform Admin Portal, mana geli karo School App-ka.";
+  }
+
+  /* PLATFORM ROLE CHECK */
+
+  const platformRole = normalizeRole(profile.platform_role);
+
+  if (platformRole === "agent") {
+    return "Gelitaanka waa la diiday: Akoonka Agent-ka waxaa loogu talagalay Agent Portal, mana geli karo School App-ka.";
+  }
+
+  if (
+    platformRole === "super admin" ||
+    platformRole === "admin"
+  ) {
+    return "Gelitaanka waa la diiday: Akoonka Platform Admin-ka waxaa loogu talagalay Platform Admin Portal, mana geli karo School App-ka.";
+  }
+
+  /* ACCOUNT STATUS CHECK */
+
+  const status = normalizeRole(profile.status);
+
+  if (profile.is_active === false || status === "suspended") {
+    return "Gelitaanka waa la diiday: Akoonkaaga waa la hakiyey (Suspended). Fadlan la xiriir maamulka si dib loogu hawlgeliyo.";
+  }
+
+  if (
+    ["inactive", "disabled", "blocked"].includes(status)
+  ) {
+    return "Gelitaanka waa la diiday: Akoonkaagu ma aha mid firfircoon (Inactive). Fadlan la xiriir maamulka.";
+  }
+
+  /* SCHOOL ROLE CHECK */
+
+  const role = normalizeRole(
+    profile.roles?.name ??
+      profile.role ??
+      profile.user_role
+  );
+
+  if (!role) {
+    return "Gelitaanka waa la diiday: Role-ka user-ka laguma qeexin database-ka. Fadlan maamulka ha kuu saxo role-ka.";
+  }
+
+  if (!ALLOWED_SCHOOL_ROLES.includes(role)) {
+    return `Gelitaanka waa la diiday: Role-ka "${role}" looma oggola School App-ka. Waxaa loo oggol yahay School Owner, Teacher, Manager, Registrar iyo Cashier oo keliya.`;
+  }
+
+  return null;
+};
+
+/* =========================================================
    HELPERS
 ========================================================= */
 
@@ -142,8 +248,7 @@ const isSuperAdmin = (profile: UserProfile | null): boolean => {
 
   return (
     profile.is_super_admin === true ||
-    String(profile.roles?.name || "").trim().toLowerCase() ===
-      "super_admin"
+    normalizeRole(profile.roles?.name) === "super admin"
   );
 };
 
@@ -177,15 +282,26 @@ const clearSubscriptionState = () => ({
 ========================================================= */
 
 const fetchUserProfile = async (
-  userId: string
+  userId: string,
+  strict = false
 ): Promise<UserProfile | null> => {
   /* OFFLINE PROFILE */
+
   if (!isDeviceOnline()) {
     try {
       const cached = await db.authCache.get("current_user");
 
       if (cached?.user) {
-        return (cached.user.profile || cached.user) as UserProfile;
+        const cachedProfile = (
+          cached.user.profile || cached.user
+        ) as UserProfile;
+
+        if (
+          cachedProfile.id === userId &&
+          !getSchoolAccessDenialReason(cachedProfile)
+        ) {
+          return cachedProfile;
+        }
       }
     } catch (error) {
       console.error("Failed to read cached profile:", error);
@@ -195,6 +311,7 @@ const fetchUserProfile = async (
   }
 
   /* ONLINE PROFILE */
+
   try {
     const { data, error } = await supabase
       .from("users")
@@ -210,13 +327,22 @@ const fetchUserProfile = async (
       .eq("id", userId)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      // PGRST116 means the authenticated user has no matching profile row.
+      if (error.code === "PGRST116") return null;
+      throw error;
+    }
 
     return data as UserProfile;
   } catch (error) {
+    // During login, do not hide database/RLS/schema failures as "profile missing".
+    // The caller will show a localized, user-safe message.
+    if (strict) throw error;
+
     console.error("Failed to load user profile:", error);
 
     /* OFFLINE CACHE FALLBACK */
+
     try {
       const cached = await db.authCache.get("current_user");
 
@@ -225,7 +351,10 @@ const fetchUserProfile = async (
           cached.user.profile || cached.user
         ) as UserProfile;
 
-        if (cachedProfile.id === userId) {
+        if (
+          cachedProfile.id === userId &&
+          !getSchoolAccessDenialReason(cachedProfile)
+        ) {
           return cachedProfile;
         }
       }
@@ -284,6 +413,8 @@ const clearAuthData = async () => {
     profile: null,
     loading: false,
 
+    authError: null,
+
     lastActivity: null,
     sessionExpiresAt: null,
 
@@ -293,6 +424,31 @@ const clearAuthData = async () => {
     isLocked: false,
 
     ...clearSubscriptionState(),
+  });
+};
+
+/* =========================================================
+   REJECT UNAUTHORIZED SCHOOL ACCOUNT
+========================================================= */
+
+const rejectSchoolAccount = async (
+  reason: string
+): Promise<void> => {
+  console.warn("School access denied:", reason);
+
+  if (isDeviceOnline()) {
+    try {
+      await supabase.auth.signOut();
+    } catch (error) {
+      console.error("Unauthorized logout failed:", error);
+    }
+  }
+
+  await clearAuthData();
+
+  useAuthStore.setState({
+    authError: reason,
+    loading: false,
   });
 };
 
@@ -307,6 +463,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
   profile: null,
   loading: true,
+
+  authError: null,
 
   isSessionWarning: false,
   isFinalWarning: false,
@@ -324,6 +482,187 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   subscriptionLoading: false,
   subscriptionError: null,
   subscriptionDetails: null,
+
+  /* =======================================================
+     CLEAR AUTH ERROR
+  ======================================================= */
+
+  clearAuthError: () => {
+    set({ authError: null });
+  },
+
+  /* =======================================================
+     SIGN IN
+  ======================================================= */
+
+  signIn: async (email: string, password: string) => {
+    try {
+      // IMPORTANT: Do not toggle the app-wide `loading` flag during login.
+      // App.tsx uses that flag for its full-screen bootstrap loader; setting it
+      // to true here unmounts LoginPage, which destroys its toast state. The
+      // login form already has its own local `loading` state.
+      set({ authError: null });
+
+      const cleanEmail = email.trim();
+
+      if (!cleanEmail || !password) {
+        set({ loading: false });
+
+        return {
+          success: false,
+          error: "Email iyo password waa waajib.",
+        };
+      }
+
+      if (!isDeviceOnline()) {
+        set({
+          loading: false,
+          authError: "Internet-ka ma jiro. Fadlan internet-kaaga hubi.",
+        });
+
+        return {
+          success: false,
+          error: "Network unavailable",
+        };
+      }
+
+      /* SUPABASE LOGIN */
+
+      const { data, error } =
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+      if (error) {
+        console.error("Supabase sign-in error:", error);
+
+        set({ loading: false });
+
+        return {
+          success: false,
+          error: error.message,
+        };
+      }
+
+      const session = data.session;
+
+      if (!session?.user) {
+        set({ loading: false });
+
+        return {
+          success: false,
+          error: "Login session lama helin.",
+        };
+      }
+
+      /* FETCH USER PROFILE */
+
+      const profile = await fetchUserProfile(
+        session.user.id,
+        true
+      );
+
+      if (!profile) {
+        await supabase.auth.signOut();
+
+        set({
+          user: null,
+          session: null,
+          profile: null,
+          loading: false,
+          authError:
+            "Profile-ka user-ka lagama helin database-ka. Fadlan la xiriir maamulka School-ka.",
+          ...clearSubscriptionState(),
+        });
+
+        return {
+          success: false,
+          error: "User profile not found",
+        };
+      }
+
+      /* VALIDATE SCHOOL ACCESS */
+
+      const denialReason =
+        getSchoolAccessDenialReason(profile);
+
+      if (denialReason) {
+        await rejectSchoolAccount(denialReason);
+
+        return {
+          success: false,
+          error: denialReason,
+        };
+      }
+
+      /* SAVE SESSION ACTIVITY */
+
+      const now = Date.now();
+
+      saveLastActivity(now);
+
+      /* CACHE SESSION */
+
+      await cacheUserSession(session, profile);
+
+      /* UPDATE AUTH STORE */
+
+      set({
+        user: session.user,
+        session,
+        profile,
+        loading: false,
+        authError: null,
+
+        lastActivity: now,
+        sessionExpiresAt: now + INACTIVITY_TIMEOUT,
+
+        isSessionWarning: false,
+        isFinalWarning: false,
+        secondsRemaining: 60,
+        isLocked: false,
+
+        ...clearSubscriptionState(),
+      });
+
+      /* SUBSCRIPTION CHECK */
+
+      await get().refreshSubscriptionStatus();
+
+      return {
+        success: true,
+        profile,
+      };
+    } catch (error: any) {
+      // Keep technical details in the developer console only. Never expose
+      // SQL, RLS, schema, tokens, or internal server details to end users.
+      console.error("School sign-in failed:", {
+        message: error?.message,
+        code: error?.code,
+        status: error?.status,
+      });
+
+      const rawMessage = String(error?.message || "").toLowerCase();
+      const isNetworkError =
+        rawMessage.includes("fetch") ||
+        rawMessage.includes("network") ||
+        rawMessage.includes("timeout");
+      const safeMessage = isNetworkError
+        ? "NETWORK_ERROR"
+        : "PROFILE_LOOKUP_ERROR";
+
+      set({
+        loading: false,
+        authError: safeMessage,
+      });
+
+      return {
+        success: false,
+        error: safeMessage,
+      };
+    }
+  },
 
   /* =======================================================
      LOCK APP
@@ -437,7 +776,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   refreshSubscriptionStatus: async () => {
     const { profile } = get();
 
-    /* NO USER */
     if (!profile) {
       set({
         ...clearSubscriptionState(),
@@ -446,6 +784,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     /* SUPER ADMIN BYPASS */
+
     if (isSuperAdmin(profile)) {
       set({
         subscriptionStatus: "active",
@@ -459,7 +798,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     const businessId = profile.business_id;
 
-    /* BUSINESS ID REQUIRED */
     if (!businessId) {
       set({
         subscriptionStatus: "inactive",
@@ -472,6 +810,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     /* OFFLINE */
+
     if (!isDeviceOnline()) {
       set({
         subscriptionLoading: false,
@@ -509,10 +848,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         throw new Error("Invalid subscription status response");
       }
 
-      /*
-       * Prevent an old request from updating the store
-       * after another user/business has logged in.
-       */
+      /* PREVENT STALE REQUEST */
 
       const currentProfile = get().profile;
 
@@ -594,6 +930,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       }
 
+      /* SCHOOL ROLE ACCESS VALIDATION */
+
+      if (session) {
+        const denialReason =
+          getSchoolAccessDenialReason(profile);
+
+        if (denialReason) {
+          await rejectSchoolAccount(denialReason);
+          return;
+        }
+      }
+
       /* CHECK SESSION TIMEOUT */
 
       let lastActivity: number | null = null;
@@ -633,6 +981,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: session?.user ?? null,
         profile,
         loading: false,
+        authError: null,
         lastActivity,
         sessionExpiresAt,
         isSessionWarning: false,
@@ -650,21 +999,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
       }
 
-      /* ===================================================
-         AUTH STATE LISTENER
-      =================================================== */
+      /* AUTH STATE LISTENER */
 
       if (!authSubscription) {
         const { data } = supabase.auth.onAuthStateChange(
           (event, newSession) => {
-            /* SIGN OUT EVENT */
-
             if (event === "SIGNED_OUT") {
               void clearAuthData();
               return;
             }
-
-            /* IGNORE EVENTS WITHOUT SESSION */
 
             if (!newSession?.user) {
               return;
@@ -684,6 +1027,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     newSession.user.id
                   );
 
+                  // A SIGNED_IN callback may finish after the user has already
+                  // been signed out (for example, when an Agent/Suspended
+                  // account is rejected during the login flow). Ignore stale
+                  // callbacks so they cannot clear or overwrite the login error.
+                  const { data: activeSessionData } =
+                    await supabase.auth.getSession();
+                  const activeUserId = activeSessionData.session?.user?.id;
+
+                  if (activeUserId !== newSession.user.id) {
+                    return;
+                  }
+
+                  const denialReason =
+                    getSchoolAccessDenialReason(newProfile);
+
+                  if (denialReason) {
+                    await rejectSchoolAccount(denialReason);
+                    return;
+                  }
+
                   if (newProfile) {
                     await cacheUserSession(
                       newSession,
@@ -691,7 +1054,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     );
                   }
 
-                  /* CHECK THAT THIS IS STILL THE CURRENT SESSION */
+                  /* CHECK CURRENT SESSION */
 
                   const currentSession = get().session;
 
@@ -711,28 +1074,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
                   saveLastActivity(activity);
 
-                  /* UPDATE AUTH STATE */
-
                   set({
                     session: newSession,
                     user: newSession.user,
                     profile: newProfile,
                     loading: false,
+                    authError: null,
                     lastActivity: activity,
                     sessionExpiresAt:
                       activity + INACTIVITY_TIMEOUT,
                     isSessionWarning: false,
                     isFinalWarning: false,
 
-                    /*
-                     * Reset old subscription information
-                     * when account/profile changes.
-                     */
-
                     ...clearSubscriptionState(),
                   });
-
-                  /* REFRESH SUBSCRIPTION */
 
                   if (newProfile) {
                     await get().refreshSubscriptionStatus();
@@ -751,17 +1106,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         authSubscription = data.subscription;
       }
 
-      /* ===================================================
-         NETWORK LISTENERS
-      =================================================== */
+      /* NETWORK LISTENERS */
 
       if (!networkListenersAttached && isBrowser) {
         const handleOnline = () => {
           set({ isOnline: true });
-
-          /*
-           * Recheck subscription when internet returns.
-           */
 
           void get().refreshSubscriptionStatus();
         };
@@ -776,9 +1125,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         networkListenersAttached = true;
       }
 
-      /* ===================================================
-         USER ACTIVITY LISTENERS
-      =================================================== */
+      /* USER ACTIVITY LISTENERS */
 
       if (!activityListenersAttached && isBrowser) {
         const activityEvents = [
@@ -815,9 +1162,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         activityListenersAttached = true;
       }
 
-      /* ===================================================
-         ACTIVITY CHECKER INTERVAL
-      =================================================== */
+      /* ACTIVITY CHECKER INTERVAL */
 
       if (!activityInterval) {
         activityInterval = setInterval(async () => {
@@ -859,11 +1204,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
               await clearAuthData();
             } else {
-              /*
-               * Offline: lock instead of pretending
-               * that remote sign-out succeeded.
-               */
-
               get().lockApp();
             }
 
@@ -925,6 +1265,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         profile: null,
         loading: false,
+        authError:
+          "Waxaa dhacay cilad markii la hubinayay akoonkaaga. Fadlan mar kale isku day.",
         ...clearSubscriptionState(),
       });
     }

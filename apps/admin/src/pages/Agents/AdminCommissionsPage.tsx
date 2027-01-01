@@ -74,6 +74,7 @@ export default function AdminCommissionsPage() {
 
   return (
     <div className="min-h-full space-y-6 text-white">
+      
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-emerald-400">Agent Finance</p>

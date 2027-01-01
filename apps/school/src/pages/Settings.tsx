@@ -328,6 +328,10 @@ const normalizeSettings = (settings: any, schoolId: string): SchoolSettings => {
       landing_page: DEFAULT_LANDING_PAGE,
       appearance: {},
       ...(settings?.settings || {}),
+      sidebar: {
+        showSchoolLogo: false,
+        ...(settings?.settings?.sidebar || {}),
+      },
     },
   };
 };
@@ -371,6 +375,8 @@ const Settings: React.FC = () => {
         preview: "Live preview",
         saved: "Settings saved successfully.",
         offline: "Changes are saved locally and will sync when you are online.",
+        sidebarLogo: "Show school logo in sidebar",
+        sidebarLogoDescription: "ON: show your uploaded school logo. OFF: use the built-in MaamulX logo.",
       };
     }
     if (currentLanguage === "am") {
@@ -382,6 +388,8 @@ const Settings: React.FC = () => {
         preview: "ቅድመ እይታ",
         saved: "ቅንብሮች በተሳካ ሁኔታ ተቀምጠዋል።",
         offline: "ለውጦቹ በአካባቢው ተቀምጠዋል።",
+        sidebarLogo: "የትምህርት ቤቱን አርማ በጎን ምናሌ አሳይ",
+        sidebarLogoDescription: "ON: የትምህርት ቤቱን የተጫነ አርማ አሳይ። OFF: የMaamulX ነባሪ አርማን ተጠቀም።",
       };
     }
     return {
@@ -392,6 +400,8 @@ const Settings: React.FC = () => {
       preview: "Eeg preview",
       saved: "Settings-ka si guul leh ayaa loo kaydiyay.",
       offline: "Isbeddellada gudaha ayaa la kaydiyay; marka internet-ku soo laabto way sync-garayn doonaan.",
+      sidebarLogo: "Muuji logo-ga school-ka gudaha Sidebar-ka",
+      sidebarLogoDescription: "ON: muuji logo-ga school-ka ee aad upload-gareysay. OFF: isticmaal logo-ga MaamulX ee code-ka ku jira.",
     };
   }, [currentLanguage]);
 
@@ -633,6 +643,12 @@ const Settings: React.FC = () => {
         setCustomColor(savedSettings.id_card_settings.primaryColor);
         await saveSchoolProfileOffline(savedProfile);
         await saveSchoolSettingsOffline(savedSettings);
+        window.dispatchEvent(new CustomEvent("school-sidebar-branding-updated", {
+          detail: {
+            showSchoolLogo: savedSettings.settings?.sidebar?.showSchoolLogo === true,
+            logoUrl: savedSettings.logo_url || savedProfile.logo_url || "",
+          },
+        }));
         setLastSyncedAt(new Date());
         showSuccess(labels.saved, "Settings");
       } else {
@@ -648,6 +664,12 @@ const Settings: React.FC = () => {
         setProfile(savedProfile);
         setSettings(savedSettings);
         setCustomColor(savedSettings.id_card_settings.primaryColor);
+        window.dispatchEvent(new CustomEvent("school-sidebar-branding-updated", {
+          detail: {
+            showSchoolLogo: savedSettings.settings?.sidebar?.showSchoolLogo === true,
+            logoUrl: savedSettings.logo_url || savedProfile.logo_url || "",
+          },
+        }));
         setLastSyncedAt(new Date());
         showSuccess(labels.offline, "Offline");
       }
@@ -782,49 +804,71 @@ const Settings: React.FC = () => {
         darkMode ? "bg-[#0B1120] text-[#F8FAFC]" : "bg-[#F8FAFC] text-[#0F172A]"
       }`}
     >
-      {/* Background Ambient Layers */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      {/* Background Ambient Layers with Blue Glowing Effects */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         {darkMode && (
           <>
             <div
-              className="absolute animate-pulse rounded-full blur-[24px]"
+              className="absolute rounded-full filter blur-[24px] animate-pulse"
               style={{
-                bottom: "-720px",
-                left: "-150px",
-                width: "750px",
-                height: "750px",
-                background:
-                  "radial-gradient(circle at 50% 50%, rgba(191, 219, 254, 1) 0%, rgba(59, 130, 246, 0.95) 25%, rgba(29, 78, 216, 0.5) 50%, rgba(11, 17, 32, 0) 75%)",
+                bottom: '-720px',
+                left: '-150px',
+                width: '750px',
+                height: '750px',
+                background: 'radial-gradient(circle at 50% 50%, rgba(191, 219, 254, 1) 0%, rgba(59, 130, 246, 0.95) 25%, rgba(29, 78, 216, 0.5) 50%, rgba(11, 17, 32, 0) 75%)',
+                boxShadow: 'inset -15px 15px 50px rgba(255, 255, 255, 0.8), 0 0 80px rgba(59, 130, 246, 0.6)'
               }}
             />
             <div
-              className="absolute right-[-100px] top-[20%] h-[400px] w-[400px] rounded-full opacity-40 blur-[40px]"
+              className="absolute top-[20%] right-[-100px] w-[400px] h-[400px] rounded-full filter blur-[40px] opacity-40"
               style={{
-                background:
-                  "radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(139, 92, 246, 0.2) 60%, transparent 100%)",
+                background: 'radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(139, 92, 246, 0.2) 60%, transparent 100%)',
+                boxShadow: '0 0 100px rgba(59, 130, 246, 0.4)'
               }}
             />
           </>
         )}
+
         {!darkMode && (
           <>
-            <div className="absolute -left-[100px] top-[15%] h-[260px] w-[260px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px]" />
-            <div className="absolute -right-[80px] top-[18%] h-[220px] w-[220px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px]" />
+            <div className="absolute top-[15%] -left-[100px] w-[260px] h-[260px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(59,130,246,0.2)]" />
+            <div className="absolute top-[18%] -right-[80px] w-[220px] h-[220px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px] shadow-[0_0_30px_rgba(59,130,246,0.2)]" />
           </>
         )}
+
         <div
           className="absolute inset-0"
           style={{
-            background: `radial-gradient(ellipse 900px 300px at 10% 85%, rgba(59, 130, 246, ${darkMode ? "0.22" : "0.08"}), transparent)`,
+            background: `radial-gradient(ellipse 900px 300px at 10% 85%, rgba(59, 130, 246, ${darkMode ? '0.22' : '0.08'}), transparent)`
           }}
         />
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: `radial-gradient(${darkMode ? "rgba(255, 255, 255, 0.07)" : "rgba(15, 23, 42, 0.035)"} 1.4px, transparent 1.4px)`,
-            backgroundSize: "28px 28px",
+            backgroundImage: `radial-gradient(${darkMode ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.035)'} 1.4px, transparent 1.4px)`,
+            backgroundSize: '28px 28px'
           }}
         />
+
+        <svg className="w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient id="waveRibbonGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2" />
+              <stop offset="35%" stopColor="#60A5FA" stopOpacity="1" />
+              <stop offset="70%" stopColor="#3B82F6" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.2" />
+            </linearGradient>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation={darkMode ? "6" : "2"} result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+          <g filter="url(#glow)" style={{ stroke: 'url(#waveRibbonGrad)', strokeWidth: darkMode ? '2px' : '1.2px', fill: 'none', opacity: darkMode ? 0.95 : 0.65 }}>
+            <path d="M-50 820 C 300 820, 550 880, 850 840 C 1150 800, 1350 550, 1500 380" />
+            <path d="M-50 805 C 300 805, 550 870, 850 825 C 1150 780, 1350 535, 1500 365" opacity="0.7" />
+            <path d="M-50 790 C 300 790, 550 860, 850 810 C 1150 760, 1350 520, 1500 350" opacity="0.4" />
+          </g>
+        </svg>
       </div>
 
       <NetworkSensor darkMode={darkMode} />
@@ -986,6 +1030,23 @@ const Settings: React.FC = () => {
                           }}
                         />
                       </div>
+                    </div>
+                    <div className={`mt-4 border-t pt-4 ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
+                      <ToggleCard
+                        title={labels.sidebarLogo}
+                        description={labels.sidebarLogoDescription}
+                        checked={settings.settings?.sidebar?.showSchoolLogo === true}
+                        onChange={(checked) =>
+                          updateSettings("settings", {
+                            ...settings.settings,
+                            sidebar: {
+                              ...(settings.settings?.sidebar || {}),
+                              showSchoolLogo: checked,
+                            },
+                          })
+                        }
+                        darkMode={darkMode}
+                      />
                     </div>
                   </div>
 

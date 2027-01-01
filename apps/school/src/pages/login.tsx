@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
-import softvanceLogo from '../assets/softvancelogo.png';
-import schoolNight from '../assets/school-night1.jpg';
-import schoolDay from '../assets/school-day.jpg';
-import logoBlack from '../assets/blacklogo.png';
-import logoWhite from '../assets/whitelogo.png';
+import softvanceLogo from '../assets/softvancelogo.webp';
+import schoolNight from '../assets/school-night1.webp';
+import schoolDay from '../assets/school-day.webp';
+import logoBlack from '../assets/blacklogo.webp';
+import logoWhite from '../assets/whitelogo.webp';
 import { useApp } from "../contexts/appContext";
+import { useAuthStore } from "../lib/authStore";
 import {
   Mail, Lock, Eye, EyeOff, Sun, Moon, GraduationCap, Users2,
   BarChart3, Globe, ArrowLeft, CheckCircle2,
@@ -35,9 +36,15 @@ const translations = {
     emailRequired: 'Please enter your email address.', passwordRequired: 'Please enter your password.',
     emailInvalid: 'Please enter a valid email address.', loginSuccess: 'Login successful! Redirecting...',
     networkError: 'Network error. Please check your internet connection.',
-    genericError: 'Something went wrong. Please try again.', resetError: 'Unable to send recovery link. Please try again.',
+    genericError: 'Something went wrong. Please try again.', emailNotConfirmed: 'Your email address has not been verified. Check your inbox or contact your school administrator.', tooManyAttempts: 'Too many login attempts. Please wait a few minutes and try again.', accountBanned: 'Your account is disabled. Contact your school administrator.', roleMissing: 'Your account has no assigned school role. Contact your school administrator.', resetError: 'Unable to send recovery link. Please try again.',
     googleLogin: 'Sign in with Google', or: 'or', close: 'Close notification',
     build: 'Build a Brighter Future',
+    schoolOnly: 'This login is for school accounts only.',
+    profileMissing: 'Access denied: no school user profile was found for this account. Contact your school administrator.',
+    profileCheckFailed: 'Access denied: we could not verify your school account. Please try again or contact support.',
+    platformAccountDenied: 'Access denied: this is a platform Agent or Super Admin account. Please use the Platform Admin login page.',
+    roleNotAllowed: 'Access denied: your account role is not permitted on the School portal. Allowed roles: School Owner, Teacher, Manager, Registrar, Cashier.',
+    accountSuspended: 'Access denied: your account is suspended or inactive. Contact your school administrator.',
   },
   so: {
     slogan: 'Maamul Casri ah. Mustaqbal Wanaagsan.',
@@ -56,9 +63,15 @@ const translations = {
     emailRequired: 'Fadlan geli email-kaaga.', passwordRequired: 'Fadlan geli password-kaaga.',
     emailInvalid: 'Fadlan geli email sax ah.', loginSuccess: 'Waad ku guulaysatay gelitaanka! Waa lagu gudbinayaa...',
     networkError: 'Internet-kaaga ayaa cilad leh. Fadlan hubi xiriirka.',
-    genericError: 'Cilad ayaa dhacday. Fadlan mar kale isku day.', resetError: 'Lama diri karin xiriiriyaha. Fadlan mar kale isku day.',
+    genericError: 'Cilad ayaa dhacday. Fadlan mar kale isku day.', emailNotConfirmed: 'Email-kaaga weli lama xaqiijin. Hubi email-kaaga ama la xiriir maamulka dugsiga.', tooManyAttempts: 'Isku-dayo badan ayaa dhacay. Sug dhowr daqiiqo ka hor intaadan mar kale isku dayin.', accountBanned: 'Akoonkaaga waa la damiyey. La xiriir maamulka dugsiga.', roleMissing: 'Akoonkaaga looma qoondeyn role dugsi. La xiriir maamulka dugsiga.', resetError: 'Lama diri karin xiriiriyaha. Fadlan mar kale isku day.',
     googleLogin: 'Ku gal Google', or: 'ama', close: 'Xir ogeysiiska',
     build: 'Dhiso Mustaqbal Wanaagsan',
+    schoolOnly: 'Gelitaankan waxaa loogu talagalay akoonnada dugsiga oo keliya.',
+    profileMissing: 'Gelitaanka waa la diiday: akoonkan lagama helin profile isticmaale dugsi. La xiriir maamulka dugsiga.',
+    profileCheckFailed: 'Gelitaanka waa la diiday: lama xaqiijin karin akoonkaaga dugsiga. Mar kale isku day ama la xiriir taageerada.',
+    platformAccountDenied: 'Gelitaanka waa la diiday: kani waa akoon Platform Agent ama Super Admin ah. Isticmaal bogga gelitaanka Platform Admin.',
+    roleNotAllowed: 'Gelitaanka waa la diiday: doorka akoonkaaga looma oggola School Portal. Doorarka la oggol yahay: School Owner, Teacher, Manager, Registrar iyo Cashier.',
+    accountSuspended: 'Gelitaanka waa la diiday: akoonkaagu waa la hakiyey ama ma shaqaynayo. La xiriir maamulka dugsiga.',
   },
   am: {
     slogan: 'ዘመናዊ አስተዳደር። ብሩህ የወደፊት ጊዜ።',
@@ -76,8 +89,18 @@ const translations = {
     emailRequired: 'እባክዎ ኢሜል ያስገቡ።', passwordRequired: 'እባክዎ የይለፍ ቃል ያስገቡ።',
     emailInvalid: 'ትክክለኛ ኢሜል ያስገቡ።', loginSuccess: 'በተሳካ ሁኔታ ገብተዋል!',
     networkError: 'የኢንተርኔት ችግር አለ።', genericError: 'ስህተት ተፈጥሯል። እንደገና ይሞክሩ።',
+    emailNotConfirmed: 'ኢሜልዎ ገና አልተረጋገጠም። ኢሜልዎን ይፈትሹ ወይም የትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ።',
+    tooManyAttempts: 'ብዙ የመግቢያ ሙከራዎች ተደርገዋል። ጥቂት ደቂቃዎች ይጠብቁ።',
+    accountBanned: 'መለያዎ ተዘግቷል። የትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ።',
+    roleMissing: 'ለመለያዎ የትምህርት ቤት ሚና አልተመደበም። አስተዳዳሪውን ያነጋግሩ።',
     resetError: 'ሊንኩን መላክ አልተቻለም።', googleLogin: 'በ Google ይግቡ', or: 'ወይም',
     close: 'ዝጋ', build: 'ብሩህ የወደፊት ጊዜ ይገንቡ',
+    schoolOnly: 'ይህ መግቢያ ለትምህርት ቤት መለያዎች ብቻ ነው።',
+    profileMissing: 'መግቢያ ተከልክሏል፦ ለዚህ መለያ የትምህርት ቤት የተጠቃሚ መገለጫ አልተገኘም። የትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ።',
+    profileCheckFailed: 'መግቢያ ተከልክሏል፦ መለያዎን ማረጋገጥ አልተቻለም። እንደገና ይሞክሩ።',
+    platformAccountDenied: 'መግቢያ ተከልክሏል፦ ይህ የPlatform Agent ወይም Super Admin መለያ ነው። የPlatform Admin መግቢያን ይጠቀሙ።',
+    roleNotAllowed: 'መግቢያ ተከልክሏል፦ የመለያዎ ሚና በSchool Portal ላይ አይፈቀድም።',
+    accountSuspended: 'መግቢያ ተከልክሏል፦ መለያዎ ታግዷል ወይም ንቁ አይደለም። የትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ።',
   },
 } as const;
 
@@ -108,6 +131,7 @@ export default function LoginPage({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const signIn = useAuthStore((state) => state.signIn);
 
   const [view, setView] = useState<'login' | 'forgot'>('login');
   const [loading, setLoading] = useState(false);
@@ -121,6 +145,17 @@ export default function LoginPage({
     const savedEmail = localStorage.getItem('maamulx_remembered_email');
     if (savedEmail) { setEmail(savedEmail); setRememberMe(true); }
   }, []);
+  useEffect(() => {
+  if (!gateAnimation) return;
+
+  const timer = window.setTimeout(() => {
+    navigate("/dashboard", {
+      replace: true,
+    });
+  }, 2400);
+
+  return () => window.clearTimeout(timer);
+}, [gateAnimation, navigate]);
 
   const showToast = (message: string, type: ToastType = 'error') => {
     setToast({ message, type });
@@ -130,56 +165,130 @@ export default function LoginPage({
 
   const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
-  const getLoginErrorMessage = (error: any): string => {
-    const message = String(error?.message || '').toLowerCase();
-    if (message.includes('invalid login credentials') || message.includes('invalid_credentials') ||
-        message.includes('user not found') || message.includes('email not confirmed') ||
-        message.includes('invalid password')) return t.invalidCredentials;
-    if (message.includes('fetch') || message.includes('network') || message.includes('timeout')) return t.networkError;
+  const getLoginErrorMessage = (error: unknown): string => {
+    const message = String(
+      typeof error === 'string'
+        ? error
+        : (error as any)?.message || error || ''
+    ).toLowerCase();
+
+    if (
+      message.includes('invalid login credentials') ||
+      message.includes('invalid_credentials') ||
+      message.includes('user not found') ||
+      message.includes('invalid password')
+    ) return t.invalidCredentials;
+
+    if (message.includes('email not confirmed') || message.includes('email_not_confirmed')) {
+      return t.emailNotConfirmed;
+    }
+
+    if (message.includes('too many requests') || message.includes('rate limit') || message.includes('too_many_attempts')) {
+      return t.tooManyAttempts;
+    }
+
+    if (message.includes('user is banned') || message.includes('user_banned') || message.includes('account disabled')) {
+      return t.accountBanned;
+    }
+
+    if (message.includes('network') || message.includes('fetch') || message.includes('timeout') || message.includes('network_error')) {
+      return t.networkError;
+    }
+
+    if (message.includes('profile not found') || message.includes('user profile not found') || message.includes('pgrst116')) {
+      return t.profileMissing;
+    }
+
+    if (message.includes('agent') || message.includes('super admin') || message.includes('platform admin')) {
+      return t.platformAccountDenied;
+    }
+
+    if (message.includes('suspended') || message.includes('inactive') || message.includes('disabled') || message.includes('blocked')) {
+      return t.accountSuspended;
+    }
+
+    if (message.includes('role') && (message.includes('not allowed') || message.includes('looma oggola') || message.includes('not defined') || message.includes('not assigned') || message.includes('laguma qeexin') || message.includes('role-ka user-ka'))) {
+      return message.includes('not defined') || message.includes('not assigned') || message.includes('laguma qeexin') || message.includes('role-ka user-ka')
+        ? t.roleMissing
+        : t.roleNotAllowed;
+    }
+
+    if (message.includes('profile_lookup_error') || message.includes('profile_access') || message.includes('permission denied') || message.includes('database') || message.includes('schema') || message.includes('42501') || message.includes('42p01') || message.includes('42703')) {
+      return t.profileCheckFailed;
+    }
+
+    if (message.includes('profile') || message.includes('school account')) {
+      return t.profileCheckFailed;
+    }
+
     return t.genericError;
   };
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+const handleLogin = async (
+  e: React.FormEvent<HTMLFormElement>
+) => {
+  e.preventDefault();
 
-    if (gateAnimation || loading) return;
+  if (gateAnimation || loading) return;
 
-    if (!email.trim()) return showToast(t.emailRequired);
-    if (!isValidEmail(email.trim())) return showToast(t.emailInvalid);
-    if (!password) return showToast(t.passwordRequired);
+  if (!email.trim()) {
+    return showToast(t.emailRequired);
+  }
 
-    setLoading(true);
-    setToast(null);
+  if (!isValidEmail(email.trim())) {
+    return showToast(t.emailInvalid);
+  }
 
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+  if (!password) {
+    return showToast(t.passwordRequired);
+  }
 
-      if (error) {
-        showToast(getLoginErrorMessage(error), 'error');
-        setLoading(false);
-        return;
-      }
+  setLoading(true);
+  setToast(null);
 
-      if (rememberMe) {
-        localStorage.setItem('maamulx_remembered_email', email.trim());
-      } else {
-        localStorage.removeItem('maamulx_remembered_email');
-      }
+  try {
+    const result = await signIn(
+      email.trim(),
+      password
+    );
 
-      setToast({
-        message: t.loginSuccess,
-        type: 'success',
-      });
-
-      setGateAnimation(true);
-    } catch (error: unknown) {
-      showToast(getLoginErrorMessage(error), 'error');
+    if (!result.success || !result.profile) {
+      showToast(getLoginErrorMessage(result.error || ''));
       setLoading(false);
+      return;
     }
-  };
+
+    /* REMEMBER EMAIL ONLY */
+
+    if (rememberMe) {
+      localStorage.setItem(
+        "maamulx_remembered_email",
+        email.trim()
+      );
+    } else {
+      localStorage.removeItem(
+        "maamulx_remembered_email"
+      );
+    }
+
+    /* SUCCESS MESSAGE */
+
+    setToast({
+      message: t.loginSuccess,
+      type: "success",
+    });
+
+    /* START GATE ANIMATION */
+
+    setGateAnimation(true);
+
+  } catch (error: unknown) {
+    console.error("Login page error:", error);
+
+    showToast(getLoginErrorMessage(error));
+    setLoading(false);
+  }
+};
 
   const handleForgotPassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

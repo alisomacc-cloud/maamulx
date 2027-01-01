@@ -1,11 +1,36 @@
-import { createClient } from '@supabase/supabase-js'
 
-// Hubi in magacyada halkan ku jira ay la mid yihiin kuwa ku jira faylkaaga .env (tusaale: VITE_SUPABASE_URL iyo VITE_SUPABASE_ANON_KEY)
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+/* =========================================================
+   ENVIRONMENT VALIDATION
+========================================================= */
 
 if (!supabaseUrl || !supabaseKey) {
-  console.error("Fadlan hubi in VITE_SUPABASE_URL iyo VITE_SUPABASE_ANON_KEY ay ka buuxaan faylkaaga .env")
+  throw new Error(
+    "Missing Supabase configuration. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY."
+  );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey)
+if (!/^https:\/\/.+/.test(supabaseUrl)) {
+  throw new Error("Invalid VITE_SUPABASE_URL configuration.");
+}
+
+/* =========================================================
+   SUPABASE CLIENT
+========================================================= */
+
+export const supabase = createClient(
+  supabaseUrl,
+  supabaseKey,
+  {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+      flowType: "pkce",
+    },
+  }
+);

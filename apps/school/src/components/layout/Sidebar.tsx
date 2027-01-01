@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import {
@@ -39,6 +39,8 @@ import {
 
 import { useApp } from "../../contexts/appContext";
 import { useAuthStore } from "../../lib/authStore";
+import { supabase } from "../../lib/supabase";
+import { getOfflineSchoolSettings } from "../../offline/offlineData";
 
 // ============================================================
 // LOGOS
@@ -575,6 +577,70 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { language } = useApp();
 
   const { profile } = useAuthStore();
+  const schoolId = profile?.school_id || profile?.business_id || "";
+  const [schoolBranding, setSchoolBranding] = useState({
+    showSchoolLogo: false,
+    logoUrl: "",
+  });
+
+  useEffect(() => {
+    let active = true;
+
+    const applyBranding = (value: any) => {
+      if (!active) return;
+      setSchoolBranding({
+        showSchoolLogo: value?.showSchoolLogo === true,
+        logoUrl: typeof value?.logoUrl === "string" ? value.logoUrl : "",
+      });
+    };
+
+    const loadBranding = async () => {
+      if (!schoolId) {
+        applyBranding(null);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from("school_settings")
+          .select("logo_url, settings")
+          .eq("school_id", schoolId)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        applyBranding({
+          showSchoolLogo: data?.settings?.sidebar?.showSchoolLogo,
+          logoUrl: data?.logo_url,
+        });
+      } catch (error) {
+        console.warn("Sidebar school branding load failed; using offline settings.", error);
+        try {
+          const offlineSettings = await getOfflineSchoolSettings(schoolId);
+          applyBranding({
+            showSchoolLogo: offlineSettings?.settings?.sidebar?.showSchoolLogo,
+            logoUrl: offlineSettings?.logo_url,
+          });
+        } catch (offlineError) {
+          console.warn("Sidebar offline branding unavailable.", offlineError);
+          applyBranding(null);
+        }
+      }
+    };
+
+    const handleBrandingUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      applyBranding(customEvent.detail);
+    };
+
+    window.addEventListener("school-sidebar-branding-updated", handleBrandingUpdate);
+    void loadBranding();
+
+    return () => {
+      active = false;
+      window.removeEventListener("school-sidebar-branding-updated", handleBrandingUpdate);
+    };
+  }, [schoolId]);
 
   const t =
     sidebarTranslations[language] ||
@@ -961,11 +1027,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                  <img
   src={
-    darkMode
-      ? whiteLogo
-      : blackLogo
+    schoolBranding.showSchoolLogo && schoolBranding.logoUrl
+      ? schoolBranding.logoUrl
+      : darkMode
+        ? whiteLogo
+        : blackLogo
   }
-  alt="MaamulX School ERP"
+  alt={schoolBranding.showSchoolLogo ? "School logo" : "MaamulX School ERP"}
   draggable={false}
   className="
     w-full

@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import {
   Routes,
   Navigate,
@@ -10,41 +10,41 @@ import {
 import { useAuthStore } from "./lib/authStore";
 import ProtectedRoute from "./permissions/ProtectedRoute";
 import { PERMISSIONS } from "./permissions/permissions";
-import Support from "./pages/Support";
-import LiveChat from "./pages/LiveChatPage";
-
 import RootLayout from "./layouts/RootLayout";
 import Login from "./pages/login";
-import SchoolDashboard from "./pages/dashboard";
 
-import Students from "./pages/students";
-import Admissions from "./pages/Admissions";
-import { Teachers } from "./pages/Teachers";
-import { Classes } from "./pages/Classes";
-import { Courses } from "./pages/Courses";
-import { Attendance } from "./pages/Attendance";
-import { Exams } from "./pages/Exams";
-import ExamResults from "./pages/ExamResults";
-import { ExpensePage } from "./pages/ExpensePage";
-import { FeesPayments } from "./pages/FeesPayments";
-import { Calendar } from "./pages/Calendar";
-import { Schedule } from "./pages/Schedule";
-import Branches from "./pages/Branches";
-import Parents from "./pages/Parents";
-import Subscription from "./pages/SubscriptionPage";
-import Settings from "./pages/Settings";
-import RolesPermissions from "./pages/Roles";
-import AiInsight from "./pages/AIInsights";
-import AuditLogs from "./pages/AuditLogs";
-
-import Staffs from "./pages/Staffs";
-import Notifications from "./pages/Notifications";
-import Unauthorized from "./pages/Unauthorized";
+// Load feature pages only when their route is opened. This keeps the login
+// and initial application bundle significantly smaller on slower networks.
+const Support = lazy(() => import("./pages/Support"));
+const LiveChat = lazy(() => import("./pages/LiveChatPage"));
+const ChangePassword = lazy(() => import("./pages/ChangePassword").then((m) => ({ default: m.ChangePassword })));
+const SchoolDashboard = lazy(() => import("./pages/dashboard"));
+const Students = lazy(() => import("./pages/students"));
+const Admissions = lazy(() => import("./pages/Admissions"));
+const Teachers = lazy(() => import("./pages/Teachers").then((m) => ({ default: m.Teachers })));
+const Classes = lazy(() => import("./pages/Classes").then((m) => ({ default: m.Classes })));
+const Courses = lazy(() => import("./pages/Courses").then((m) => ({ default: m.Courses })));
+const Attendance = lazy(() => import("./pages/Attendance").then((m) => ({ default: m.Attendance })));
+const Exams = lazy(() => import("./pages/Exams").then((m) => ({ default: m.Exams })));
+const ExamResults = lazy(() => import("./pages/ExamResults"));
+const ExpensePage = lazy(() => import("./pages/ExpensePage").then((m) => ({ default: m.ExpensePage })));
+const FeesPayments = lazy(() => import("./pages/FeesPayments").then((m) => ({ default: m.FeesPayments })));
+const Calendar = lazy(() => import("./pages/Calendar").then((m) => ({ default: m.Calendar })));
+const Schedule = lazy(() => import("./pages/Schedule").then((m) => ({ default: m.Schedule })));
+const Branches = lazy(() => import("./pages/Branches"));
+const Parents = lazy(() => import("./pages/Parents"));
+const Subscription = lazy(() => import("./pages/SubscriptionPage"));
+const Settings = lazy(() => import("./pages/Settings"));
+const RolesPermissions = lazy(() => import("./pages/Roles"));
+const AiInsight = lazy(() => import("./pages/AIInsights"));
+const AuditLogs = lazy(() => import("./pages/AuditLogs"));
+const Staffs = lazy(() => import("./pages/Staffs"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const Unauthorized = lazy(() => import("./pages/Unauthorized"));
+const FinancialReports = lazy(() => import("./pages/FinancialReports").then((m) => ({ default: m.FinancialReports })));
+const Reports = lazy(() => import("./pages/Reports"));
 
 import { initializeOfflineSync } from "./offline";
-import { FinancialReports } from "./pages/FinancialReports";
-import { ChangePassword } from "./pages/ChangePassword";
-import Reports from "./pages/Reports";
 
 import { CustomLoader } from "./components/common/CustomLoader";
 import { useApp } from "./contexts/appContext";
@@ -138,6 +138,13 @@ export default function App() {
 
   return (
     <>
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center">
+            <CustomLoader message={getLoadingMessage()} />
+          </div>
+        }
+      >
       <Routes>
         {/* =================================================
             PUBLIC ROUTES
@@ -496,6 +503,7 @@ export default function App() {
           />
         )}
       </Routes>
+      </Suspense>
 
       {/* ORIGINAL LOGIN PAGE DURING LOGOUT */}
       {logoutTransition && (

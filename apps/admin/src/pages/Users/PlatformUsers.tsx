@@ -77,6 +77,7 @@ const translations = {
       branchCity: "Branch & City",
       role: "Role",
       status: "Status",
+      registered: "Registered At",
       action: "Action",
     },
     independent: "Independent / Platform",
@@ -132,6 +133,7 @@ const translations = {
       branchCity: "Laanta & Magaalada",
       role: "Doorka",
       status: "Xaaladda",
+      registered: "Waqtiga Diiwaangelinta",
       action: "Tallaabo",
     },
     independent: "Madaxbannaan",
@@ -187,6 +189,7 @@ const translations = {
       branchCity: "ቅርንጫፍ እና ከተማ",
       role: "ሚና",
       status: "ሁኔታ",
+      registered: "የተመዘገበበት ጊዜ",
       action: "እርምጃ",
     },
     independent: "ገለልተኛ",
@@ -378,6 +381,21 @@ export const PlatformUsers: React.FC = () => {
     );
   };
 
+  // Display the exact registration date and local time from users.created_at.
+  const formatDateTime = (date?: string) => {
+    if (!date) return "—";
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return "—";
+    return parsed.toLocaleString(language === "so" ? "en-GB" : language === "am" ? "am-ET" : "en-US", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  };
+
   const handleEdit = (user: UserProfile) => {
     setSelectedUser(user);
 
@@ -438,8 +456,14 @@ export const PlatformUsers: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    const target = users.find((user) => user.id === id);
+    if (target?.is_super_admin) {
+      alert("Super Admin account lagama tirtiri karo boggan.");
+      return;
+    }
+
     const confirmed = window.confirm(
-      "Ma hubtaa inaad tirtirto user-kan?"
+      "Ma hubtaa inaad tirtirto profile-ka user-kan? Tallaabadani waxay tirtiraysaa xogta users table oo keliya; Auth account-ka Supabase si buuxda looma tirtirayo."
     );
 
     if (!confirmed) return;
@@ -467,6 +491,12 @@ export const PlatformUsers: React.FC = () => {
     id: string,
     currentStatus: string
   ) => {
+    const target = users.find((user) => user.id === id);
+    if (target?.is_super_admin) {
+      alert("Super Admin account lagama suspend-gareyn karo boggan.");
+      return;
+    }
+
     const newStatus =
       currentStatus === "active" ? "suspended" : "active";
 
@@ -903,7 +933,7 @@ export const PlatformUsers: React.FC = () => {
             <>
               {/* Desktop and Tablet Table */}
               <div className="hidden w-full overflow-x-auto md:block">
-                <table className="w-full min-w-[950px] border-collapse text-left">
+                <table className="w-full min-w-[1100px] border-collapse text-left">
                   <thead>
                     <tr
                       className={`border-b text-[10px] font-bold uppercase tracking-wider lg:text-xs ${
@@ -917,6 +947,7 @@ export const PlatformUsers: React.FC = () => {
                       <th className="px-4 py-4">{t.tableHeader.branchCity}</th>
                       <th className="px-4 py-4">{t.tableHeader.role}</th>
                       <th className="px-4 py-4">{t.tableHeader.status}</th>
+                      <th className="px-4 py-4">{t.tableHeader.registered}</th>
                       <th className="px-4 py-4 text-right">{t.tableHeader.action}</th>
                     </tr>
                   </thead>
@@ -989,6 +1020,13 @@ export const PlatformUsers: React.FC = () => {
 
                         <td className="px-4 py-4">
                           {getStatusBadge(user.status)}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex min-w-[145px] items-start gap-2 text-xs text-slate-400">
+                            <CalendarDays size={14} className="mt-0.5 shrink-0 text-emerald-500" />
+                            <span className="whitespace-nowrap">{formatDateTime(user.created_at)}</span>
+                          </div>
                         </td>
 
                         <td className="px-4 py-4">
@@ -1114,7 +1152,7 @@ export const PlatformUsers: React.FC = () => {
                           <div className="flex items-center gap-2">
                             <CalendarDays size={15} className="shrink-0 text-emerald-500" />
                             <span className="text-xs text-slate-400">
-                              {formatDate(user.created_at)}
+                              {formatDateTime(user.created_at)}
                             </span>
                           </div>
                         </div>
