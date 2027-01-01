@@ -1,4 +1,5 @@
-import React, { useId } from "react";
+import React, { useEffect, useId, useState } from "react";
+import { supabase } from "../../lib/supabase";
 import type {
   SchoolClass,
   SchoolInfo,
@@ -161,9 +162,10 @@ export default function StudentIdCard({
   school,
   classInfo,
   qrUrl: propQrUrl,
-  qrData,
 }: StudentIdCardProps) {
   const reactId = useId();
+  const [verificationToken, setVerificationToken] = useState<string>("");
+  const [verificationUnavailable, setVerificationUnavailable] = useState(false);
   const prefix = `student-card-${reactId.replace(/:/g, "")}`;
 
   const cornerTL = `${prefix}-cornerTL`;
@@ -198,7 +200,34 @@ export default function StudentIdCard({
     anyStudent.created_at ||
     null;
 
-  const qrSrc = propQrUrl || getQrUrl(qrData || studentId);
+  useEffect(() => {
+    let cancelled = false;
+
+    const createVerificationToken = async () => {
+      setVerificationToken("");
+      setVerificationUnavailable(false);
+      try {
+        const { data, error } = await supabase.functions.invoke<{ token?: string }>(
+          "create-student-verification",
+          { body: { student_id: student.id, school_id: school.id } },
+        );
+        if (error) throw error;
+        if (!data?.token) throw new Error("Verification token was not returned");
+        if (!cancelled) setVerificationToken(data.token);
+      } catch (error) {
+        console.error("Could not create student verification token:", error);
+        if (!cancelled) setVerificationUnavailable(true);
+      }
+    };
+
+    void createVerificationToken();
+    return () => { cancelled = true; };
+  }, [student.id, school.id]);
+
+  const verificationUrl = verificationToken
+    ? `${window.location.origin}/verify/student/${verificationToken}`
+    : "";
+  const qrSrc = propQrUrl || (verificationUrl ? getQrUrl(verificationUrl) : "");
   const idCardColors = getIdCardColors(school);
 
   return (
@@ -988,7 +1017,13 @@ export default function StudentIdCard({
 
             <div className="mx-qr-block">
               <div className="mx-qr-frame">
-                <img src={qrSrc} alt={`QR code for ${studentId}`} draggable={false} />
+                {qrSrc ? (
+                  <img src={qrSrc} alt={`Student verification QR code for ${studentId}`} draggable={false} />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-white px-2 text-center text-[9px] font-semibold text-slate-500">
+                    {verificationUnavailable ? "Verification QR unavailable" : "Preparing secure QR..."}
+                  </div>
+                )}
               </div>
               <p className="mx-qr-caption">{studentId}</p>
             </div>

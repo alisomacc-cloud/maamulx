@@ -12,6 +12,7 @@ import ProtectedRoute from "./permissions/ProtectedRoute";
 import { PERMISSIONS } from "./permissions/permissions";
 import RootLayout from "./layouts/RootLayout";
 import Login from "./pages/login";
+const StudentVerification = lazy(() => import("./pages/StudentVerification"));
 
 // Load feature pages only when their route is opened. This keeps the login
 // and initial application bundle significantly smaller on slower networks.
@@ -159,6 +160,12 @@ export default function App() {
               <Login />
             )
           }
+        />
+
+        {/* PUBLIC STUDENT ID VERIFICATION — no login required */}
+        <Route
+          path="/verify/student/:token"
+          element={<StudentVerification />}
         />
 
         {/* =================================================

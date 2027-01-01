@@ -48,7 +48,6 @@ export interface CurrentUser {
 
   /**
    * Optional branch.
-   *
    * A school with one branch may not need this.
    */
   branchId?: string;
@@ -60,9 +59,7 @@ export interface CurrentUser {
 
   /**
    * School-specific permission overrides.
-   *
    * Example:
-   *
    * {
    *   "payments.create": false,
    *   "reports.export": true
@@ -86,7 +83,6 @@ interface AppContextType {
 
   toggleTheme: () => void;
 
-
   /* -------------------------------------------------------
      LANGUAGE
   ------------------------------------------------------- */
@@ -94,7 +90,6 @@ interface AppContextType {
   language: Language;
 
   setLanguage: (lang: Language) => void;
-
 
   /* -------------------------------------------------------
      CURRENT USER
@@ -108,13 +103,11 @@ interface AppContextType {
 
   clearCurrentUser: () => void;
 
-
   /* -------------------------------------------------------
      ROLE
   ------------------------------------------------------- */
 
   role: UserRole | null;
-
 
   /* -------------------------------------------------------
      PERMISSIONS
@@ -134,7 +127,6 @@ interface AppContextType {
 
   getEffectivePermissions: () => Permission[];
 
-
   /* -------------------------------------------------------
      NETWORK / OFFLINE
   ------------------------------------------------------- */
@@ -142,7 +134,6 @@ interface AppContextType {
   isOnline: boolean;
 
   isOffline: boolean;
-
 
   /* -------------------------------------------------------
      SYNC
@@ -169,7 +160,6 @@ const AppContext = createContext<
   AppContextType | undefined
 >(undefined);
 
-
 /* =========================================================
    LOCAL STORAGE KEYS
 ========================================================= */
@@ -180,7 +170,6 @@ const STORAGE_KEYS = {
   LAST_SYNCED_AT: 'last_synced_at',
 };
 
-
 /* =========================================================
    PROVIDER
 ========================================================= */
@@ -188,12 +177,11 @@ const STORAGE_KEYS = {
 export const AppProvider: React.FC<{
   children: ReactNode;
 }> = ({ children }) => {
-
   // Ka soo jiid xogta Supabase authStore
   const { profile, session } = useAuthStore();
 
   /* =======================================================
-     THEME
+     THEME (DEFAULT: LIGHT)
   ======================================================= */
 
   const [darkMode, setDarkMode] =
@@ -205,12 +193,11 @@ export const AppProvider: React.FC<{
 
       return saved
         ? saved === 'dark'
-        : true;
+        : false;
     });
 
-
   /* =======================================================
-     LANGUAGE
+     LANGUAGE (DEFAULT: EN)
   ======================================================= */
 
   const [language, setLanguageState] =
@@ -228,9 +215,8 @@ export const AppProvider: React.FC<{
         return saved;
       }
 
-      return 'so';
+      return 'en';
     });
-
 
   /* =======================================================
      CURRENT USER (Synced from useAuthStore & Profile)
@@ -241,7 +227,6 @@ export const AppProvider: React.FC<{
       return null;
     }
 
-    // Isticmaal normalizeRole si aad u saxdo magaca doorka (tusaale: "School Owner" -> "owner")
     const rawRoleName = profile.role_name || profile.roles?.name;
     const normalizedRole = normalizeRole(rawRoleName) || 'teacher';
 
@@ -252,13 +237,12 @@ export const AppProvider: React.FC<{
       role: normalizedRole,
       schoolId: profile.school_id || profile.business_id || '',
       branchId: profile.school_branch_id || profile.branch_id
-  ? String(profile.school_branch_id || profile.branch_id)
-  : undefined,
+        ? String(profile.school_branch_id || profile.branch_id)
+        : undefined,
       isSuperAdmin: !!profile.is_super_admin,
       permissionOverrides: profile.permissionOverrides,
     };
   }, [session, profile]);
-
 
   /* =======================================================
      NETWORK STATE
@@ -269,7 +253,6 @@ export const AppProvider: React.FC<{
       return navigator.onLine;
     });
 
-
   /* =======================================================
      SYNC STATE
   ======================================================= */
@@ -277,14 +260,12 @@ export const AppProvider: React.FC<{
   const [isSyncing, setIsSyncing] =
     useState<boolean>(false);
 
-
   /* =======================================================
      LAST SYNCED
   ======================================================= */
 
   const [lastSyncedAt, setLastSyncedAtState] =
-    useState<Date | null> (() => {
-
+    useState<Date | null>(() => {
       const saved =
         localStorage.getItem(
           STORAGE_KEYS.LAST_SYNCED_AT
@@ -303,30 +284,22 @@ export const AppProvider: React.FC<{
       return date;
     });
 
-
   /* =======================================================
      THEME TOGGLE
   ======================================================= */
 
   const toggleTheme = useCallback(() => {
-
     setDarkMode((previous) => {
-
-      const next =
-        !previous;
+      const next = !previous;
 
       localStorage.setItem(
         STORAGE_KEYS.THEME,
-        next
-          ? 'dark'
-          : 'light'
+        next ? 'dark' : 'light'
       );
 
       return next;
     });
-
   }, []);
-
 
   /* =======================================================
      LANGUAGE SETTER
@@ -334,18 +307,15 @@ export const AppProvider: React.FC<{
 
   const setLanguage = useCallback(
     (lang: Language) => {
-
       setLanguageState(lang);
 
       localStorage.setItem(
         STORAGE_KEYS.LANGUAGE,
         lang
       );
-
     },
     []
   );
-
 
   /* =======================================================
      SET CURRENT USER (Managed via useAuthStore)
@@ -358,7 +328,6 @@ export const AppProvider: React.FC<{
     []
   );
 
-
   /* =======================================================
      CLEAR CURRENT USER (Managed via useAuthStore)
   ======================================================= */
@@ -367,7 +336,6 @@ export const AppProvider: React.FC<{
     console.warn('clearCurrentUser is managed directly by useAuthStore signOut.');
   }, []);
 
-
   /* =======================================================
      CURRENT ROLE
   ======================================================= */
@@ -375,372 +343,193 @@ export const AppProvider: React.FC<{
   const role: UserRole | null =
     currentUser?.role ?? null;
 
-
   /* =======================================================
      EFFECTIVE PERMISSIONS
   ======================================================= */
 
   const getEffectivePermissions =
     useCallback((): Permission[] => {
-
       if (!currentUser) {
         return [];
       }
-
-
-      /*
-       * SUPER ADMIN OR OWNER
-       *
-       * Has full school access.
-       */
 
       if (
         currentUser.isSuperAdmin ||
         currentUser.role === 'owner'
       ) {
-
         return Object.values(
           getRolePermissions('owner')
         );
-
       }
-
-
-      /*
-       * DEFAULT ROLE PERMISSIONS
-       */
 
       const rolePermissions =
         getRolePermissions(
           currentUser.role
         );
 
-
-      /*
-       * SCHOOL-SPECIFIC OVERRIDES
-       */
-
       const overrides =
         currentUser.permissionOverrides ?? {};
-
-
-      /*
-       * Use Set so we don't get duplicate
-       * permissions.
-       */
 
       const effective =
         new Set<Permission>(
           rolePermissions
         );
 
-
-      /*
-       * Apply overrides.
-       */
-
       Object.entries(
         overrides
       ).forEach(
         ([permission, allowed]) => {
-
           const typedPermission =
             permission as Permission;
 
-
           if (allowed === true) {
-
-            effective.add(
-              typedPermission
-            );
-
+            effective.add(typedPermission);
           }
-
 
           if (allowed === false) {
-
-            effective.delete(
-              typedPermission
-            );
-
+            effective.delete(typedPermission);
           }
-
         }
       );
 
-
-      return Array.from(
-        effective
-      );
-
+      return Array.from(effective);
     }, [currentUser]);
-
 
   /* =======================================================
      HAS PERMISSION
   ======================================================= */
 
   const hasPermission = useCallback(
-    (
-      permission: Permission
-    ): boolean => {
-
+    (permission: Permission): boolean => {
       if (!currentUser) {
         return false;
       }
-
-
-      /*
-       * Super Admin or Owner has full access.
-       */
 
       if (
         currentUser.isSuperAdmin ||
         currentUser.role === 'owner'
       ) {
-
         return true;
-
       }
-
-
-      /*
-       * Check school-specific override
-       * before default role permission.
-       */
 
       const override =
-        currentUser
-          .permissionOverrides?.[
-            permission
-          ];
+        currentUser.permissionOverrides?.[permission];
 
-
-      if (
-        override !== undefined
-      ) {
-
+      if (override !== undefined) {
         return override;
-
       }
-
-
-      /*
-       * Check default role permissions.
-       */
 
       const rolePermissions =
         getRolePermissions(
           currentUser.role
         );
 
-
-      return rolePermissions.includes(
-        permission
-      );
-
+      return rolePermissions.includes(permission);
     },
     [currentUser]
   );
-
 
   /* =======================================================
      HAS ANY PERMISSION
   ======================================================= */
 
-  const hasAnyPermission =
-    useCallback(
-      (
-        permissions: Permission[]
-      ): boolean => {
-
-        return permissions.some(
-          (permission) =>
-            hasPermission(permission)
-        );
-
-      },
-      [hasPermission]
-    );
-
+  const hasAnyPermission = useCallback(
+    (permissions: Permission[]): boolean => {
+      return permissions.some((permission) =>
+        hasPermission(permission)
+      );
+    },
+    [hasPermission]
+  );
 
   /* =======================================================
      HAS ALL PERMISSIONS
   ======================================================= */
 
-  const hasAllPermissions =
-    useCallback(
-      (
-        permissions: Permission[]
-      ): boolean => {
-
-        return permissions.every(
-          (permission) =>
-            hasPermission(permission)
-        );
-
-      },
-      [hasPermission]
-    );
-
+  const hasAllPermissions = useCallback(
+    (permissions: Permission[]): boolean => {
+      return permissions.every((permission) =>
+        hasPermission(permission)
+      );
+    },
+    [hasPermission]
+  );
 
   /* =======================================================
      LAST SYNCED
   ======================================================= */
 
-  const setLastSyncedAt =
-    useCallback(
-      (value: Date | null) => {
+  const setLastSyncedAt = useCallback(
+    (value: Date | null) => {
+      setLastSyncedAtState(value);
 
-        setLastSyncedAtState(
-          value
+      if (value) {
+        localStorage.setItem(
+          STORAGE_KEYS.LAST_SYNCED_AT,
+          value.toISOString()
         );
-
-
-        if (value) {
-
-          localStorage.setItem(
-            STORAGE_KEYS.LAST_SYNCED_AT,
-            value.toISOString()
-          );
-
-        } else {
-
-          localStorage.removeItem(
-            STORAGE_KEYS.LAST_SYNCED_AT
-          );
-
-        }
-
-      },
-      []
-    );
-
+      } else {
+        localStorage.removeItem(
+          STORAGE_KEYS.LAST_SYNCED_AT
+        );
+      }
+    },
+    []
+  );
 
   /* =======================================================
      ONLINE / OFFLINE LISTENERS
   ======================================================= */
 
   useEffect(() => {
-
     const handleOnline = () => {
-
       setIsOnline(true);
-
     };
-
 
     const handleOffline = () => {
-
       setIsOnline(false);
-
     };
 
-
-    window.addEventListener(
-      'online',
-      handleOnline
-    );
-
-    window.addEventListener(
-      'offline',
-      handleOffline
-    );
-
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
 
     return () => {
-
-      window.removeEventListener(
-        'online',
-        handleOnline
-      );
-
-      window.removeEventListener(
-        'offline',
-        handleOffline
-      );
-
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
-
   }, []);
-
 
   /* =======================================================
      CONTEXT VALUE
   ======================================================= */
 
   const contextValue: AppContextType = {
-
-    /* Theme */
-
     darkMode,
-
     toggleTheme,
-
-
-    /* Language */
-
     language,
-
     setLanguage,
-
-
-    /* User */
-
     currentUser,
-
     setCurrentUser,
-
     clearCurrentUser,
-
-
-    /* Role */
-
     role,
-
-
-    /* Permissions */
-
     hasPermission,
-
     hasAnyPermission,
-
     hasAllPermissions,
-
     getEffectivePermissions,
-
-
-    /* Network */
-
     isOnline,
-
-    isOffline:
-      !isOnline,
-
-
-    /* Sync */
-
+    isOffline: !isOnline,
     isSyncing,
-
     setIsSyncing,
-
     lastSyncedAt,
-
     setLastSyncedAt,
-
   };
-
 
   /* =======================================================
      PROVIDER
   ======================================================= */
 
   return (
-
-    <AppContext.Provider
-      value={contextValue}
-    >
-
+    <AppContext.Provider value={contextValue}>
       <div
         className={
           darkMode
@@ -748,36 +537,24 @@ export const AppProvider: React.FC<{
             : 'light bg-slate-50 text-slate-900 min-h-screen'
         }
       >
-
         {children}
-
       </div>
-
     </AppContext.Provider>
-
   );
 };
-
 
 /* =========================================================
    HOOK
 ========================================================= */
 
 export const useApp = () => {
-
-  const context =
-    useContext(AppContext);
-
+  const context = useContext(AppContext);
 
   if (!context) {
-
     throw new Error(
       'useApp must be used within an AppProvider'
     );
-
   }
 
-
   return context;
-
 };

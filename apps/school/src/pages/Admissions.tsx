@@ -2617,13 +2617,7 @@ if (loading) {
   student={student}
   school={idCardSchool || school}
   classInfo={student.classInfo}
-  qrData={[
-    "MAAMULX-STUDENT-ID",
-    school.school_code || school.id,
-    student.admission_number || student.id,
-    fullStudentName(student),
-  ].join("|")}
-  t={t}
+t={t}
   language={currentLanguage}
 />
       </div>
@@ -3259,13 +3253,7 @@ if (loading) {
                 student={previewStudent}
                 school={idCardSchool || school}
                 classInfo={previewStudent.classInfo}
-                qrData={[
-                  "MAAMULX-STUDENT-ID",
-                  school.school_code || school.id,
-                  previewStudent.admission_number || previewStudent.id,
-                  fullStudentName(previewStudent),
-                ].join("|")}
-                t={t}
+t={t}
                 language={currentLanguage}
               />
             ) : (
