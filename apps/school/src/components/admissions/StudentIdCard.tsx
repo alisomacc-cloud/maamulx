@@ -121,10 +121,10 @@ const getSchoolAddress = (school: SchoolInfo) => {
     .join(", ");
 };
 
-const getQrUrl = (studentId: string) => {
+const getQrUrl = (verificationUrl: string) => {
   return (
     "https://api.qrserver.com/v1/create-qr-code/" +
-    `?size=180x180&margin=0&data=${encodeURIComponent(studentId)}`
+    `?size=180x180&margin=0&data=${encodeURIComponent(verificationUrl)}`
   );
 };
 
@@ -161,7 +161,6 @@ export default function StudentIdCard({
   student,
   school,
   classInfo,
-  qrUrl: propQrUrl,
 }: StudentIdCardProps) {
   const reactId = useId();
   const [verificationToken, setVerificationToken] = useState<string>("");
@@ -203,19 +202,36 @@ export default function StudentIdCard({
   useEffect(() => {
     let cancelled = false;
 
+    // Keep the same verification token for this student across previews,
+    // page reloads and future ID-card reprints on this browser.
+    const cacheKey = `maamulx:student-verification:${school.id}:${student.id}`;
+
     const createVerificationToken = async () => {
-      setVerificationToken("");
       setVerificationUnavailable(false);
+
       try {
+        const cachedToken = window.localStorage.getItem(cacheKey)?.trim();
+        if (cachedToken && cachedToken.length >= 20 && cachedToken.length <= 200) {
+          if (!cancelled) setVerificationToken(cachedToken);
+          return;
+        }
+
         const { data, error } = await supabase.functions.invoke<{ token?: string }>(
           "create-student-verification",
           { body: { student_id: student.id, school_id: school.id } },
         );
         if (error) throw error;
-        if (!data?.token) throw new Error("Verification token was not returned");
-        if (!cancelled) setVerificationToken(data.token);
+
+        const token = data?.token?.trim();
+        if (!token || token.length < 20 || token.length > 200) {
+          throw new Error("A valid verification token was not returned");
+        }
+
+        // Persist only the opaque token, never student details or student ID.
+        window.localStorage.setItem(cacheKey, token);
+        if (!cancelled) setVerificationToken(token);
       } catch (error) {
-        console.error("Could not create student verification token:", error);
+        console.error("Could not load student verification token:", error);
         if (!cancelled) setVerificationUnavailable(true);
       }
     };
@@ -225,9 +241,11 @@ export default function StudentIdCard({
   }, [student.id, school.id]);
 
   const verificationUrl = verificationToken
-    ? `${window.location.origin}/verify/student/${verificationToken}`
+    ? `${window.location.origin}/verify/student/${encodeURIComponent(verificationToken)}`
     : "";
-  const qrSrc = propQrUrl || (verificationUrl ? getQrUrl(verificationUrl) : "");
+  // Always encode the public StudentVerification URL. Ignore legacy qrUrl
+  // props because they may contain a student ID rather than a secure token.
+  const qrSrc = verificationUrl ? getQrUrl(verificationUrl) : "";
   const idCardColors = getIdCardColors(school);
 
   return (

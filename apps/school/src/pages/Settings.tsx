@@ -3,6 +3,7 @@ import {
   Save,
   RotateCcw,
   Upload,
+  Trash2,
   Eye,
   X,
   EyeOff,
@@ -330,6 +331,7 @@ const normalizeSettings = (settings: any, schoolId: string): SchoolSettings => {
       ...(settings?.settings || {}),
       sidebar: {
         showSchoolLogo: false,
+        showSchoolName: false,
         ...(settings?.settings?.sidebar || {}),
       },
     },
@@ -377,6 +379,8 @@ const Settings: React.FC = () => {
         offline: "Changes are saved locally and will sync when you are online.",
         sidebarLogo: "Show school logo in sidebar",
         sidebarLogoDescription: "ON: show your uploaded school logo. OFF: use the built-in MaamulX logo.",
+        sidebarName: "Show school name in sidebar",
+        sidebarNameDescription: "ON: show the school name above MaamulX School ERP. OFF: show MaamulX above MaamulX School ERP.",
       };
     }
     if (currentLanguage === "am") {
@@ -390,6 +394,8 @@ const Settings: React.FC = () => {
         offline: "ለውጦቹ በአካባቢው ተቀምጠዋል።",
         sidebarLogo: "የትምህርት ቤቱን አርማ በጎን ምናሌ አሳይ",
         sidebarLogoDescription: "ON: የትምህርት ቤቱን የተጫነ አርማ አሳይ። OFF: የMaamulX ነባሪ አርማን ተጠቀም።",
+        sidebarName: "የትምህርት ቤቱን ስም በጎን ምናሌ አሳይ",
+        sidebarNameDescription: "ON: የትምህርት ቤቱን ስም አሳይ። OFF: MaamulX አሳይ።",
       };
     }
     return {
@@ -402,6 +408,8 @@ const Settings: React.FC = () => {
       offline: "Isbeddellada gudaha ayaa la kaydiyay; marka internet-ku soo laabto way sync-garayn doonaan.",
       sidebarLogo: "Muuji logo-ga school-ka gudaha Sidebar-ka",
       sidebarLogoDescription: "ON: muuji logo-ga school-ka ee aad upload-gareysay. OFF: isticmaal logo-ga MaamulX ee code-ka ku jira.",
+      sidebarName: "Muuji magaca school-ka gudaha Sidebar-ka",
+      sidebarNameDescription: "ON: muuji magaca school-ka korka MaamulX School ERP. OFF: muuji MaamulX korka MaamulX School ERP.",
     };
   }, [currentLanguage]);
 
@@ -570,6 +578,55 @@ const Settings: React.FC = () => {
     }
   };
 
+  const deleteLogo = async () => {
+    if (!profile || !settings) return;
+    if (!profile.logo_url && !settings.logo_url) {
+      showWarning("School logo ma jiro.", "Logo");
+      return;
+    }
+    if (!isOnline) {
+      showWarning("Logo delete-ku wuxuu u baahan yahay internet.", "Offline");
+      return;
+    }
+    if (!window.confirm("Ma hubtaa inaad tirtirayso logo-ga school-ka?")) return;
+
+    setUploading(true);
+    try {
+      const currentUrl = profile.logo_url || settings.logo_url || "";
+      const marker = "/storage/v1/object/public/school-assets/";
+      const markerIndex = currentUrl.indexOf(marker);
+
+      // Delete the actual object only when it belongs to this Supabase bucket.
+      if (markerIndex !== -1) {
+        const encodedPath = currentUrl.slice(markerIndex + marker.length).split("?")[0];
+        const storagePath = decodeURIComponent(encodedPath);
+        if (storagePath && storagePath.startsWith(`${schoolId}/`)) {
+          const { error } = await supabase.storage
+            .from("school-assets")
+            .remove([storagePath]);
+          if (error) throw error;
+        }
+      }
+
+      setProfile((prev) => prev ? { ...prev, logo_url: "" } : prev);
+      setSettings((prev) => prev ? { ...prev, logo_url: "" } : prev);
+      window.dispatchEvent(new CustomEvent("school-sidebar-branding-updated", {
+        detail: {
+          showSchoolLogo: settings.settings?.sidebar?.showSchoolLogo === true,
+          logoUrl: "",
+          schoolName: profile.school_name || "",
+          showSchoolName: settings.settings?.sidebar?.showSchoolName === true,
+        },
+      }));
+      showSuccess("Logo-ga waa la tirtiray. Riix Save si isbeddelka database-ka loo kaydiyo.", "Logo");
+    } catch (error: any) {
+      console.error("Logo delete error:", error);
+      showError(error?.message || "Logo-ga lama tirtiri karin.", "Logo");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const saveAll = async () => {
     if (!profile || !settings) return;
     if (!schoolId) {
@@ -646,7 +703,9 @@ const Settings: React.FC = () => {
         window.dispatchEvent(new CustomEvent("school-sidebar-branding-updated", {
           detail: {
             showSchoolLogo: savedSettings.settings?.sidebar?.showSchoolLogo === true,
+            showSchoolName: savedSettings.settings?.sidebar?.showSchoolName === true,
             logoUrl: savedSettings.logo_url || savedProfile.logo_url || "",
+            schoolName: savedProfile.school_name || "",
           },
         }));
         setLastSyncedAt(new Date());
@@ -667,7 +726,9 @@ const Settings: React.FC = () => {
         window.dispatchEvent(new CustomEvent("school-sidebar-branding-updated", {
           detail: {
             showSchoolLogo: savedSettings.settings?.sidebar?.showSchoolLogo === true,
+            showSchoolName: savedSettings.settings?.sidebar?.showSchoolName === true,
             logoUrl: savedSettings.logo_url || savedProfile.logo_url || "",
+            schoolName: savedProfile.school_name || "",
           },
         }));
         setLastSyncedAt(new Date());
@@ -753,20 +814,175 @@ const Settings: React.FC = () => {
      LOADING & ERROR STATES
   ======================================================= */
 
-  if (loading) {
+ if (loading) {
+    const bone = darkMode ? "bg-slate-800/80" : "bg-slate-200/75";
+    const boneSoft = darkMode ? "bg-slate-800/50" : "bg-slate-200/50";
+    const panel = darkMode
+      ? "border-slate-800/90 bg-slate-900/60 backdrop-blur-xl"
+      : "border-slate-200/90 bg-white/75 backdrop-blur-xl";
+
     return (
-      <div className={`min-h-screen w-full px-2 py-1.5 sm:px-3 sm:py-2 lg:px-4 ${darkMode ? "bg-[#0B1120]" : "bg-[#F8FAFC]"}`}>
-        <div className={`mx-auto w-full rounded-2xl border p-3 sm:rounded-3xl sm:p-4 ${darkMode ? "border-blue-500/20 bg-[#0B1120]/85" : "border-blue-200/80 bg-white/80"}`}>
-          <div className="space-y-3">
-            <div className={`h-16 animate-pulse rounded-2xl ${darkMode ? "bg-slate-800/80" : "bg-slate-100"}`} />
-            <div className="flex gap-2 overflow-hidden">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className={`h-10 w-28 shrink-0 animate-pulse rounded-xl ${darkMode ? "bg-slate-800/80" : "bg-slate-100"}`} />
+      <div
+        aria-busy="true"
+        className={`relative min-h-screen w-full min-w-0 overflow-x-clip px-2 py-1.5 font-sans transition-colors duration-300 sm:px-3 sm:py-2 lg:px-4 ${
+          darkMode ? "bg-[#0B1120] text-[#F8FAFC]" : "bg-[#F8FAFC] text-[#0F172A]"
+        }`}
+      >
+        {/* Background Ambient Layers */}
+        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+          {darkMode ? (
+            <>
+              <div
+                className="absolute rounded-full blur-[24px] filter"
+                style={{
+                  bottom: "-720px",
+                  left: "-150px",
+                  width: "750px",
+                  height: "750px",
+                  background:
+                    "radial-gradient(circle at 50% 50%, rgba(191, 219, 254, 1) 0%, rgba(59, 130, 246, 0.95) 25%, rgba(29, 78, 216, 0.5) 50%, rgba(11, 17, 32, 0) 75%)",
+                }}
+              />
+              <div
+                className="absolute right-[-100px] top-[20%] h-[400px] w-[400px] rounded-full opacity-40 blur-[40px] filter"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(139, 92, 246, 0.2) 60%, transparent 100%)",
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <div className="absolute -left-[100px] top-[15%] h-[260px] w-[260px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px]" />
+              <div className="absolute -right-[80px] top-[18%] h-[220px] w-[220px] rounded-full bg-[#DBEAFE] opacity-80 blur-[4px]" />
+            </>
+          )}
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `radial-gradient(${
+                darkMode ? "rgba(255, 255, 255, 0.07)" : "rgba(15, 23, 42, 0.035)"
+              } 1.4px, transparent 1.4px)`,
+              backgroundSize: "28px 28px",
+            }}
+          />
+        </div>
+
+        <main
+          className={`relative z-10 mx-auto w-full min-w-0 max-w-none overflow-hidden rounded-2xl border p-2.5 shadow-sm sm:rounded-3xl sm:p-3.5 lg:p-4 ${
+            darkMode
+              ? "border-blue-500/30 bg-gradient-to-r from-blue-0/950 via-[#0B1120] to-[#0B1120]"
+              : "border-blue-200 bg-blue-10"
+          }`}
+        >
+          <div className="animate-pulse space-y-3">
+            {/* Header */}
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3 py-2.5 sm:px-4 sm:py-3 ${
+                darkMode
+                  ? "border-slate-800/90 bg-slate-900/55"
+                  : "border-blue-100/90 bg-white/70"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className={`h-9 w-9 shrink-0 rounded-xl sm:h-10 sm:w-10 ${bone}`} />
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <div className={`h-5 w-24 rounded-lg sm:h-6 sm:w-28 ${bone}`} />
+                    <div className={`hidden h-4 w-20 rounded-full sm:block ${boneSoft}`} />
+                  </div>
+                  <div className={`h-3 w-52 rounded sm:w-72 ${boneSoft}`} />
+                </div>
+              </div>
+              <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto sm:gap-2">
+                <div className={`h-8 w-20 rounded-xl ${boneSoft}`} />
+                <div className={`h-8 w-24 rounded-xl ${boneSoft}`} />
+                <div className={`h-9 w-32 rounded-xl ${bone}`} />
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex items-center gap-1.5 overflow-x-auto px-0.5 py-0.5">
+              {TABS.map((tab) => (
+                <div
+                  key={tab.id}
+                  className={`flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3.5 ${
+                    darkMode
+                      ? "border-slate-800/80 bg-[#0B1120]/45"
+                      : "border-slate-200/80 bg-[#F8FAFC]/55"
+                  }`}
+                >
+                  <div className={`h-4 w-4 rounded ${bone}`} />
+                  <div className={`h-3.5 w-16 rounded ${boneSoft}`} />
+                </div>
               ))}
             </div>
-            <div className={`h-64 animate-pulse rounded-2xl ${darkMode ? "bg-slate-800/60" : "bg-slate-100"}`} />
+
+            {/* Profile Body */}
+            <section className="space-y-5 pt-0.5">
+              <div className="flex items-start gap-3">
+                <div className={`h-10 w-10 shrink-0 rounded-xl ${bone}`} />
+                <div className="space-y-1.5">
+                  <div className={`h-5 w-36 rounded ${bone}`} />
+                  <div className={`h-3.5 w-64 rounded ${boneSoft}`} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                {/* Logo & Sidebar Toggles */}
+                <div className={`rounded-2xl border p-4 sm:p-5 lg:col-span-1 ${panel}`}>
+                  <div className="flex items-center gap-4">
+                    <div className={`h-20 w-20 shrink-0 rounded-2xl sm:h-24 sm:w-24 ${bone}`} />
+                    <div className="flex-1 space-y-2">
+                      <div className={`h-4 w-24 rounded ${bone}`} />
+                      <div className={`h-3 w-32 rounded ${boneSoft}`} />
+                      <div className="flex gap-2 pt-1">
+                        <div className={`h-8 w-24 rounded-xl ${bone}`} />
+                        <div className={`h-8 w-20 rounded-xl ${boneSoft}`} />
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className={`mt-4 space-y-3 border-t pt-4 ${
+                      darkMode ? "border-slate-800" : "border-slate-200"
+                    }`}
+                  >
+                    {[0, 1].map((idx) => (
+                      <div
+                        key={idx}
+                        className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                          darkMode
+                            ? "border-slate-800 bg-slate-950/40"
+                            : "border-slate-200 bg-white/80"
+                        }`}
+                      >
+                        <div className="flex-1 space-y-1.5">
+                          <div className={`h-3.5 w-40 rounded ${bone}`} />
+                          <div className={`h-3 w-full rounded ${boneSoft}`} />
+                        </div>
+                        <div className={`h-6 w-11 shrink-0 rounded-full ${bone}`} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Form Fields */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="space-y-2">
+                      <div className={`h-3 w-24 rounded ${boneSoft}`} />
+                      <div className={`h-11 w-full rounded-xl border ${panel}`} />
+                    </div>
+                  ))}
+                  <div className="space-y-2 md:col-span-2">
+                    <div className={`h-3 w-20 rounded ${boneSoft}`} />
+                    <div className={`h-11 w-full rounded-xl border ${panel}`} />
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -1009,15 +1225,28 @@ const Settings: React.FC = () => {
                       <div>
                         <p className="font-black">School Logo</p>
                         <p className={`mt-1 text-xs ${mutedClass}`}>PNG/JPG/WebP · max 2MB</p>
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={uploading}
-                          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-black text-white disabled:opacity-60"
-                        >
-                          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                          Upload logo
-                        </button>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={uploading}
+                            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-black text-white transition hover:bg-blue-700 disabled:opacity-60"
+                          >
+                            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                            Upload logo
+                          </button>
+                          {profile.logo_url && (
+                            <button
+                              type="button"
+                              onClick={() => void deleteLogo()}
+                              disabled={uploading}
+                              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-600 transition hover:bg-red-100 disabled:opacity-60 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50"
+                            >
+                              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                              Delete logo
+                            </button>
+                          )}
+                        </div>
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -1047,6 +1276,23 @@ const Settings: React.FC = () => {
                         }
                         darkMode={darkMode}
                       />
+                      <div className="mt-3">
+                        <ToggleCard
+                          title={labels.sidebarName}
+                          description={labels.sidebarNameDescription}
+                          checked={settings.settings?.sidebar?.showSchoolName === true}
+                          onChange={(checked) =>
+                            updateSettings("settings", {
+                              ...settings.settings,
+                              sidebar: {
+                                ...(settings.settings?.sidebar || {}),
+                                showSchoolName: checked,
+                              },
+                            })
+                          }
+                          darkMode={darkMode}
+                        />
+                      </div>
                     </div>
                   </div>
 

@@ -578,69 +578,120 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const { profile } = useAuthStore();
   const schoolId = profile?.school_id || profile?.business_id || "";
-  const [schoolBranding, setSchoolBranding] = useState({
-    showSchoolLogo: false,
-    logoUrl: "",
-  });
+const [schoolBranding, setSchoolBranding] = useState({
+  showSchoolLogo: false,
+  showSchoolName: false,
+  logoUrl: "",
+  schoolName: "",
+});
 
-  useEffect(() => {
-    let active = true;
+useEffect(() => {
+  let active = true;
 
-    const applyBranding = (value: any) => {
-      if (!active) return;
-      setSchoolBranding({
-        showSchoolLogo: value?.showSchoolLogo === true,
-        logoUrl: typeof value?.logoUrl === "string" ? value.logoUrl : "",
-      });
-    };
+  const applyBranding = (value: any) => {
+    if (!active) return;
 
-    const loadBranding = async () => {
-      if (!schoolId) {
-        applyBranding(null);
-        return;
-      }
+    setSchoolBranding({
+      showSchoolLogo: value?.showSchoolLogo === true,
+      showSchoolName: value?.showSchoolName === true,
+      logoUrl:
+        typeof value?.logoUrl === "string"
+          ? value.logoUrl
+          : "",
+      schoolName:
+        typeof value?.schoolName === "string"
+          ? value.schoolName
+          : "",
+    });
+  };
 
-      try {
-        const { data, error } = await supabase
+  const loadBranding = async () => {
+    if (!schoolId) {
+      applyBranding(null);
+      return;
+    }
+
+    try {
+      const [settingsResult, schoolResult] = await Promise.all([
+        supabase
           .from("school_settings")
           .select("logo_url, settings")
           .eq("school_id", schoolId)
-          .maybeSingle();
+          .maybeSingle(),
 
-        if (error) throw error;
+        supabase
+          .from("schools")
+          .select("school_name")
+          .eq("id", schoolId)
+          .maybeSingle(),
+      ]);
+
+      if (settingsResult.error) throw settingsResult.error;
+      if (schoolResult.error) throw schoolResult.error;
+
+      applyBranding({
+        showSchoolLogo:
+          settingsResult.data?.settings?.sidebar?.showSchoolLogo,
+        showSchoolName:
+          settingsResult.data?.settings?.sidebar?.showSchoolName,
+        logoUrl: settingsResult.data?.logo_url,
+        schoolName:
+          schoolResult.data?.school_name ||
+          profile?.school_name ||
+          "",
+      });
+    } catch (error) {
+      console.warn(
+        "Sidebar school branding load failed; using offline settings.",
+        error
+      );
+
+      try {
+        const offlineSettings =
+          await getOfflineSchoolSettings(schoolId);
 
         applyBranding({
-          showSchoolLogo: data?.settings?.sidebar?.showSchoolLogo,
-          logoUrl: data?.logo_url,
+          showSchoolLogo:
+            offlineSettings?.settings?.sidebar?.showSchoolLogo,
+          showSchoolName:
+            offlineSettings?.settings?.sidebar?.showSchoolName,
+          logoUrl: offlineSettings?.logo_url,
+          schoolName: profile?.school_name || "",
         });
-      } catch (error) {
-        console.warn("Sidebar school branding load failed; using offline settings.", error);
-        try {
-          const offlineSettings = await getOfflineSchoolSettings(schoolId);
-          applyBranding({
-            showSchoolLogo: offlineSettings?.settings?.sidebar?.showSchoolLogo,
-            logoUrl: offlineSettings?.logo_url,
-          });
-        } catch (offlineError) {
-          console.warn("Sidebar offline branding unavailable.", offlineError);
-          applyBranding(null);
-        }
+      } catch (offlineError) {
+        console.warn(
+          "Sidebar offline branding unavailable.",
+          offlineError
+        );
+
+        applyBranding({
+          schoolName: profile?.school_name || "",
+        });
       }
-    };
+    }
+  };
 
-    const handleBrandingUpdate = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      applyBranding(customEvent.detail);
-    };
+  const handleBrandingUpdate = (event: Event) => {
+    const customEvent = event as CustomEvent;
+    applyBranding(customEvent.detail);
+  };
 
-    window.addEventListener("school-sidebar-branding-updated", handleBrandingUpdate);
-    void loadBranding();
+  window.addEventListener(
+    "school-sidebar-branding-updated",
+    handleBrandingUpdate
+  );
 
-    return () => {
-      active = false;
-      window.removeEventListener("school-sidebar-branding-updated", handleBrandingUpdate);
-    };
-  }, [schoolId]);
+  void loadBranding();
+
+  return () => {
+    active = false;
+
+    window.removeEventListener(
+      "school-sidebar-branding-updated",
+      handleBrandingUpdate
+    );
+  };
+}, [schoolId, profile?.school_name]);
 
   const t =
     sidebarTranslations[language] ||
@@ -1033,7 +1084,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ? whiteLogo
         : blackLogo
   }
-  alt={schoolBranding.showSchoolLogo ? "School logo" : "MaamulX School ERP"}
+  alt={
+    schoolBranding.showSchoolLogo
+      ? "School logo"
+      : "MaamulX School ERP"
+  }
   draggable={false}
   className="
     w-full
@@ -1066,39 +1121,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ================================================= */}
 
               {!collapsed && (
-                <div className="min-w-0">
-                  <h1
-                    className={`
-                      text-lg
-                      font-black
-                      tracking-tight
-                      truncate
-                      ${
-                        darkMode
-                          ? "text-white"
-                          : "text-slate-900"
-                      }
-                    `}
-                  >
-                    Maamul
-                    <span className="text-[#0EA5E9]">
-                      X
-                    </span>
-                  </h1>
+  <div className="min-w-0">
+    <h1
+      className={`
+        text-base
+        font-black
+        tracking-tight
+        truncate
+        ${
+          darkMode
+            ? "text-white"
+            : "text-slate-900"
+        }
+      `}
+      title={
+        schoolBranding.showSchoolName &&
+        schoolBranding.schoolName
+          ? schoolBranding.schoolName
+          : "MaamulX"
+      }
+    >
+      {schoolBranding.showSchoolName &&
+      schoolBranding.schoolName ? (
+        schoolBranding.schoolName
+      ) : (
+        <>
+          Maamul
+          <span className="text-[#0EA5E9]">X</span>
+        </>
+      )}
+    </h1>
 
-                  <p
-                    className="
-                      text-[10px]
-                      font-medium
-                    "
-                    style={{
-                      color: theme.muted,
-                    }}
-                  >
-                    School ERP
-                  </p>
-                </div>
-              )}
+    <p
+      className="text-[10px] font-medium truncate"
+      style={{ color: theme.muted }}
+    >
+      MaamulX School ERP
+    </p>
+  </div>
+)}
             </div>
           </div>
 

@@ -366,7 +366,7 @@ export function Teachers() {
 const [form, setForm] = useState({
   teacher_id: '',
   class_ids: [] as string[],
-  subject_id: '',
+  subject_ids: [] as string[],
   academic_year: '',
   is_acting_head: false,
   acting_head_class_id: '',
@@ -826,7 +826,7 @@ const resetForm = () => {
   setForm({
     teacher_id: '',
     class_ids: [],
-    subject_id: '',
+    subject_ids: [],
     academic_year: schoolSettings?.academic_year || '',
     is_acting_head: false,
     acting_head_class_id: '',
@@ -844,7 +844,7 @@ const openEdit = (assignment: Assignment) => {
   setForm({
     teacher_id: assignment.teacher_id,
     class_ids: [assignment.class_id],
-    subject_id: assignment.subject_id,
+    subject_ids: [assignment.subject_id],
     academic_year: schoolSettings?.academic_year || assignment.academic_year || '',
     is_acting_head: assignment.is_acting_head === true,
     acting_head_class_id: assignment.is_acting_head === true ? assignment.class_id : '',
@@ -870,7 +870,7 @@ const openEdit = (assignment: Assignment) => {
     if (!form.teacher_id) return setNotice({ type: 'error', text: t.teacherRequired });
     if (!form.class_ids.length && !form.acting_head_class_id) return setNotice({ type: 'error', text: t.classRequired });
     if (form.class_ids.length > 3) return setNotice({ type: 'error', text: t.maxThreeClasses });
-    if (!form.subject_id) return setNotice({ type: 'error', text: t.subjectRequired });
+    if (!form.subject_ids.length) return setNotice({ type: 'error', text: t.subjectRequired });
     const currentAcademicYear = String(schoolSettings?.academic_year || '').trim();
     if (!currentAcademicYear) return setNotice({ type: 'error', text: t.yearRequired });
     const assignmentClassIds = [...new Set([...form.class_ids, ...(form.acting_head_class_id ? [form.acting_head_class_id] : [])])];
@@ -885,8 +885,8 @@ const openEdit = (assignment: Assignment) => {
 
     const selectedTeacher = teacherById[form.teacher_id] as Teacher | undefined;
     const selectedClasses = assignmentClassIds.map((id) => classById[id] as SchoolClass | undefined);
-    const selectedSubject = subjectById[form.subject_id] as Subject | undefined;
-    if (!selectedTeacher || selectedClasses.some((item) => !item) || !selectedSubject || !isActive(selectedTeacher.status)) {
+    const selectedSubjects = form.subject_ids.map((id) => subjectById[id] as Subject | undefined);
+    if (!selectedTeacher || selectedClasses.some((item) => !item) || selectedSubjects.some((item) => !item) || !isActive(selectedTeacher.status)) {
       setNotice({ type: 'error', text: t.errorSave });
       return;
     }
@@ -901,11 +901,11 @@ const openEdit = (assignment: Assignment) => {
       setNotice({ type: 'error', text: t.missingScope });
       return;
     }
-    if (selectedTeacher.school_id !== schoolId || selectedSubject.school_id !== schoolId || validClasses.some((item) => item.school_id !== schoolId)) {
+    if (selectedTeacher.school_id !== schoolId || (selectedSubjects as Subject[]).some((item) => item.school_id !== schoolId) || validClasses.some((item) => item.school_id !== schoolId)) {
       setNotice({ type: 'error', text: t.errorSave });
       return;
     }
-    if (selectedTeacher.school_branch_id !== targetBranchId || (selectedSubject.school_branch_id && selectedSubject.school_branch_id !== targetBranchId) || validClasses.some((item) => item.school_branch_id && item.school_branch_id !== targetBranchId)) {
+    if (selectedTeacher.school_branch_id !== targetBranchId || (selectedSubjects as Subject[]).some((item) => item.school_branch_id && item.school_branch_id !== targetBranchId) || validClasses.some((item) => item.school_branch_id && item.school_branch_id !== targetBranchId)) {
       setNotice({ type: 'error', text: t.errorSave });
       return;
     }
@@ -913,24 +913,28 @@ const openEdit = (assignment: Assignment) => {
     setSaving(true);
     setNotice(null);
     try {
-      const rows = validClasses.map((selectedClass) => ({
-        school_id: schoolId,
-        school_branch_id: targetBranchId,
-        teacher_id: form.teacher_id,
-        class_id: selectedClass.id,
-        subject_id: form.subject_id,
-        academic_year: currentAcademicYear,
-        is_acting_head: selectedClass.id === form.acting_head_class_id && !!form.acting_head_class_id,
-      }));
+      // Create one assignment row for each selected class and subject pair.
+      // Keep the Acting Class Head flag on only one subject row per class.
+      const rows = validClasses.flatMap((selectedClass) =>
+        (selectedSubjects as Subject[]).map((selectedSubject, subjectIndex) => ({
+          school_id: schoolId,
+          school_branch_id: targetBranchId,
+          teacher_id: form.teacher_id,
+          class_id: selectedClass.id,
+          subject_id: selectedSubject.id,
+          academic_year: currentAcademicYear,
+          is_acting_head: selectedClass.id === form.acting_head_class_id && subjectIndex === 0,
+        }))
+      );
 
-      // Check duplicates for every selected class before inserting any rows.
+      // Validate all pairs before writing any assignment rows.
       for (const row of rows) {
         let duplicateQuery = supabase.from('teacher_assignments').select('id')
           .eq('school_id', schoolId)
           .eq('school_branch_id', targetBranchId)
           .eq('teacher_id', form.teacher_id)
           .eq('class_id', row.class_id)
-          .eq('subject_id', form.subject_id)
+          .eq('subject_id', row.subject_id)
           .eq('academic_year', currentAcademicYear);
         if (editing) duplicateQuery = duplicateQuery.neq('id', editing.id);
         const { data: duplicate, error: duplicateError } = await duplicateQuery.limit(1).maybeSingle();
@@ -939,9 +943,13 @@ const openEdit = (assignment: Assignment) => {
       }
 
       if (editing) {
-        const { error } = await supabase.from('teacher_assignments').update(rows[0])
+        const { error: updateError } = await supabase.from('teacher_assignments').update(rows[0])
           .eq('id', editing.id).eq('school_id', schoolId).eq('school_branch_id', targetBranchId);
-        if (error) throw error;
+        if (updateError) throw updateError;
+        if (rows.length > 1) {
+          const { error: insertError } = await supabase.from('teacher_assignments').insert(rows.slice(1));
+          if (insertError) throw insertError;
+        }
         setNotice({ type: 'success', text: t.successUpdate });
       } else {
         const { error } = await supabase.from('teacher_assignments').insert(rows);
@@ -1487,7 +1495,28 @@ const openEdit = (assignment: Assignment) => {
 
           <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.class} <span className="text-rose-500">*</span></label><div className={`${inputClass} max-h-52 space-y-1 overflow-y-auto p-2.5`} role="group" aria-label={t.class}>{classes.map((item) => { const checked = form.class_ids.includes(item.id); return <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition ${checked ? 'bg-blue-500/10' : dark ? 'hover:bg-white/5' : 'hover:bg-slate-100'} ${editing ? 'cursor-not-allowed opacity-60' : ''}`}><input type="checkbox" checked={checked} disabled={!!editing || (!checked && form.class_ids.length >= 3)} onChange={(e) => setForm((prev) => ({ ...prev, class_ids: e.target.checked ? [...prev.class_ids, item.id] : prev.class_ids.filter((id) => id !== item.id) }))} className="h-4 w-4 rounded accent-blue-600" /><span className="font-medium">{className(item)}</span></label>; })}{classes.length === 0 && <p className="px-2 py-2 text-xs text-amber-500">{t.noClasses}</p>}</div><p className={`mt-1 text-xs ${muted}`}>{t.selectClassesHint} ({form.class_ids.length}/3)</p></div>
 
-          <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.subject} <span className="text-rose-500">*</span></label><select required value={form.subject_id} onChange={(e) => setForm((prev) => ({ ...prev, subject_id: e.target.value }))} className={inputClass}><option value="">{t.selectSubject}</option>{subjects.map((item) => <option key={item.id} value={item.id}>{subjectName(item)}{item.subject_code ? ` · ${item.subject_code}` : ''}</option>)}</select><p className={`mt-1 text-xs ${muted}`}>{t.sameSubjectHint}</p>{subjects.length === 0 && <p className="mt-1 text-xs text-amber-500">{t.noSubjects}</p>}</div>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.subject} <span className="text-rose-500">*</span></label>
+            <div className={`${inputClass} max-h-52 space-y-1 overflow-y-auto p-2.5`} role="group" aria-label={t.subject}>
+              {subjects.map((item) => {
+                const checked = form.subject_ids.includes(item.id);
+                return (
+                  <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition ${checked ? 'bg-blue-500/10' : dark ? 'hover:bg-white/5' : 'hover:bg-slate-100'}`}>
+                    <input type="checkbox" checked={checked} onChange={(e) => setForm((prev) => ({
+                      ...prev,
+                      subject_ids: e.target.checked ? [...prev.subject_ids, item.id] : prev.subject_ids.filter((id) => id !== item.id),
+                    }))} className="h-4 w-4 rounded accent-blue-600" />
+                    <span className="font-medium">{subjectName(item)}{item.subject_code ? ` · ${item.subject_code}` : ''}</span>
+                  </label>
+                );
+              })}
+              {subjects.length === 0 && <p className="px-2 py-2 text-xs text-amber-500">{t.noSubjects}</p>}
+            </div>
+            <p className={`mt-1 text-xs ${muted}`}>
+              {lang === 'so' ? 'Dooro hal ama in ka badan maaddo; dhammaantood waxaa loo qoondeynayaa fasallada aad dooratay.' : lang === 'am' ? 'አንድ ወይም ከዚያ በላይ ትምህርቶችን ይምረጡ።' : 'Select one or more subjects. Each selected subject will be assigned to the selected classes.'}
+              {' '}({form.subject_ids.length})
+            </p>
+          </div>
 
           <div className="sm:col-span-2"><label className="mb-1.5 block text-xs font-bold uppercase tracking-wide">{t.actingHeadClassLabel}</label><select value={form.acting_head_class_id} onChange={(e) => setForm((prev) => ({ ...prev, acting_head_class_id: e.target.value }))} className={inputClass}><option value="">{t.noActingHead}</option>{classes.map((item) => <option key={item.id} value={item.id}>{className(item)}</option>)}</select><p className={`mt-1.5 text-xs ${muted}`}>{t.actingHeadHint} {lang === 'so' ? 'Fasalka la doortay si toos ah ayaa loogu dari doonaa qoondeynta maaddada haddii uusan hore ugu jirin fasallada kore.' : 'The selected class will automatically receive this subject assignment if it is not already selected above.'}</p></div>
 
@@ -1504,7 +1533,7 @@ const openEdit = (assignment: Assignment) => {
             </p>
           </div>
 
-        </div><div className={`flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:justify-end ${dark ? 'border-slate-700' : 'border-slate-100'}`}><button type="button" disabled={saving} onClick={() => { setModalOpen(false); resetForm(); }} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${dark ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-slate-50'}`}>{t.cancel}</button><button type="submit" disabled={saving || !schoolSettings?.academic_year || classes.length === 0 || subjects.length === 0 || !teachers.some((teacher) => isActive(teacher.status))} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 disabled:opacity-50">{saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}{saving ? t.saving : editing ? t.update : t.create}</button></div></form>
+        </div><div className={`flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:justify-end ${dark ? 'border-slate-700' : 'border-slate-100'}`}><button type="button" disabled={saving} onClick={() => { setModalOpen(false); resetForm(); }} className={`rounded-xl border px-4 py-2.5 text-sm font-semibold ${dark ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-slate-50'}`}>{t.cancel}</button><button type="submit" disabled={saving || !schoolSettings?.academic_year || classes.length === 0 || subjects.length === 0 || !form.subject_ids.length || !teachers.some((teacher) => isActive(teacher.status))} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 disabled:opacity-50">{saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}{saving ? t.saving : editing ? t.update : t.create}</button></div></form>
 
       </section></div>, document.body)}
 
@@ -1519,7 +1548,4 @@ const openEdit = (assignment: Assignment) => {
   </div>;
 
 }
-
-
-
 export default Teachers;
